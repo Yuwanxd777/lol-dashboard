@@ -14464,6 +14464,8 @@ function render(){
     // 2026-11-24 晚定案（使用者「GEN最新那三個消息可以合併八」）：同一隊同一則 wiki 消息裡，「同一種動作」的人併成一列（多對一）、來源連結全部列出；
     //   動作不同才分列：加入／回歸（以前待過這隊）／離隊／其他（續約、延長）。所以 GEN 的 Siwoo、Sharvel、Cloud 三人加入＝一列（三則公告都附），
     //   T1 的 Roach 回歸、UmTi 加入、Easyhoon 延長仍是三列，各連自己的公告
+    // 路線順序：上野中下輔 → 主教練 → 教練 → 其他（使用者 2026-12-01）；一段文字取裡面最前面的那個
+    const rkOf=s=>{ s=String(s||""); const r=[]; [[/§TOP§/,0],[/§JNG§/,1],[/§MID§/,2],[/§BOT§/,3],[/§SUP§/,4],[/主教練|Head Coach/i,5],[/教練|Coach/i,6]].forEach(([re,v])=>{ if(re.test(s))r.push(v); }); return r.length?Math.min(...r):7; };
     const RET=new Set(); (D.board||[]).forEach(t=>{ if(t.fa)return; Object.values(t.r||{}).flat().forEach(e=>{ if((e.tn||[]).some(p=>p&&p[1]))[t.nm,t.tm].filter(Boolean).forEach(n=>RET.add(nk(e.n)+">"+n)); }); });
     const wSplit=x=>{ const sp=s=>String(s||"").trim().split(/(?<=[。.])\s+/).filter(Boolean), e=sp(x.en),
         z=String(x.zh||"").trim().split(/(?<=。)\s+|(?<=\.)\s+(?=[§‹A-Z])/).filter(Boolean);   // 中文句只在「。」斷（或沒翻到的英文句的句點＋下一句開頭）：縮寫的句點（BRO Chall. 加入）不算句尾，不然中英句數對不上、整則拆不開
@@ -14478,9 +14480,19 @@ function render(){
         const parts=subs.map(sb=>{ const q=ns.filter(n=>subOf(n)===sb); return {sb,q,r:wListSub(zs,e[i],new Set(q))}; });
         if(parts.some(o=>!o.r)){ pcs.push({kind:k,sub:"n",sis:ns.map(sIx),zh:zs,en:e[i]}); return; }
         // 新加入＋回歸寫在同一句 ⇒ 不拆兩列，同一列寫「A、B 加入；C 回歸。」（使用者 2026-12-01「G2那兩個消息應該合併吧」）
-        const pn=parts.find(o=>o.sb==="n"), pr=parts.find(o=>o.sb==="r");
-        if(pn&&pr&&parts.length===2){ pcs.push({kind:k,sub:"n",cmb:1,sis:ns.map(sIx),zh:pn.r.zh.replace(/。\s*$/,"；")+pr.r.zh.replace(/加入/g,"回歸"),
-          en:pn.r.en+" "+pr.r.en.replace(/\bjoin(s?)\b(\s+(?=[A-Z0-9‹§]))?/g,(m,s,sp)=>"return"+s+(sp?" to ":""))}); return; }
+        //   排序照路線（使用者 2026-12-01「合併的消息 記得路線要排序 上野中下輔 主教練 教練 這樣排」）：全部人照 rkOf 排好，相鄰同動作的併成一段
+        //   ⇒ 「Rooster、Lyncas 加入；Mikyx、Mithy、Duffman 回歸；Pad 加入。」
+        if(subs.length===2&&subs.includes("r")&&subs.includes("n")){
+          const mz=/^(.*?)(\s*(?:加入)[^。]*)。$/.exec(zs), me=/^(.*?)\s+(joins?)\b(.*)\.$/.exec(e[i]);
+          const iz=mz?mz[1].split("、").map(s=>s.trim()):[], ie=me?me[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map(s=>s.trim()).filter(Boolean):[];
+          if(mz&&me&&iz.length===ie.length){
+            const L=iz.map((z,j)=>{ const m=/‹[^|›]+\|([^›]+)›/.exec(z); return {z,e:ie[j],r:m&&subOf(nk(m[1]))==="r",o:rkOf(z+" "+ie[j]),j}; }).sort((a,b)=>a.o-b.o||a.j-b.j);
+            const runs=[]; L.forEach(p=>{ const t=runs[runs.length-1]; if(t&&t.r===p.r)t.a.push(p); else runs.push({r:p.r,a:[p]}); });
+            const enL=a=>a.length===1?a[0]:a.length===2?a.join(" and "):a.slice(0,-1).join(", ")+", and "+a[a.length-1], tail=me[3]||"";
+            pcs.push({kind:k,sub:"n",cmb:1,sis:ns.map(sIx),
+              zh:runs.map(u=>u.a.map(p=>p.z).join("、")+" "+(u.r?"回歸":"加入")).join("；")+"。",
+              en:runs.map(u=>enL(u.a.map(p=>p.e))+" "+(u.r?(u.a.length===1?"returns":"return")+(tail.trim()?" to"+tail:""):(u.a.length===1?"joins":"join")+tail)).join(". ")+"."});
+            return; } }
         parts.forEach(o=>pcs.push({kind:k,sub:o.sb,sis:o.q.map(sIx),zh:o.r.zh,en:o.r.en})); });
       const G=new Map(); pcs.forEach(q=>{ const key=q.kind+"|"+q.sub; if(!G.has(key))G.set(key,{kind:q.kind,sis:[],zh:[],en:[]}); const g=G.get(key); g.zh.push(q.zh); g.en.push(q.en); g.sis.push(...q.sis); });
       // 連結：這一列的人對到哪幾則公告就列哪幾則；有人對不到（或這句沒有人名）＝全部公告都列
@@ -14721,6 +14733,8 @@ function render(){
       if(g){ g._items.push(x); g._last=x; if(x.tags)g.tags=[...new Map([...(g.tags||[]),...x.tags].map(t=>[t[1]+"|"+(t[2]||""),t])).values()];
         if(g.kind!==x.kind)g.kind=/join|both/.test(g.kind)&&/leave|both/.test(x.kind)||/leave|both/.test(g.kind)&&/join|both/.test(x.kind)?"both":g.kind; return; }
       groups.push({...x,_k:k,_items:[x],_last:x}); });
+    // 合併成一列的幾則，照路線排（上野中下輔、主教練、教練；使用者 2026-12-01），同順位維持原本先後
+    groups.forEach(g=>{ if(g._items.length>1)g._items=g._items.map((it,j)=>({it,j,o:rkOf(it.zh)})).sort((a,b)=>a.o-b.o||a.j-b.j).map(o=>o.it); });
     // 定期追的微博爆料帳號：連結直接寫帳號名（使用者 2026-11-27「以前有關他的原文也要標記好」）
     const WB_NM={"2600241232":"尧阿尧","2266865584":"恋恋红茶","1992350413":"涵艺"};
     const wbNm=u=>{ const m=/weibo\.(?:com|cn)\/(?:u\/)?(\d+)/.exec(u||""); return m&&WB_NM[m[1]]||""; };
