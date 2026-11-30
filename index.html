@@ -15282,7 +15282,9 @@ function render(){
         // 2026-11-26 使用者「影片名稱改寫成 魚丸第一週看法」「問題的下方不用再列一次陣容」「Threads寫 TH Youtube寫YT 底下數字改寫 1.5k這樣」：
         //   每部影片一行標題（takes.v 的 ti＝「魚丸第 N 週看法」，連到影片講這一隊的時間點）＋後面小字的上傳日，不另外放「魚丸影片評價」的區塊標題
         L.forEach((k,i)=>{ const v=TKV[k.v]||{}, sec=Math.max(0,k.t|0), md=String(v.d||"").slice(5).replace("-","/"), ls=(en2&&k.e&&k.e.length)?k.e:(k.s||[]);
-          h+=`<a class="tbTkV${i===0&&p?" tbTkSep":""}" href="https://youtu.be/${esc(k.v)}?t=${sec}" target="_blank" rel="noopener"><b>▶ ${esc(en2?(v.en||v.ti||""):(v.ti||""))}</b><span class="tbTkD">${md}</span></a><ul class="tbTkL${i===L.length-1?" tbTkEnd":""}">${ls.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`; }); }
+          // 文章（使用者 2026-12-01 給 FB 貼文「把這篇文寫的註記進去」）：takes.v 那筆有 u（網址）⇒ 連到貼文、圖示用 ✎；沒有 u＝YouTube 影片照舊
+          const pu=v.u&&/^https:\/\//.test(v.u)?v.u:"";
+          h+=`<a class="tbTkV${i===0&&p?" tbTkSep":""}" href="${pu?esc(safeU(pu)):`https://youtu.be/${esc(k.v)}?t=${sec}`}" target="_blank" rel="noopener"><b>${pu?"✎":"▶"} ${esc(en2?(v.en||v.ti||""):(v.ti||""))}</b><span class="tbTkD">${md}</span></a><ul class="tbTkL${i===L.length-1?" tbTkEnd":""}">${ls.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`; }); }
       h+=`</div>`; TIPS.push(h); return TIPS.length-1; };
     // 一列的 HTML（抽成函式：截圖量版面時要替沒顯示在畫面上的聯賽也排一份，見 runShot）；data-o＝在整份資料裡的順序（＝第三賽段成績的順序）
     // 電腦版（使用者 2026-11-24「電腦的陣容表 也把最後一欄合併到隊名下方 並且一樣把隊徽變大 把多出來的欄位空間分給每一格 並且把ID放大」「像是截圖的那樣」）：
