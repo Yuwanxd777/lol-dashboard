@@ -14477,11 +14477,15 @@ function render(){
         if(subs.length<2){ pcs.push({kind:k,sub:subs[0]||"",sis:ns.map(sIx),zh:zs,en:e[i]}); return; }
         const parts=subs.map(sb=>{ const q=ns.filter(n=>subOf(n)===sb); return {sb,q,r:wListSub(zs,e[i],new Set(q))}; });
         if(parts.some(o=>!o.r)){ pcs.push({kind:k,sub:"n",sis:ns.map(sIx),zh:zs,en:e[i]}); return; }
+        // 新加入＋回歸寫在同一句 ⇒ 不拆兩列，同一列寫「A、B 加入；C 回歸。」（使用者 2026-12-01「G2那兩個消息應該合併吧」）
+        const pn=parts.find(o=>o.sb==="n"), pr=parts.find(o=>o.sb==="r");
+        if(pn&&pr&&parts.length===2){ pcs.push({kind:k,sub:"n",cmb:1,sis:ns.map(sIx),zh:pn.r.zh.replace(/。\s*$/,"；")+pr.r.zh.replace(/加入/g,"回歸"),
+          en:pn.r.en+" "+pr.r.en.replace(/\bjoin(s?)\b(\s+(?=[A-Z0-9‹§]))?/g,(m,s,sp)=>"return"+s+(sp?" to ":""))}); return; }
         parts.forEach(o=>pcs.push({kind:k,sub:o.sb,sis:o.q.map(sIx),zh:o.r.zh,en:o.r.en})); });
       const G=new Map(); pcs.forEach(q=>{ const key=q.kind+"|"+q.sub; if(!G.has(key))G.set(key,{kind:q.kind,sis:[],zh:[],en:[]}); const g=G.get(key); g.zh.push(q.zh); g.en.push(q.en); g.sis.push(...q.sis); });
       // 連結：這一列的人對到哪幾則公告就列哪幾則；有人對不到（或這句沒有人名）＝全部公告都列
       const lk=sis=>{ if(!SR)return {}; const u=[...new Set(sis)].sort((a,b)=>a-b); if(!u.length||u.includes(-1))return {_lks:SR}; return u.length===1?{src:SR[u[0]][0],srcNm:SR[u[0]][1]||x.srcNm}:{_lks:u.map(i=>SR[i])}; };
-      if(G.size<2){ const g=[...G.values()][0]; return [{...x,...lk(g?g.sis:[])}]; }
+      if(G.size<2){ const g=[...G.values()][0]; return [{...x,...(pcs.some(q=>q.cmb)?{zh:g.zh.join(" "),en:g.en.join(" ")}:{}),...lk(g?g.sis:[])}]; }
       return [...G.values()].map((g,k)=>({...x,kind:kd(g.kind),_sp:g.kind+k,zh:g.zh.join(" "),en:g.en.join(" "),...lk(g.sis)})); };
     // 一則消息拆成好幾列（使用者 2026-11-23「先看新隊能不能切成只有一隊 不行的話就看能不能原隊只有一個 讓消息單一化 不要全部擠在一起」）：
     //   資料端手寫的 parts＝[{zh,en,mv?,stay?,tags?}]，每一段自成一列（一列只有一個新隊；沒有新隊的照原隊一隊一列），連結／日期／狀態沿用原文
