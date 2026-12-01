@@ -39,9 +39,20 @@ def collect():
 def main():
     m = collect()
     txt = "window.IMG_B64=" + json.dumps(m, ensure_ascii=False, separators=(",", ":")) + ";\n"
-    old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
+    # 讀舊檔失敗不可以讓整支崩掉（2026-12-01 10:00 班，精進迴圈 #4045）：Windows Defender 把舊的 img_b64.js
+    # 判成 Trojan:Script/ObfusScript.A!ml（6MB 單行 base64 的 ML 誤判）、正在隔離的那一刻 open() 丟
+    # OSError [Errno 22] ⇒ 舊版直接 Traceback、新檔沒寫 ⇒ 檔案被隔離掉、publish.bat 把「刪除 img_b64.js」推上線。
+    # 現在讀不到就當沒有舊檔、照樣重寫（重寫的新檔實測不會再被吃），寫完再確認檔案真的在。
+    try:
+        old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
+    except OSError as e:
+        print("⚠ 讀不到舊的 img_b64.js（%s）——多半是防毒正在隔離它（查：PowerShell Get-MpThreatDetection），照樣重寫" % e)
+        old = None
     if txt != old:
         open(OUT, "w", encoding="utf-8", newline="\n").write(txt)
+    if not os.path.isfile(OUT) or os.path.getsize(OUT) != len(txt.encode("utf-8")):
+        print("✗ img_b64.js 寫完卻不在／大小不對——多半被防毒隔離了（PowerShell Get-MpThreatDetection 看 Resources），📸 截圖會缺圖")
+        return 1
     print("img_b64.js：%d 張圖、%.1f MB%s" % (len(m), len(txt) / 1048576, "" if txt != old else "（沒變）"))
     return 0
 
