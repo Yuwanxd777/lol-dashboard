@@ -15281,7 +15281,10 @@ function render(){
       if(tk){ const L=tk.slice().sort((a,b)=>String((TKV[b.v]||{}).d||"").localeCompare(String((TKV[a.v]||{}).d||"")));   // 新的影片排前面
         // 2026-11-26 使用者「影片名稱改寫成 魚丸第一週看法」「問題的下方不用再列一次陣容」「Threads寫 TH Youtube寫YT 底下數字改寫 1.5k這樣」：
         //   每部影片一行標題（takes.v 的 ti＝「魚丸第 N 週看法」，連到影片講這一隊的時間點）＋後面小字的上傳日，不另外放「魚丸影片評價」的區塊標題
-        L.forEach((k,i)=>{ const v=TKV[k.v]||{}, sec=Math.max(0,k.t|0), md=String(v.d||"").slice(5).replace("-","/"), ls=(en2&&k.e&&k.e.length)?k.e:(k.s||[]);
+        // 2026-12-01 使用者「第二週看法要合併寫」：同一個標題（例如兩支「魚丸第二週看法」）只出一段，連到最新那支、重點接在一起（新的在前）
+        const lsOf=k=>(en2&&k.e&&k.e.length)?k.e:(k.s||[]), G=[];
+        L.forEach(k=>{ const v=TKV[k.v]||{}, g=!v.u&&G.find(x=>!(TKV[x.v]||{}).u&&(TKV[x.v]||{}).ti===v.ti); if(g)g.ls=g.ls.concat(lsOf(k)); else G.push(Object.assign({},k,{ls:lsOf(k)})); });
+        G.forEach((k,i,L)=>{ const v=TKV[k.v]||{}, sec=Math.max(0,k.t|0), md=String(v.d||"").slice(5).replace("-","/"), ls=k.ls;
           // 文章（使用者 2026-12-01 給 FB 貼文「把這篇文寫的註記進去」）：takes.v 那筆有 u（網址）⇒ 連到貼文、圖示用 ✎；沒有 u＝YouTube 影片照舊
           const pu=v.u&&/^https:\/\//.test(v.u)?v.u:"";
           h+=`<a class="tbTkV${i===0&&p?" tbTkSep":""}" href="${pu?esc(safeU(pu)):`https://youtu.be/${esc(k.v)}?t=${sec}`}" target="_blank" rel="noopener"><b>${pu?"✎":"▶"} ${esc(en2?(v.en||v.ti||""):(v.ti||""))}</b><span class="tbTkD">${md}</span></a><ul class="tbTkL${i===L.length-1?" tbTkEnd":""}">${ls.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`; }); }
