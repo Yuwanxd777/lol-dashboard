@@ -15940,7 +15940,7 @@ function render(){
         if(RATE&&!t._scM&&typeof rateOf==="function")rateOf(t);
         // 2027 的評分：選手＝整年評分（RATE.yr）；主教練＝戰績分（新來的看原隊，留任的看本隊）
         const sc27=(e,r)=>{ if(!e||!RATE)return null; if(r==="HC"){ const mv=e.new||e.r||e.tip||e.pm; return (mv&&e.from)?coachVL(e.from,t.lg):(e.new||e.r||e.tip)?null:(coachV(t.nm)??coachV(t.tm)); }   /* 隊內升任（HLE Mowgli 教練→主教練，沒有 from）：今年帶的就是本隊 */
-          const k=String(pn(e.n)).toLowerCase(), ly=RATE.ly&&RATE.ly[r]&&RATE.ly[r][k]; if(ly!=null)return ly;   /* 分段權重＋同聯賽比（RATE.ly；使用者 2026-11-24 選 3） */
+          const k=String(pn(e.n)).toLowerCase(), ly=RATE.ly&&RATE.ly[r]&&RATE.ly[r][k]; if(ly!=null){ const L=lyTo(r,k,t.lg); return L?L.v:ly; }   /* 換聯賽的人照目的聯賽強度換算（lyTo，只換聯賽三個賽段那部分；使用者 2026-12-01「Junjia從LPL回到LCP 為何評分一樣」）；同聯賽的人不變，跟 2026 那排仍一致 */   /* 分段權重＋同聯賽比（RATE.ly；使用者 2026-11-24 選 3） */
           // 2026-11-24 使用者「Cloud 怎麼會是88.8分」：沒有一般評分（今年沒打一級聯賽的賽段／國際賽）的人，原本退回「今年全部比賽的整年評分」——
           //   Cloud 只打了 10 場盃賽就拿 88.8，跟一般評分不是同一把尺 ⇒ 不退回；改看生涯紀錄（標年份），再沒有就寫 –
           const c=(window.TR_CAREER||{})[k]; return c&&c.sc!=null?{v:c.sc,y:c.y}:null; };   /* 2026 沒打一級聯賽的人（Deft、Calix）看生涯紀錄＝最後一個有出賽年份的整年評分，後面標年份（使用者 2026-11-22）；資料＝transfers_career.js（export_transfer_site 產） */   // 選手＝整年評分（跟選手分頁同一個數字；使用者 2026-11-22「2027的評分 我要看的是整年」），沒有今年出賽資料寫 –
