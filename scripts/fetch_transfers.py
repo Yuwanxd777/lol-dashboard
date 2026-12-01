@@ -1030,7 +1030,25 @@ def _main():
     except Exception:
         ptt_all_ = []
     wiki = [dict(x_, d=_tw(x_)) for x_ in wiki]
-    extra = [dict(x_, d=_tw(x_)) if str(x_.get("id", "")).startswith("ret-") else x_ for x_ in extra]
+    # 消息區不列單純的「留隊」（wiki「X will remain with the team (for 2027)」）——使用者 2026-12-01「這種留隊除非是有續約 不然不用特別講」。
+    #   只在輸出這一刻濾：上面 transfers_board.build 的續約判定（白字）仍吃完整句子。續約／合約延長的句子照列。整則只有留隊 ⇒ 整則不列
+    def _no_stay(x_):
+        en_, zh_ = x_.get("en") or "", x_.get("zh") or ""
+        if "will remain with the team" not in en_:
+            return x_
+        es_ = [c.strip() for c in re.split(r"(?<=\.)\s+(?=(?:§[A-Z]+§)?‹)", en_.strip()) if c.strip()]
+        zs_ = [c.strip() for c in re.split(r"(?<=。)\s*", zh_.strip()) if c.strip()]
+        if len(es_) != len(zs_):
+            return x_
+        keep = [(e_, z_) for e_, z_ in zip(es_, zs_) if "will remain with the team" not in e_]
+        if not keep:
+            return None
+        gone_n = sum(len([p_ for p_ in re.findall(r"‹([^|›]+)\|", e_) if "Season" not in p_]) for e_, z_ in zip(es_, zs_) if "will remain with the team" in e_)
+        return dict(x_, en=" ".join(e_ for e_, _ in keep), zh=" ".join(z_ for _, z_ in keep), n=max(1, (x_.get("n") or 1) - gone_n))
+    n_ = len(wiki)
+    wiki = [y_ for y_ in (_no_stay(x_) for x_ in wiki) if y_]
+    print(f"消息區不列留隊句：整則拿掉 {n_ - len(wiki)} 則")
+    extra =[dict(x_, d=_tw(x_)) if str(x_.get("id", "")).startswith("ret-") else x_ for x_ in extra]
     wiki.sort(key=lambda x_: x_["d"], reverse=True); extra.sort(key=lambda x_: x_["d"], reverse=True)
     # 隊伍小框（使用者 2026-11-22「左半邊點擊後要顯示 2026 先發五人(場次最多的)以及教練的WIKI圖片…下方是2027的」）：
     #   s26＝各隊那一年五路出賽最多場的人、pimg＝選手／主教練在 Leaguepedia 的圖片網址（該年最新一張優先）、pfc＝每張圖裡臉的位置（前端把人頭對齊用）
