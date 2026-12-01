@@ -14820,7 +14820,14 @@ function render(){
       return off.length?[[en2?"Joined":"加入",tmChip(off[0].tm)]]:[[en2?"Rumor":"傳聞",L.slice(0,3).map(o=>tmChip(o.tm)).join(" ")]]; };
     // 來源名稱：Sheep Esports 一律寫 SE；有網址就做成超連結（使用者 2026-11-20「Sheep 的來源就寫 SE 然後超連結」）。沒寫來源的是 Sheep 的推文
     const srcA=o=>{ const nm=o.src==="聽說"?SRCN.heard:wbNm(o.u||"")||(/weibo\.(com|cn)/.test(o.u||"")?(en2?"Weibo":"微博"):/dpm\.lol/i.test(o.u||"")?"DPM":(!o.src||o.src==="Sheep Esports")?"SE":o.src==="韓網"?SRCN.kr:o.src==="官方"?SRCN.man:o.src), u=o.u||"";   /* 英文版：韓網→Korean media、官方→Announcement（跟消息頁同一套名稱） */ return /^https?:\/\//i.test(u)?`<a class="tpSrc" href="${esc(safeU(u))}" target="_blank" rel="noopener">${esc(nm)}</a>`:esc(nm); };
-    const srcS=o=>(o.src==="聽說"||o.src==="官方")&&!/^https?:/.test(o.u||o.url||"")?"":"・"+srcA(o);   // 小框日期後面的「・來源」；使用者口頭給的（聽說、沒連結的官方：Lxz）不標（使用者 2026-11-22）
+    const srcS=o=>(o.src==="聽說"||o.src==="官方")&&!/^https?:/.test(o.u||o.url||"")?"":"・"+srcA(o);
+    // 上一位小卡也要有概要（使用者 2026-12-01「滑鼠移到 NAVI 中路 顯示 Poby 是可能轉會 但底下卻沒寫概要資訊 這種都要幫我補上」）：
+    //   拿他在自由人列（從這隊出來的優先）的傳聞／相關消息，跟上面小卡同一種寫法、只留最新一則
+    const FAX=new Map(); board.forEach(t=>{ if(!t.fa)return; Object.values(t.r||{}).flat().forEach(e=>{ const k=String(pn(e.n)).toLowerCase(); if(!FAX.has(k))FAX.set(k,[]); FAX.get(k).push(e); }); });
+    const pvQ=(name,tm,tm2)=>{ const L=FAX.get(String(pn(name)).toLowerCase())||[], e=L.find(x=>x.from&&(x.from===tm||x.from===tm2))||L[0]; if(!e)return "";
+      const Q=[...(e.ros||(e.ro?[e.ro]:[])).map(o=>[o.d||"",`<div class="tpQ tpGo" data-go="${esc(pn(e.n))}|${esc(o.d||"")}|${esc(abOf(o.to))}"><span>${ymd(o.d).slice(5)}${srcS(o)}・${o.to?`${en2?"rumored to join":"傳聞去"} ${tmChip(o.to)}`:(en2?"rumored to leave":"傳聞離隊")}</span>${esc(tipTx(o))}</div>`]),
+        ...(e.tips||[]).map(o=>[o.d||"",`<div class="tpQ tpGo" data-go="${esc(pn(e.n))}|${esc(o.d||"")}|"><span>${ymd(o.d).slice(5)}${srcS(o)}</span>${esc(tipTx(o))}</div>`])];
+      return Q.sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0).slice(0,1).map(q=>q[1]).join(""); };   // 小框日期後面的「・來源」；使用者口頭給的（聽說、沒連結的官方：Lxz）不標（使用者 2026-11-22）
     const tipTx=o=>{ const s=en2?(o.tipE||(D.tipEn||{})[o.tip]||o.tip):o.tip; return TNRE?String(s||"").replace(TNRE,n=>TNL.get(n.toLowerCase())||n):s; };   // 小框引用句的隊名也寫縮寫（使用者 2026-11-21「小框的資訊以後也都要同步改」）   // 英文版引用句：資料端的中→英對照（tipEn），手動名單自帶 tipE
     const cellTip=(t,r)=>{ const es=colE(t,r), pv=colP(t,r);
       let h=`<div class="tpBox" style="--lgc:${LGC[t.lg]||"var(--gold)"}"><div class="rtHd">${teamLogoHTML(tAb(t.nm),22,true,t.nm)||""}<b>${esc(rowNm(t))}</b>`
@@ -14882,7 +14889,7 @@ function render(){
           if(o.up)kv.push([en2?"Promoted to":"升任",esc(en2?o.up:(UPZ[String(o.up).toLowerCase()]||o.up))]);
           else if(!o.ret)kv.push(...goKv(o.n,t.nm));
           return `<div class="tpP tpPvC"><div class="tpName"><b><a class="tpA" href="https://lol.fandom.com/wiki/${encodeURIComponent(wkPg(o.n))}" target="_blank" rel="noopener">${esc(pn(o.n))}</a></b>${(r==="STF"||r==="HC"||r==="CO")&&o.sr&&SRN[o.sr]?`<span class="tpSr">${SRN[o.sr]}</span>`:""}${o.ret?pill("tpX",en2?"Retired":"退役"):o.up?pill("tpV",en2?"Promoted":"升職"):live?pill("tpG",en2?"Possible move":"可能轉會"):o.still?pill("tpB",en2?"Contract expired":"合約到期"):pill("tpX",en2?"Left":"離隊")}</div>`
-            +(kv.length?`<div class="tpKv">${kv.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("")}</div>`:"")+`</div>`; }).join("")+`</div>`; }
+            +(kv.length?`<div class="tpKv">${kv.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("")}</div>`:"")+(o.ret||o.up?"":pvQ(o.n,t.nm,t.tm))+`</div>`; }).join("")+`</div>`; }
       TIPS.push(h+`</div>`); return TIPS.length-1; };
     // 轉會評分（使用者 2026-11-19「教練右邊新增一欄 轉會評分 依照原先選手的成績去與新選手的成績對比 判斷是加分還是扣分 然後教練只看主教練」）：
     //   選手＝選手分頁同一套「評分」（calcPlayers 同路百分位，withRef(0) 借整年全部賽事、不吃上方篩選），每條路 新人 − 上一位；

@@ -852,6 +852,21 @@ def _main():
         print(f"陣容表：{len(board)} 隊")
         # 手動改成藍字（合約到期、未宣布離隊）的人：wiki 記他已離隊，但爆料說會回原隊（使用者 2026-11-22「Crisp那個就用藍字」：微博 LPL 陣容表把 Crisp 列在 LGD 輔助）
         #   ⇒ 該隊格子與自由人列都拿掉「已宣布離隊」，合約到期日記成離隊那天，前端就畫藍字（合約到期未宣布）
+        # 官方續約（rs，rsd＝公告時間）晚於傳聞 ⇒ 傳聞作廢，不再畫綠字（使用者 2026-12-01「Kiaya 為何還是綠色」：11/22 聽說去 TSW，12/1 GAM 官方續約）
+        for x in board:
+            for L_ in x.get("r", {}).values():
+                for e in L_:
+                    rsd_ = str(e.get("rsd") or "")[:10]
+                    if not (e.get("rs") and rsd_):
+                        continue
+                    if e.get("ros"):
+                        e["ros"] = [r_ for r_ in e["ros"] if str(r_.get("d") or "") >= rsd_]
+                        if not e["ros"]:
+                            e.pop("ros")
+                    if e.get("ro") and str(e["ro"].get("d") or "") < rsd_:
+                        e.pop("ro")
+                        if e.get("ros"):
+                            e["ro"] = e["ros"][0]
         for tm_, nm_ in KEEP_BLUE:
             for x in board:
                 for e in x["r"].get("SUP", []) + x["r"].get("TOP", []) + x["r"].get("JNG", []) + x["r"].get("MID", []) + x["r"].get("BOT", []) + x["r"].get("COACH", []):
