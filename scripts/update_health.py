@@ -99,6 +99,7 @@ def parse_log():
          "tracebacks": t.count("Traceback (most recent call last)"),
          "steps": [(n, float(s), int(c)) for n, s, c in re.findall(r"---- (\S+)（([\d.]+)s，exit (-?\d+)）----", t)],
          "preflight_ok": "守門通過" in t, "preflight_fail": "PREFLIGHT FAILED" in t,
+         "preflight_restored": re.findall(r"⚠ 守門還原：(\S+?)（", t),
          "pushed": bool(re.search(r"\n\s*[0-9a-f]{7,}\.\.[0-9a-f]{7,}\s+\S+ -> \S+", t)) or "-> main" in t
                    or "Everything up-to-date" in t,
          "lint_err": None, "dup": None, "done_at": None, "start_at": None}
@@ -2049,6 +2050,11 @@ def main():
             "✗ 失敗" if lg.get("push_fail") else ("✓" if lg["pushed"] else "？"), lg["lint_err"]))
         if lg["lint_err"]:
             bad.append("lint_text 錯誤級 %d（應為 0）" % lg["lint_err"])
+        if lg.get("preflight_restored"):
+            # #4046：守門把「index.html 會載入、卻被刪掉」的檔從 HEAD 還原了——線上沒壞，但這班那個檔沒更新、
+            # 而且一定有東西在刪它（12-01 是 Defender 誤判隔離 img_b64.js）
+            bad.append("守門從 HEAD 還原了被刪掉的載入檔：%s（那個檔這班沒更新；查 Get-MpThreatDetection／是哪一步刪的）"
+                       % "、".join(lg["preflight_restored"]))
         if lg["preflight_fail"]:
             bad.append("preflight 失敗、沒有 push")
         elif lg["preflight_ok"] and (lg.get("push_fail") or not lg["pushed"]):

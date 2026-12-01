@@ -78,7 +78,26 @@ html = open(os.path.join(ROOT, "index.html"), encoding="utf-8", errors="replace"
 # 新寫法：把所有字串字面值裡的 .js 名稱都撈出來（允許後面接 ?query），再用「檔案存在」過濾。
 # 多檢查幾個檔沒有壞處；漏檢才有。
 cand = set(re.findall(r'["\'(]\s*([A-Za-z0-9_\-./]+\.js)(?:\?[^"\')]*)?', html))
-srcs = sorted(s for s in cand if "://" not in s and os.path.isfile(os.path.join(ROOT, s)))
+# ①-0（2026-12-01 #4046）：「檔案存在」過濾的另一個洞——**整個檔不見了就不檢查**。
+#   12-01 10:00 班 Defender 把 img_b64.js（6MB 單行 base64）ML 誤判隔離，這裡照樣 ✓，
+#   publish.bat 的 add -A 就把「刪除 img_b64.js」推上線（只有之後的健檢抓到）。
+#   ⇒ index.html 提到、上一版（HEAD）有、工作區卻沒有的檔：先從 HEAD 還原（寧可上線舊版，不要上線刪除），
+#      印「⚠ 守門還原：」讓健檢列異常；還原後仍不在（多半又被防毒吃掉）才算失敗、擋發布。
+try:
+    _tracked = set(subprocess.run(["git", "ls-tree", "-r", "--name-only", "HEAD"], cwd=ROOT,
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.splitlines())
+except Exception:
+    _tracked = set()
+for _s in sorted(cand):
+    _n = os.path.normpath(_s).replace("\\", "/")
+    if "://" in _s or _n not in _tracked or os.path.isfile(os.path.join(ROOT, _n)):
+        continue
+    subprocess.run(["git", "checkout", "HEAD", "--", _n], cwd=ROOT, capture_output=True)
+    if os.path.isfile(os.path.join(ROOT, _n)) and os.path.getsize(os.path.join(ROOT, _n)) > 0:
+        print(f"⚠ 守門還原：{_n}（index.html 會載入、HEAD 有、工作區不見了——已從 HEAD 還原；查是誰刪的，防毒隔離見 Get-MpThreatDetection）")
+    else:
+        fails.append(f"缺檔案：{_n}（index.html 會載入、HEAD 有，從 HEAD 還原後仍不在——多半被防毒隔離）")
+srcs =sorted(s for s in cand if "://" not in s and os.path.isfile(os.path.join(ROOT, s)))
 node = "node"
 for s in srcs:
     p = os.path.join(ROOT, s)
