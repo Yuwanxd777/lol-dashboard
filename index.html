@@ -15270,6 +15270,7 @@ function render(){
     //   每一格至少一人是官方新加入／官方續約；合約本來就還在（沒到期、沒傳出要走）的人也算確定
     const setE=e=>!e.r&&!e.gone&&!!(e.new||e.tip||e.rs||e.pm||(e.c&&e.c>=today));   // 合約還在就算確定，就算有去別隊的傳聞（使用者 2026-11-24「GEN要勾鎖定了 畢竟Ruler還有一年合約」；原本有傳聞就不算）
     //   主教練不算在內，五路都確定就打勾（使用者 2026-11-25「五路選手確定就可以打勾」；原本還要主教練那一格也確定）
+    const lxOut=e=>!!(e&&e.lx&&expd(e)&&!(e.new||e.rs||e.pm||e.tip));   // 租借到期、回原隊的人（不留在租借隊的格子與陣容小框 2027；使用者 2026-12-02「IG JiaQi應該不顯示」）
     const tbDone=t=>["TOP","JNG","MID","BOT","SUP"].every(c=>colE(t,c).some(setE));
     // 粉絲投票（使用者 2026-11-25「通常每一隊陣容確認後我都會發類似的文章 2027 T1 新陣容可以走多遠？… 把兩邊數據合在一起 點擊綠色勾勾的時候會顯示 有資料的綠色勾勾變成粗體」）：
     //   使用者自己在 Threads 與 YouTube 社群貼文發的投票，scripts/fetch_fan_polls.py 抓、放在 transfers.js 的 polls（鍵＝貼文標題裡的隊伍縮寫，大寫）。
@@ -15331,7 +15332,7 @@ function render(){
     const lgNoteH=lg=>lgHasNote(lg)?`<span class="tbEye tbLgEye" role="button" data-tb="${lgNoteTip(lg)}" title="${esc(en2?(LG_NOTE[lg]||LG_ALL).tE:(LG_NOTE[lg]||LG_ALL).t)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>`:"";
     const eyeH=t=>`<span class="tbEye${pollOf(t)?" tbEyeP":""}" role="button" data-tb="${eyeTip(t)}" title="${en2?"Fan poll and video take":"投票與影片評價"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>`;
     const rowH=t=>`<div class="tbRow${t.fa?" tbFA":""}${eyeOf(t)?" tbHasEye":""}" data-o="${t.nt?9900+(D.board||board).indexOf(t):s2Of(t)?9000+s2Of(t):(D.board||board).indexOf(t)}"${t.fa?"":` data-rk="${esc(rkS(t))}"`} style="--lgc:${LGC[t.lg]||"var(--gold)"}"><div class="tbTeam" title="${t.fa?"FA":esc(t.nm)}">${t.fa?`<img class="tbFaIc" src="${((window.TS_DATA||{}).lgi||{})[t.lg]||("img/lg_"+t.lg+".png")}" alt="">`:""}${lgoH(t)}<span class="tbTmW"><span class="tbTmL1"><span>${t.fa?esc(rowNm(t)):`<a class="tbTmA" href="${tmWk(t.nm)}" target="_blank" rel="noopener">${esc(rowNm(t))}</a>`}</span>${tbDone(t)?`<span class="tbOk" title="${en2?"All five roles are confirmed":"五路選手都確定了"}">✔</span>`:""}${DESK&&eyeOf(t)?eyeH(t):""}</span>${t.fa?"":rateCell(t).replace('class="tbCell tbRate"','class="tbCell tbRate tbRateIn"')}</span></div>`
-        +COLS.map(r=>{ const es=t.fa?colE(t,r):colE(t,r).filter(e=>!e.gone);   /* 已宣布離隊的不留在陣容表格子裡，只列在 FA 那列（使用者 2026-11-21「所有已宣布離隊的都直接離開陣容表 去到FA區」）；小框仍查得到 */   /* FA 的主教練與後勤分兩格（使用者 2026-11-21 先要合併、隨後改回「主教練跟後勤分開」） */
+        +COLS.map(r=>{ const es=t.fa?colE(t,r):colE(t,r).filter(e=>!e.gone&&!lxOut(e));   /* 租借到期、已回原隊的人不留在租借隊的格子（使用者 2026-12-02「IG JiaQi應該不顯示」；取代 11-26 的藍字租借到期）；小框仍列 */   /* 已宣布離隊的不留在陣容表格子裡，只列在 FA 那列（使用者 2026-11-21「所有已宣布離隊的都直接離開陣容表 去到FA區」）；小框仍查得到 */   /* FA 的主教練與後勤分兩格（使用者 2026-11-21 先要合併、隨後改回「主教練跟後勤分開」） */
           return `<div class="tbCell${es.length?"":" tbEmpty"}" data-r="${r}" data-lb="${BLN[r]}" data-tb="${cellTip(t,r)}"><span class="tbCv">${es.length?es.map((e,i)=>i<es.length-1?`<span class="tbNw">${nameH(e)}<span class="tbSep">/</span></span><wbr>`:nameH(e)).join(""):`<span class="tbMuted">–</span>`}</span></div>`; }).join("")
         // 手機版的 FA 卡：主教練與後勤併成一格（data-r="CO"，主教練排前面；小框也列全部）。電腦版這格不顯示、手機版改藏主教練與後勤那兩格（見 .tbFaCo 的樣式）
         +(t.fa?(()=>{ const es=colE(t,"CO"); return `<div class="tbCell tbFaCo${es.length?"":" tbEmpty"}" data-r="CO" data-lb="${BLN.CO}" data-tb="${cellTip(t,"CO")}"><span class="tbCv">${es.length?es.map((e,i)=>i<es.length-1?`<span class="tbNw">${nameH(e)}<span class="tbSep">/</span></span><wbr>`:nameH(e)).join(""):`<span class="tbMuted">–</span>`}</span></div>`; })():"")
@@ -15880,7 +15881,7 @@ function render(){
         return ` style="width:${(wd*100).toFixed(1)}%;height:${(hd*100).toFixed(1)}%;left:${((0.5-f[0]*wd)*100).toFixed(1)}%;top:${((EY-f[1]*hd)*100).toFixed(1)}%;object-fit:fill`
           +(a?`;transform-origin:${(f[0]*100).toFixed(1)}% ${(f[1]*100).toFixed(1)}%;transform:rotate(${(-a).toFixed(1)}deg)`:"")+`"`; };
       const LANE6=[["TOP","TOP"],["JNG","JG"],["MID","MID"],["BOT","BOT"],["SUP","SUP"],["HC","COACH"]];
-      const pick27=L=>{ const c=e=>tbCls(e).split(" ")[0], inn=L.filter(e=>/^(tbNew|tbRs|tbStay|tbPm)$/.test(c(e))); if(inn.length)return inn[0];
+      const pick27=L0=>{ const L=L0.filter(e=>!lxOut(e)), c=e=>tbCls(e).split(" ")[0], inn=L.filter(e=>/^(tbNew|tbRs|tbStay|tbPm)$/.test(c(e))); if(inn.length)return inn[0];
         const ru=L.filter(e=>c(e)==="tbY").sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))); return ru[0]||L.find(e=>/^tbExp(?: |$)/.test(tbCls(e))&&!/tbGone/.test(tbCls(e)))||L.find(e=>c(e)==="tbOut")||null; };   /* 綠字（可能轉會＝傳出要去別隊）排在藍字原選手後面（使用者 2026-11-24「BLG 2027陣容小框 應該是Bin第一個 綠字的不應該是第一個」：Flandre 傳去 Trace） */   // 最後＝合約到期、沒宣布離隊、這一路也沒傳聞的原選手（使用者 2026-11-22「沒有傳聞 原先選手合約到期 那就先列原先選手 例如BLG Bin」）
       const FL_L=new Set(["USA","AUS","NZL","MAS","PHI","KUW","UAE","MGL","QAT","SLO","CHI","GRE","TPE","LBR","URU","CZE","CUB","PUR"]);   // 圖案在旗桿側（左邊）的國旗：裁切時靠左
       const phH=(o,ic,cls,sub)=>{ const lane=`<img class="tbPhL" src="img/${ic}.png" alt="">`; if(!o)return `<div class="tbPh"><div class="tbPhI tbPhE">${lane}</div><span class="tbPhN tbMuted">–</span>${sub||""}</div>`;
@@ -15947,7 +15948,7 @@ function render(){
           const c=(window.TR_CAREER||{})[k]; return c&&c.sc!=null?{v:c.sc,y:c.y}:null; };   /* 2026 沒打一級聯賽的人（Deft、Calix）看生涯紀錄＝最後一個有出賽年份的整年評分，後面標年份（使用者 2026-11-22）；資料＝transfers_career.js（export_transfer_site 產） */   // 選手＝整年評分（跟選手分頁同一個數字；使用者 2026-11-22「2027的評分 我要看的是整年」），沒有今年出賽資料寫 –
         // 一路有兩個人以上（使用者 2026-11-24「如果該路有兩個人 那對著頭貼按一下 就可以換人」）：先放 pick27 挑的那位，其餘照陣容表格子的順序排在後面（已宣布離隊／退役的不列），
         //   點頭像輪流換下一位；頭像右下角標「1/2」。年份列的國旗只算畫面上看得到的那位，換人時重算
-        const cand27=L=>{ const p=pick27(L); return p?[p,...L.filter(e=>e!==p&&!/tbGone|tbRet/.test(tbCls(e)))]:[null]; };
+        const cand27=L=>{ const p=pick27(L); return p?[p,...L.filter(e=>e!==p&&!lxOut(e)&&!/tbGone|tbRet/.test(tbCls(e)))]:[null]; };
         const swSvg=`<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>`;
         const selC={}, sel={};   // selC＝每路可換的人（照頭像順序）；sel＝點過的路目前畫面上那位（沒點過的路照預設算法）
         const y27A=LANE6.map(([r,ic])=>{ const cl=cand27(r==="HC"?cs:((t.r||{})[r]||[])); if(cl.length>1)selC[r]=cl; return cl.map((e,i)=>{ const h=tile27(r,ic,e); return cl.length<2?h
