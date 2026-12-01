@@ -782,6 +782,8 @@ def _main():
     # PTT／韓網條目裡我判讀成官方（st＝official）的續約公告也算（使用者 2026-12-01「Kratos 續約為何沒粉色」：MVK 官方續約那則來源是 PTT，原本沒進來）；「不續約」是離隊，不算
     off += [x for x in extra if x.get("src") != "官方" and x.get("st") == "official" and "續約" in (x.get("zh") or "")
             and not re.search(r"不[^，。；]{0,45}續約|不續約", x.get("zh") or "")]
+    # 消息區隱藏（跟 WIKI 重複）但要給續約判定用的官方續約公告：條目標 rs_only（使用者 2026-12-01 GAM Kiaya、Artemis：WIKI 寫成 join，PTT 轉貼的官方標題是 Re-sign）
+    off += [x for x in ptt_raw if x.get("hide") and x.get("rs_only") and x.get("st") == "official"]
     # PTT 傳聞進陣容表（使用者 2026-11-20「你不是有抓到 Scout 可能會去 KRX 的消息嗎 怎沒填入陣容表」）：
     #   ptt 條目的 mv／stay 由我人工判讀（標題＋內文）⇒ 轉成 Sheep 同格式交給 transfers_board.parse_sheep，
     #   跟 Sheep 一起依日期「同一人只留最新動向」（使用者「任何傳聞都以最新的動向為主」）；stay＝續約／留隊，蓋掉之前的傳聞
