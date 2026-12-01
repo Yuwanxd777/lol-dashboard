@@ -779,6 +779,9 @@ def _main():
             extra += [{k: x[k] for k in ("id", "d", "zh", "en", "src", "url", "ptt", "st", "kind", "tags", "mv", "fake", "conf", "open", "nosplit", "yt", "parts") if x.get(k)} for x in raw if not x.get("hide")]   # parts＝一則拆成好幾列（使用者 2026-11-23「讓消息單一化」）
     extra.sort(key=lambda x: x["d"], reverse=True)
     off = [x for x in extra if x.get("src") == "官方"]   # 陣容表的續約判定吃得到（粉字）
+    # PTT／韓網條目裡我判讀成官方（st＝official）的續約公告也算（使用者 2026-12-01「Kratos 續約為何沒粉色」：MVK 官方續約那則來源是 PTT，原本沒進來）；「不續約」是離隊，不算
+    off += [x for x in extra if x.get("src") != "官方" and x.get("st") == "official" and "續約" in (x.get("zh") or "")
+            and not re.search(r"不[^，。；]{0,45}續約|不續約", x.get("zh") or "")]
     # PTT 傳聞進陣容表（使用者 2026-11-20「你不是有抓到 Scout 可能會去 KRX 的消息嗎 怎沒填入陣容表」）：
     #   ptt 條目的 mv／stay 由我人工判讀（標題＋內文）⇒ 轉成 Sheep 同格式交給 transfers_board.parse_sheep，
     #   跟 Sheep 一起依日期「同一人只留最新動向」（使用者「任何傳聞都以最新的動向為主」）；stay＝續約／留隊，蓋掉之前的傳聞
