@@ -426,11 +426,14 @@ function render(){
     const NONE=`<span class="trNone">–</span>`;
     // 只知道新隊的加入消息：陣容表有記這個人從哪來就補原隊（使用者 2026-11-20「Bluffing 本來是 HLE 二隊的，怎麼沒寫成 HLEC → DNS」「SeTab 也是」）
     const ORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&!e.r)ORG.set(nk(e.n)+">"+t.nm,e.from); }));
+    const RSG=new Set(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.rs&&!e.r)[t.nm,t.tm].filter(Boolean).forEach(n=>RSG.add(nk(e.n)+">"+n)); }));   // 本轉會期續約（粉字）的人＞隊，retFix 用
     // 回歸（使用者 2026-11-24「如果曾經待過這隊 加入改寫成回歸」）：陣容表上這個人在這隊（含改名前的舊隊名）的效力紀錄 tn 有一段已經結束 ⇒ 以前待過。
     //   一則消息講到的人全都是回歸的，內文的「加入」改成「回歸」、joins → returns（joins T1 → returns to T1）
     // RET（以前待過這隊的人）移到上面 wSplit 前面定義
     const retFix=x=>{ const sg=(x._sig||[]).filter(s=>s.includes(">")), tm=x.s==="wiki"?(x.kind==="join"?x.team:""):(((x.tags||[]).filter(t=>t[2]==="in")).length===1?x.tags.find(t=>t[2]==="in")[1]:"");
       const ks=sg.length?sg:(tm?namesOf(x).map(n=>n+">"+tm):[]); if(!ks.length||!ks.every(k=>RET.has(k)))return x;
+      // 離隊後又簽回、陣容表判成本轉會期續約（粉字）⇒ 寫「續約」不寫「回歸」（使用者 2026-12-01「Kiaya、下路Artemis 回歸 這是續約吧」：GAM 官方標題是 Re-sign）
+      if(ks.every(k=>RSG.has(k)))return {...x,zh:String(x.zh||"").replace(/加入/g,"續約"),en:String(x.en||"").replace(/\bjoin(s?)\b/g,"re-sign$1")};
       return {...x,zh:String(x.zh||"").replace(/加入/g,"回歸"),en:String(x.en||"").replace(/\bjoin(s?)\b(\s+(?=[A-Z0-9‹§]))?/g,(m,s,sp)=>"return"+s+(sp?" to ":""))}; };
     const orgOf=(x,to)=>{ const os=namesOf(x).map(n=>ORG.get(n+">"+to)), fs=[...new Set(os.filter(Boolean))]; return fs.length?(os.some(o=>!o)?NONE:"")+fs.map(f=>team("",f)).join(""):""; };   // 有人原隊不明＝多放一個 –（2026-11-24「多對一」：看得出不是每個人都從那隊來）
     const flowOf=x=>{
