@@ -2473,6 +2473,78 @@ eq(any("我們最後比賽日 2026-11-10" in m and "還有 0 個" in m for m in 
 for _r36 in (_R36A, _R36B, _R36C, _R36D):
     shutil.rmtree(_r36, ignore_errors=True)
 
+# ── ㊲ lint_text 有跑卻讀不到摘要行 ⇒ 錯誤級不明，不可以當成 0（2026-12-03 #4135）──
+# 真實案例：12-02 22:00 班（系統字碼頁 950）lint_text exit 0，摘要行是 cp950 位元組 ⇒ 日誌用 UTF-8 讀是一串 U+FFFD
+# ⇒ lint_err＝None ⇒ 舊版印「lint 錯誤級：None」而且不進結論。素材照同一個機制做（先 cp950 編、再 UTF-8 解），不手打亂碼。
+_SUM37 = "文本體檢：掃描 82788 條字串 → 錯誤 0、提醒 6911"
+_MOJ37 = _SUM37.encode("cp950").decode("utf-8", "replace")
+eq(("文本體檢" in _MOJ37, "�" in _MOJ37), (False, True), "㊲素材：cp950 位元組當 UTF-8 讀 ⇒ 摘要行字樣不見、滿是 U+FFFD")
+_ST37 = lambda c: [("fetch_data", 1.0, 0), ("lint_text", 1.1, c)]          # noqa: E731
+eq(uh.lint_verdict({"lint_err": 0, "steps": _ST37(0)}), ("0", []), "㊲有摘要行、錯誤 0 ⇒ 印 0、不叫")
+eq(uh.lint_verdict({"lint_err": 3, "steps": _ST37(1)}), ("3", ["lint_text 錯誤級 3（應為 0）"]), "㊲有摘要行、錯誤 3 ⇒ 照舊進結論")
+_s37, _b37 = uh.lint_verdict({"lint_err": None, "steps": _ST37(0)})
+eq((_s37[:1], len(_b37), "讀不到摘要行" in (_b37 or [""])[0]), ("？", 1, True), "㊲有跑 exit 0 卻沒有摘要行 ⇒ 進結論（得到 %r）" % (_b37,))
+eq(bool(None), False, "㊲對照：舊寫法 `if lg['lint_err']:` 對 None 是假 ⇒ 同一份輸入舊版不叫（這就是那個洞）")
+_s37, _b37 = uh.lint_verdict({"lint_err": None, "steps": _ST37(1)})
+eq((_s37[:1], _b37), ("？", []), "㊲有跑但 exit 1、沒有摘要行 ⇒ 顯示？、不重複叫（非零離開碼已點名）")
+_s37, _b37 = uh.lint_verdict({"lint_err": None, "steps": [("fetch_data", 1.0, 0)]})
+eq((_s37[:1], _b37), ("–", []), "㊲日誌沒有 lint_text 那一步（--only 手動跑）⇒ 不叫")
+eq((uh.lint_verdict(None)[1], uh.lint_verdict({})[1]), ([], []), "㊲lg 是 None／空 dict 不炸、不叫")
+eq(re.search(r"文本體檢：.*?錯誤 (\d+)、提醒 (\d+)", "\n".join(uh.lint_verdict({"steps": _ST37(0)})[1])), None,
+   "㊲自我污染：健檢自己那句話折進日誌後，不會被 parse_log 讀成摘要行")
+
+# ㊲ 端到端：parse_log 讀檔 → main() 的那一行與結論。沙盒日誌的步驟＝SEED_STEPS＋lint_text。
+_real37 = (uh.ROOT, uh.BASE, uh.LOG, uh.CONSOLE, sys.argv)
+_box37 = tempfile.mkdtemp(prefix="uh_lint_e2e_")
+
+
+def _main37(lint_code, lint_body, fold=""):
+    """lint_code＝None 表示日誌裡沒有 lint_text 那一步。回 (rc, 結論行, 快照那一行, 整份輸出)。"""
+    io.open(uh.LOG, "w", encoding="utf-8").write(
+        "==== run_update %s（並行 4）====\n" % time.strftime("%Y-%m-%d %H:%M:%S")
+        + "".join("---- %s（1.0s，exit 0）----\n" % n for n in SEED_STEPS)
+        + ("" if lint_code is None else "---- lint_text（1.1s，exit %d）----\n" % lint_code)
+        + lint_body + "\n未審定的可疑同名 0\n守門通過\n   1111111..2222222  main -> main\n" + fold)
+    json.dump({"at": "2026-12-02 22:07", "counts": {"soloq.players": 1}}, io.open(uh.BASE, "w", encoding="utf-8"))
+    sys.argv = ["update_health.py", "--no-live", "--no-lag", "--no-save"]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = uh.main()
+    out = buf.getvalue()
+    concl = [l for l in out.splitlines() if l.startswith("結論：")]
+    snap = [l for l in out.splitlines() if "lint 錯誤級：" in l]
+    return rc, (concl[0] if concl else ""), (snap[0] if snap else ""), out
+
+
+try:
+    seed_clean_repo(_box37)
+    point_clean(_box37)
+    uh.LOG = os.path.join(_box37, "update_log.txt")
+    uh.CONSOLE = os.path.join(_box37, "update_console.txt")
+    rc, concl, snap, outA37 = _main37(0, _SUM37)
+    eq((rc, concl, snap.endswith("lint 錯誤級：0")), (0, "結論：✓ 沒有異常", True),
+       "㊲e2e A 前提：摘要行正常 ⇒ 乾淨（否則後面的紅字不知道是誰的）%s" % ("" if rc == 0 else "\n" + outA37))
+    rc, concl, snap, outB37 = _main37(0, _MOJ37)
+    eq((rc, "讀不到摘要行" in concl, "lint 錯誤級：？" in snap, "None" in snap), (1, True, True, False),
+       "㊲e2e B：同一份日誌、只把摘要行換成 cp950 亂碼 ⇒ 進結論、那一行印？不印 None（得到 %r／%r）" % (concl, snap))
+    rc, concl, snap, out = _main37(0, "")
+    eq((rc, "讀不到摘要行" in concl), (1, True), "㊲e2e B2：lint_text exit 0 但什麼都沒印 ⇒ 一樣進結論")
+    rc, concl, snap, out = _main37(1, "Traceback 之類的（這裡不放真的 Traceback 字樣，免得多一條紅字）")
+    eq((rc, "非零離開碼：lint_text(1)" in concl, "讀不到摘要行" in concl, "lint 錯誤級：？" in snap), (1, True, False, True),
+       "㊲e2e C：exit 1 沒有摘要行 ⇒ 只由非零離開碼點名一次（得到 %r）" % concl)
+    rc, concl, snap, out = _main37(None, "")
+    eq((rc, concl, "lint 錯誤級：–" in snap), (0, "結論：✓ 沒有異常", True), "㊲e2e D：日誌沒有 lint_text 那一步 ⇒ 不叫（得到 %r）" % concl)
+    rc, concl, snap, out = _main37(1, _SUM37.replace("錯誤 0", "錯誤 2"))
+    eq((rc, "lint_text 錯誤級 2（應為 0）" in concl, snap.endswith("lint 錯誤級：2")), (1, True, True), "㊲e2e E：錯誤 2 照舊進結論")
+    rc, conclF, snapF, out = _main37(0, _MOJ37, fold=outB37 * 3)
+    rcB, conclB, snapB, _ = _main37(0, _MOJ37)
+    eq((rc, conclF, snapF), (rcB, conclB, snapB), "㊲e2e F：B 的整份輸出折進日誌三次，結論與那一行一字不差（不自我污染）")
+finally:
+    uh.ROOT, uh.BASE, uh.LOG, uh.CONSOLE, sys.argv = _real37
+    shutil.rmtree(_box37, ignore_errors=True)
+eq((uh.ROOT, uh.BASE), (ROOT, _REAL_BASE_PATH), "㊲ ROOT／BASE 已還原成真 repo")
+eq(_stat_of(_REAL_BASE_PATH), _REAL_BASE_STAT, "㊲真的 UPDATE_BASELINE.json 沒被寫到（size＋mtime_ns 前後一致）")
+
 # ── ⓪ 收尾：整份測試沒有任何一次撞到封鎖器（被 wiki_days 的 except 吞掉的也算），
 #    而且假出口真的有被 main() 走到（⑫⑮ 都沒帶 --no-lag）——否則上一條可能只是 main 根本沒接逐聯賽落後。
 eq(NET_HITS, [], "⓪整份測試沒有任何一次真的去連外（有人漏接了出口）")

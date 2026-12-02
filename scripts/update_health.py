@@ -269,6 +269,34 @@ def step_names(lg):
     return out
 
 
+# ── lint_text「有跑卻讀不到摘要行」（2026-12-03 精進迴圈 #4135）──────────────────────
+# 12-02 22:00 那班（系統字碼頁變回 950，見 #4130）：lint_text 1.1 秒、exit 0，摘要行卻是 cp950 位元組
+# ⇒ 日誌用 UTF-8 讀進來是一串 U+FFFD ⇒ parse_log 的「文本體檢：…錯誤 N」對不到 ⇒ lint_err＝None
+# ⇒ 健檢印「lint 錯誤級：None」，而下面只有 `if lg["lint_err"]:` ⇒ **讀不到被當成 0**。
+# 那一班有別的紅字（8 個 Traceback）才沒出事；單獨發生時（摘要行字樣被改、輸出編碼跑掉、
+# lint 提早 return）就是一盞永遠不會紅的燈——CLAUDE.md 寫的「錯誤級要維持 0」沒人在看。
+# 判定只看「這份日誌裡有沒有 lint_text 那一步」：
+#   有摘要行           ⇒ 照舊（>0 進結論）
+#   沒那一步           ⇒ 不叫（--only 的手動跑、舊日誌；整步不見由 step_problems 跟基準比）
+#   有那一步、exit≠0   ⇒ 不重複叫（「非零離開碼」已經點名），但顯示「？」不顯示 None
+#   有那一步、exit 0   ⇒ **進結論**：錯誤級不明
+def lint_verdict(lg):
+    """回 (「lint 錯誤級：」後面要印的字, [異常…])。"""
+    err = (lg or {}).get("lint_err")
+    if err is not None:
+        return str(err), (["lint_text 錯誤級 %d（應為 0）" % err] if err else [])
+    codes = [c for n, _, c in ((lg or {}).get("steps") or []) if n == "lint_text"]
+    if not codes:
+        return "–（這份日誌沒有 lint_text 那一步）", []
+    if codes[-1] != 0:
+        return "？（lint_text exit %d、沒有摘要行，見「非零離開碼」）" % codes[-1], []
+    return ("？（有跑、exit 0，摘要行卻讀不到）",
+            # 這句會被 publish.bat `type` 折進 update_log.txt：字樣刻意不含 parse_log 那條規則的開頭，
+            # 否則下一次健檢可能把自己的結論讀成摘要行（#49 自我污染同一種病）
+            ["lint_text 有跑（exit 0）卻讀不到摘要行（「掃描 N 條字串」那一行）⇒ 那一班的錯誤級不明、不是 0"
+             "（輸出不是 UTF-8？摘要行字樣被改？）；現況補看：python scripts/lint_text.py --quiet"])
+
+
 def step_problems(prev, cur):
     """回 (要印的那一行, [異常…])。prev＝基準裡的步驟名（高水位聯集）、cur＝這一班跑過的。"""
     if not cur:
@@ -2045,11 +2073,12 @@ def main():
         print(_stl)
         bad += _stb
         # 失敗優先：日誌萬一同時有兩種字樣（例如手動補跑過），印 ✓ 會跟下面的結論自相矛盾
+        # lint 錯誤級：讀不到摘要行不等於 0（#4135，見 lint_verdict）
+        _lint_shown, _lint_bad = lint_verdict(lg)
         print("那一班的日誌快照（不是現況）：守門：%s／push：%s／lint 錯誤級：%s" % (
             "✗ FAILED" if lg["preflight_fail"] else ("✓" if lg["preflight_ok"] else "？"),
-            "✗ 失敗" if lg.get("push_fail") else ("✓" if lg["pushed"] else "？"), lg["lint_err"]))
-        if lg["lint_err"]:
-            bad.append("lint_text 錯誤級 %d（應為 0）" % lg["lint_err"])
+            "✗ 失敗" if lg.get("push_fail") else ("✓" if lg["pushed"] else "？"), _lint_shown))
+        bad += _lint_bad
         if lg.get("preflight_restored"):
             # #4046：守門把「index.html 會載入、卻被刪掉」的檔從 HEAD 還原了——線上沒壞，但這班那個檔沒更新、
             # 而且一定有東西在刪它（12-01 是 Defender 誤判隔離 img_b64.js）
