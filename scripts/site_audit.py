@@ -25,7 +25,13 @@
 **而且歸屬到那個劇本**，缺一個就印「掃描器有問題」並 exit 2；探針的發現不寫進資料庫。
 `--pc-dry` 不掛探針 ⇒ 正控制必須全 ✗、exit 2（證明正控制不是恆真）。
 
-假綠防呆：分頁數 ≤ 5、語言少於 2 種、每種語言跑到的劇本 < MIN_SCN、正控制沒過 ⇒ exit 2（「掃描器壞了」，不是「沒問題」）。
+假綠防呆：分頁數 ≤ 5、語言少於 2 種、每種語言跑到的劇本 < MIN_SCN、正控制沒過、**有分頁沒掃到** ⇒ exit 2（「掃描器壞了」，不是「沒問題」）。
+
+**分頁有沒有真的切過去（2026-12-03 #4140）**：分頁籤是 display:none 的時候 JS 的 el.click() 照樣點得到，render() 卻會把
+curView 彈回總覽 ⇒ 收到的是別頁的畫面、記在這一頁名下。「轉會」從 2026-11-23 移到 S17（年份下拉 2027）之後就是這樣，
+十天裡每一輪都寫「分頁 14」，其實轉會一次都沒掃到。現在點完分頁籤要 curView 真的等於它才收；沒切過去的分頁要有別組劇本
+（SCN_S17：切到 2027 → 積分 → 轉會的陣容表／消息／顯示更早／Tier 表）補掃到，否則 exit 2。每個模式的劇本都先等那個模式
+才有的元素（.tbRow／.trRow／.tbTiRows）出現才收，等不到印成「略過」。改這段跑 `python autopilot/_m4140_run_sbx.py`（見檔頭）。
 
 **只讀**：不動 index.html、不動任何資料檔。發現寫進 autopilot/SITE_FINDINGS.json（指紋去重、
 記首見／末見／次數）與 SITE_FINDINGS.md（給人看）。使用者定案：**這一線的改動要他同意才動**。
@@ -298,6 +304,27 @@ SCN_YEAR = [
     ("圖鑑", [("tab", "圖鑑")], 2000, []),
 ]
 
+# S17（年份下拉 2027，index.html 的 S17Y）：只開「積分」「轉會」兩頁，轉會只有這裡看得到（#4140）。
+# 模式鈕由 btns("trMode", …) 產生：button.sqLaneBtn[data-k="trMode"][data-v=""|"news"|"tier"]（Tier 表電腦版才有）。
+# ↺ 回復預設不會把模式切回陣容表（它只清篩選），所以「轉會陣容表」要自己點回去；最後切回當年，後面的歷史年份劇本與正控制照舊。
+S17_YEAR = "2027"
+BASE_YEAR = "2026"    # 跟 goto 的 ?y= 同一年
+S17_TAB = "S17"       # 這組劇本的歸屬（例：S17／轉會消息）
+TR_MODE = '#main .trBar .sqLaneBtn[data-k="trMode"][data-v="%s"]'
+SCN_S17 = [
+    ("積分", [("select", "#yearSel", S17_YEAR),
+              ("waitfn", "() => typeof S17 !== 'undefined' && S17 === true && curView === '積分'")], 3000, []),
+    ("轉會", [("tab", "轉會"), ("waitsel", "#main .trBar", 20000, None), ("waitsel", "#main .tbRow", 10000, None)], 2000, []),
+    ("轉會消息", [("click", TR_MODE % "news"), ("waitsel", "#main .trRow", 10000, None)], 2000, []),
+    ("轉會消息更早", [("click", "#main .trMore"), ("waitgone", "#main .trMore", 10000)], 2500, []),
+    ("轉會Tier表", [("click", TR_MODE % "tier"), ("waitsel", "#main .tbTiRows", 10000, None)], 2000, []),
+    ("轉會陣容表", [("click", TR_MODE % ""), ("waitsel", "#main .tbRow", 10000, None)], 1500, []),
+    ("轉會說明浮層", [("click", "#fHelp")], 900, [("click", "#fHelp")]),
+    ("轉會回復預設", [("click", "#fReset")], 1000, []),
+    ("切回當年", [("select", "#yearSel", BASE_YEAR),
+                  ("waitfn", "() => S17 === false && curView === '總覽'")], 1500, []),
+]
+
 # 正控制的探針（掛在 #fHelp／#fReset 上，點下去才發作 ⇒ 只有互動層抓得到）
 PC_ARM = r"""() => {
   const h = document.getElementById('fHelp'), r = document.getElementById('fReset');
@@ -358,6 +385,8 @@ def scan(opts):
     scn_skip = []       # "lang／分頁／劇本：哪一步找不到"
     cjk_cap = {}        # 英文模式頂到 40 上限的畫面 -> {"n": 實際段數, "partial": 沒數完}
     pc_ok = None
+    tabs_off = opts.setdefault("_tabs_off", {})   # lang -> [分頁]：分頁籤點了但 curView 沒變（當年隱藏）
+    tabs_alt = opts.setdefault("_tabs_alt", {})   # lang -> [分頁]：別組劇本（S17）真的切過去掃到的
     try:
         with sync_playwright() as pw:
             br = pw.chromium.launch(headless=True)
@@ -413,13 +442,22 @@ def scan(opts):
                     return pg.evaluate("""(t) => { const el = [...document.querySelectorAll('nav .tab')]
                         .find(e => (e.dataset.view || e.textContent.trim()) === t); if (!el) return false; el.click(); return true; }""", tb)
 
+                def on_tab(tb):
+                    """分頁真的切過去了嗎（#4140：隱藏的分頁籤點得到，render 卻把 curView 彈回總覽）。"""
+                    return bool(pg.evaluate("(t) => typeof curView !== 'undefined' && curView === t", tb))
+
                 def step(st):
                     """跑一個步驟；回 False 代表元素找不到（劇本略過）。"""
                     kind = st[0]
                     if kind == "key":
                         pg.keyboard.press(st[1]); return True
                     if kind == "tab":
-                        return click_tab(st[1])
+                        return bool(click_tab(st[1])) and on_tab(st[1])
+                    if kind == "waitgone":   # ("waitgone", 選擇器, 逾時ms)：等元素消失（重畫完成）
+                        try:
+                            pg.wait_for_selector(st[1], state="detached", timeout=st[2]); return True
+                        except Exception:
+                            return False
                     if kind == "waitfn":
                         pg.wait_for_function(st[1], timeout=60000); return True
                     if kind == "waitsel":   # ("waitsel", 選擇器, 逾時ms, 等不到時補點的圖鑑分區或 None)
@@ -474,12 +512,24 @@ def scan(opts):
                         found.append((lang, tb, "empty", "分頁籤點不到"))
                         continue
                     pg.wait_for_timeout(1400)
+                    if not on_tab(tb):   # 當年隱藏的分頁：畫面是別頁的，收了就是記錯帳
+                        tabs_off.setdefault(lang, []).append(tb)
+                        continue
                     collect(tb)
                     if opts.get("no_scn"):
                         continue
                     for scn in SCN.get(tb, []) + SCN_COMMON:
                         if run_scn(tb, scn):
                             scn_done[lang] = scn_done.get(lang, 0) + 1
+                # ---- S17：轉會分頁只在這裡看得到（#4140）。第一個劇本（切到 2027）沒成就整組不跑 ----
+                if not opts.get("no_scn") and (not only or "轉會" in only):
+                    if run_scn(S17_TAB, SCN_S17[0]):
+                        scn_done[lang] = scn_done.get(lang, 0) + 1
+                        for scn in SCN_S17[1:]:
+                            if run_scn(S17_TAB, scn):
+                                scn_done[lang] = scn_done.get(lang, 0) + 1
+                                if scn[0] == "轉會":
+                                    tabs_alt.setdefault(lang, []).append("轉會")
                 if not opts.get("no_scn") and not only:
                     for scn in SCN_YEAR:
                         if run_scn(HIST_TAB, scn):
@@ -582,10 +632,13 @@ def main():
                 continue   # 只跑部分分頁／沒跑劇本時不把沒掃到的判成消失
             v["gone"] = True; gone.append(fp)
     scn_total = sum(scn_done.values())
+    t_off, t_alt = opts.get("_tabs_off") or {}, opts.get("_tabs_alt") or {}
+    t_cov = sorted({tb for lg in t_off for tb in t_off[lg] if tb in t_alt.get(lg, [])})
+    t_miss = sorted("%s／%s" % (lg, tb) for lg in t_off for tb in t_off[lg] if tb not in t_alt.get(lg, []))
     db["runs"].append({"at": now, "tabs": len(tabs), "langs": langs_done, "found": len(found), "new": len(new),
                        "gone": len(gone), "secs": round(time.time() - t0),
                        "scn": scn_total, "scn_by_lang": scn_done, "scn_skip": scn_skip[:60], "pc": pc_ok,
-                       "cjk_cap": cjk_cap})
+                       "cjk_cap": cjk_cap, "tabs_cov": t_cov, "tabs_miss": t_miss})
     db["runs"] = db["runs"][-200:]
     if not opts.get("pc_dry"):
         save(db)
@@ -603,8 +656,14 @@ def main():
         print("  略過的劇本 %d 個（元素找不到）：" % len(scn_skip))
         for s in scn_skip[:20]:
             print("   - " + s)
-    # 假綠防呆：分頁太少／語言沒跑齊／劇本跑太少／正控制沒過 ⇒ 掃描器壞了
+    if t_cov:
+        print("  當年隱藏、改由 %s 劇本掃到的分頁：%s" % (S17_TAB, "、".join(t_cov)))
+    if t_miss:
+        print("  ⚠ 分頁籤點了沒切過去、也沒有別組劇本掃到（這一輪等於沒掃）：" + "、".join(t_miss))
+    # 假綠防呆：分頁太少／語言沒跑齊／劇本跑太少／正控制沒過／有分頁沒掃到 ⇒ 掃描器壞了
     bad = []
+    if t_miss and not opts.get("no_scn") and not opts.get("tabs"):
+        bad.append("分頁沒掃到：" + "、".join(t_miss))
     if len(tabs) <= 5:
         bad.append("分頁只有 %d 個" % len(tabs))
     if langs_done < len(LANGS):
