@@ -2545,6 +2545,105 @@ finally:
 eq((uh.ROOT, uh.BASE), (ROOT, _REAL_BASE_PATH), "㊲ ROOT／BASE 已還原成真 repo")
 eq(_stat_of(_REAL_BASE_PATH), _REAL_BASE_STAT, "㊲真的 UPDATE_BASELINE.json 沒被寫到（size＋mtime_ns 前後一致）")
 
+# ── ㊳ 更新有跑、日誌裡卻沒有守門結論 ⇒ 守門／push 都不明，不可以只印「？」（2026-12-03 #4136）──
+# 跟 ㊲ 同一型：舊版那一格印「？」、結論照樣「✓ 沒有異常」，而且「守門過了卻沒 push」那條掛在 preflight_ok 底下
+# ⇒ 守門結論讀不到的那一班 push 也沒人看。_GOK38／_GNG38＝parse_log 拿來判守門的那兩個字樣。
+_GOK38 = "守門" + "通過"
+_GNG38 = "PREFLIGHT " + "FAILED"
+_LG38 = lambda **k: dict({"runs": [("2026-12-03 10:00:01", "4")], "steps": [("fetch_data", 1.0, 0)],      # noqa: E731
+                          "preflight_ok": False, "preflight_fail": False, "pushed": False}, **k)
+eq(uh.gate_verdict(_LG38(preflight_ok=True), 30, True), ("✓", []), "㊳有通過字樣 ⇒ ✓、不叫")
+eq(uh.gate_verdict(_LG38(preflight_fail=True), 30, True), ("✗ FAILED", []), "㊳有 FAILED 字樣 ⇒ ✗（「preflight 失敗、沒有 push」由 main 原本那條叫，不重複）")
+eq(uh.gate_verdict(_LG38(preflight_ok=True, preflight_fail=True), 30, False)[0], "✗ FAILED", "㊳兩種字樣都有 ⇒ 失敗優先（照舊）")
+_s38, _b38 = uh.gate_verdict(_LG38(), 30, True)
+eq((_s38[:1], len(_b38), "沒有守門的結論行" in (_b38 or [""])[0]), ("？", 1, True),
+   "㊳publish.bat 叫的、更新有跑、兩種字樣都沒有 ⇒ 進結論（得到 %r）" % (_b38,))
+_s38, _b38 = uh.gate_verdict(_LG38(), 30, False)
+eq((_s38[:1], _b38, "可能還在跑" in _s38), ("？", [], True), "㊳手動跑、run_update 才開始 30 分鐘 ⇒ 可能還在跑，不判（但那一格講明原因）")
+_s38, _b38 = uh.gate_verdict(_LG38(), uh.GATE_GRACE_MIN + 1, False)
+eq((len(_b38), "斷了" in (_b38 or [""])[0]), (1, True), "㊳手動跑、過了寬限還沒有結論 ⇒ 進結論，並指出是 publish.bat 中途斷了那一型")
+eq(len(uh.gate_verdict(_LG38(), None, False)[1]), 1, "㊳手動跑、日誌年齡不明 ⇒ 證明不了還在跑，照樣進結論")
+_keep38 = uh.GATE_GRACE_MIN
+uh.GATE_GRACE_MIN = 0
+eq(len(uh.gate_verdict(_LG38(), 1, False)[1]), 1, "㊳寬限是呼叫時才取模組常數（歸零後 1 分鐘就判；#96 的教訓）")
+uh.GATE_GRACE_MIN = _keep38
+eq(len(uh.gate_verdict(_LG38(), 1, False, grace_min=0)[1]), 1, "㊳grace_min 參數可以直接給")
+eq((uh.gate_verdict(_LG38(runs=[]), 999, True)[1], uh.gate_verdict(_LG38(steps=[]), 999, True)[1]), ([], []),
+   "㊳沒開始跑／一步都沒跑完 ⇒ 不重複叫（run_problems 已經報了）")
+eq((uh.gate_verdict(None, 999, True), uh.gate_verdict({}, None, False)), (("？", []), ("？", [])), "㊳lg 是 None／空 dict 不炸、不叫")
+_m38a = (uh.gate_verdict(_LG38(), 999, True)[1] or [""])[0]
+_m38b = (uh.gate_verdict(_LG38(pushed=True), 999, True)[1] or [""])[0]
+eq(("也沒有 push 成功的字樣" in _m38a, "日誌裡有 push 成功的字樣" in _m38b, _m38a != _m38b), (True, True, True),
+   "㊳訊息分得出「連 push 都沒有」（多半是班次斷了）和「有 push」（多半是結論行讀不到）")
+_all38 = "\n".join(uh.gate_verdict(_LG38(pushed=p), a, f)[0] + "\n".join(uh.gate_verdict(_LG38(pushed=p), a, f)[1])
+                   for p in (True, False) for a in (1, 999, None) for f in (True, False))
+eq((_GOK38 in _all38, _GNG38 in _all38, "-> main" in _all38), (False, False, False),
+   "㊳自我污染：健檢自己那幾句話折進日誌後，不會被 parse_log 讀成守門結論或 push 成功")
+
+# ㊳ 端到端：parse_log 讀檔 → main() 的那一行與結論。
+_real38 = (uh.ROOT, uh.BASE, uh.LOG, uh.CONSOLE, sys.argv)
+_box38 = tempfile.mkdtemp(prefix="uh_gate_e2e_")
+_PUSH38 = "   1111111..2222222  main -> main\n"
+
+
+def _main38(gate_text, push=True, ago_min=0, from_publish=True, fold=""):
+    """gate_text＝守門那一步在日誌裡留下的字（""＝什麼都沒有）。回 (rc, 結論行, 快照那一行, 整份輸出)。"""
+    io.open(uh.LOG, "w", encoding="utf-8").write(
+        "==== run_update %s（並行 4）====\n" % time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - ago_min * 60))
+        + "".join("---- %s（1.0s，exit 0）----\n" % n for n in SEED_STEPS)
+        + "---- lint_text（1.1s，exit 0）----\n" + _SUM37 + "\n未審定的可疑同名 0\n"
+        + gate_text + "\n" + (_PUSH38 if push else "") + fold)
+    json.dump({"at": "2026-12-02 22:07", "counts": {"soloq.players": 1}}, io.open(uh.BASE, "w", encoding="utf-8"))
+    sys.argv = ["update_health.py", "--no-live", "--no-lag", "--no-save"] + (["--from-publish"] if from_publish else [])
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = uh.main()
+    out = buf.getvalue()
+    concl = [l for l in out.splitlines() if l.startswith("結論：")]
+    snap = [l for l in out.splitlines() if "lint 錯誤級：" in l]
+    return rc, (concl[0] if concl else ""), (snap[0] if snap else ""), out
+
+
+try:
+    seed_clean_repo(_box38)
+    point_clean(_box38)
+    uh.LOG = os.path.join(_box38, "update_log.txt")
+    uh.CONSOLE = os.path.join(_box38, "update_console.txt")
+    _TICK38 = "✓ %s，可以推送。" % _GOK38                    # preflight_check.py 最後那句 print 的原樣
+    rc, concl, snap, outA38 = _main38(_TICK38)
+    eq((rc, concl, "守門：✓／push：✓" in snap), (0, "結論：✓ 沒有異常", True),
+       "㊳e2e A 前提：結論行正常 ⇒ 乾淨（否則後面的紅字不知道是誰的）%s" % ("" if rc == 0 else "\n" + outA38))
+    rc, concl, snap, outB38 = _main38("✓ 檢查都過了，可以推送。")
+    eq((rc, "沒有守門的結論行" in concl, "守門：？" in snap, "日誌裡有 push 成功的字樣" in concl), (1, True, True, True),
+       "㊳e2e B：同一份日誌、只把結論行的字樣改掉（有人改了 preflight 最後那句）⇒ 進結論（得到 %r／%r）" % (concl, snap))
+    _MOJ38 = (_GOK38 + "，可以推送。").encode("cp950").decode("utf-8", "replace")
+    eq((_GOK38 in _MOJ38, "�" in _MOJ38), (False, True), "㊳素材：cp950 位元組當 UTF-8 讀 ⇒ 字樣不見、滿是 U+FFFD")
+    rc, concl, snap, out = _main38(_MOJ38)
+    eq((rc, "沒有守門的結論行" in concl), (1, True), "㊳e2e B2：結論行是 cp950 亂碼 ⇒ 一樣進結論")
+    rc, concl, snap, outB3_38 = _main38("", push=False)
+    eq((rc, "沒有守門的結論行" in concl, "也沒有 push 成功的字樣" in concl), (1, True, True),
+       "㊳e2e B3：publish.bat 叫的、守門與 push 什麼都沒留 ⇒ 進結論，並講明連 push 都沒有（得到 %r）" % concl)
+    rc, concl, snap, out = _main38("", push=False, from_publish=False)
+    eq((rc, concl, "可能還在跑" in snap), (0, "結論：✓ 沒有異常", True),
+       "㊳e2e C：手動跑、run_update 剛開始、還沒有守門 ⇒ 不叫（那一班可能還在跑；得到 %r）" % concl)
+    rc, concl, snap, out = _main38("", push=False, ago_min=uh.GATE_GRACE_MIN + 20, from_publish=False)
+    eq((rc, "沒有守門的結論行" in concl, "斷了" in concl), (1, True, True),
+       "㊳e2e D：手動跑、同一份日誌但 run_update 是 %d 分鐘前 ⇒ 進結論（班次中途斷了那一型；得到 %r）" % (uh.GATE_GRACE_MIN + 20, concl))
+    rc, concl, snap, out = _main38(_TICK38, ago_min=uh.GATE_GRACE_MIN + 20, from_publish=False)
+    eq(("沒有守門的結論行" in concl, "守門：✓" in snap), (False, True),
+       "㊳e2e D 對照：同樣是 %d 分鐘前、但有結論行 ⇒ 這一條不叫（D 的紅字是守門那格的，不是日誌太舊）" % (uh.GATE_GRACE_MIN + 20))
+    rc, concl, snap, out = _main38(_GNG38 + " - push skipped. see update_log.txt", push=False)
+    eq((rc, "preflight 失敗、沒有 push" in concl, "沒有守門的結論行" in concl, "守門：✗ FAILED" in snap), (1, True, False, True),
+       "㊳e2e E：守門擋下 ⇒ 照舊只由原本那條叫一次（得到 %r）" % concl)
+    rc, conclF, snapF, out = _main38("", push=False, fold=(outB38 + outB3_38) * 3)
+    rcB, conclB, snapB, _ = _main38("", push=False)
+    eq((rc, conclF, snapF), (rcB, conclB, snapB), "㊳e2e F：B 與 B3 的整份輸出折進日誌三次，結論與那一行一字不差（不自我污染）")
+finally:
+    uh.ROOT, uh.BASE, uh.LOG, uh.CONSOLE, sys.argv = _real38
+    shutil.rmtree(_box38, ignore_errors=True)
+eq((uh.ROOT, uh.BASE), (ROOT, _REAL_BASE_PATH), "㊳ ROOT／BASE 已還原成真 repo")
+eq(_stat_of(_REAL_BASE_PATH), _REAL_BASE_STAT, "㊳真的 UPDATE_BASELINE.json 沒被寫到（size＋mtime_ns 前後一致）")
+
 # ── ⓪ 收尾：整份測試沒有任何一次撞到封鎖器（被 wiki_days 的 except 吞掉的也算），
 #    而且假出口真的有被 main() 走到（⑫⑮ 都沒帶 --no-lag）——否則上一條可能只是 main 根本沒接逐聯賽落後。
 eq(NET_HITS, [], "⓪整份測試沒有任何一次真的去連外（有人漏接了出口）")

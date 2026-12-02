@@ -297,6 +297,44 @@ def lint_verdict(lg):
              "（輸出不是 UTF-8？摘要行字樣被改？）；現況補看：python scripts/lint_text.py --quiet"])
 
 
+# ── 守門那格的「？」（2026-12-03 #4136；純函式，scripts/update_health_test.py ㊳ 在測）────────
+# 跟上面 lint_verdict 同一型的洞：日誌裡兩種守門字樣都沒有時，那一格印「？」、結論照樣「✓ 沒有異常」。
+# 而且「守門過了卻沒 push」那條檢查掛在 preflight_ok 底下、push 失敗字樣也只在「…通過」那行之後才找
+# ⇒ 守門結論讀不到的那一班，**push 有沒有成功也跟著沒人看**。兩種真的會發生的來源：
+#   ‧ publish.bat 跑到健檢了（--from-publish）卻沒有結論行：preflight_check.py 最後那句 print 的字樣被改、
+#     或輸出不是 UTF-8（12-02 22:00 班 lint_text 那一行就是這樣不見的）。守門 exit≥1 一定會留 FAILED 那行，
+#     所以這種情況是「exit 0 卻讀不到」。
+#   ‧ 迴圈手動跑（不帶旗標）讀到一份「更新跑完、後面什麼都沒有」的日誌：publish.bat 在 update.bat 之後、
+#     守門之前斷了（重開機／被砍／auto_fix 那行卡死），那一班沒有健檢、沒有 HEALTH_ALERT.txt、也沒 push。
+#     手動模式不知道那一班是不是還在跑 ⇒ run_update 開始後 GATE_GRACE_MIN 分鐘內不判。
+# 那句話會被 publish.bat `type` 折進 update_log.txt，而 parse_log 是用「字樣在不在整份日誌裡」判守門的
+# ⇒ 訊息裡**不可以**出現那兩個字樣本身（否則下一次健檢把自己的話讀成守門結論，#49 自我污染）。
+GATE_GRACE_MIN = 180       # 手動跑：run_update 開始後這麼久還沒有守門結論才判（一班最久跑過 94 分鐘）
+
+
+def gate_verdict(lg, age_min, from_publish, grace_min=None):
+    """回 (「守門：」後面要印的字, [異常…])。age_min＝日誌年齡（log_age_min）；from_publish＝publish.bat 叫的。"""
+    if grace_min is None:
+        grace_min = GATE_GRACE_MIN
+    lg = lg or {}
+    if lg.get("preflight_fail"):         # 失敗優先：兩種字樣都有（例如手動補跑過）時印 ✓ 會跟結論自相矛盾
+        return "✗ FAILED", []
+    if lg.get("preflight_ok"):
+        return "✓", []
+    if not lg.get("runs") or not lg.get("steps"):
+        return "？", []                  # 「沒開始跑／一步都沒跑完」run_problems 已經報過，不重複
+    if not from_publish and age_min is not None and age_min <= grace_min:
+        return "？（run_update 開始才 %.0f 分鐘，可能還在跑；過 %d 分鐘還沒有結論才判）" % (age_min, grace_min), []
+    push = ("日誌裡有 push 成功的字樣，但失敗字樣這一班沒人在找" if lg.get("pushed")
+            else "也沒有 push 成功的字樣 ⇒ 線上多半還是上一班的資料")
+    why = ("publish.bat 已經跑到健檢，守門那一步卻沒留下結論行（preflight_check.py 最後那句的字樣被改？輸出不是 UTF-8？）"
+           if from_publish else
+           "排程班＝publish.bat 在更新之後、守門之前斷了（重開機／被砍／卡死）；手動單跑 update.bat 也會這樣")
+    return ("？（更新有跑，卻沒有守門結論）",
+            ["更新有跑、日誌裡卻沒有守門的結論行（通過／FAILED 兩種字樣都沒有）⇒ 那一班守門不明；%s。%s"
+             "；現況補看：python scripts/preflight_check.py、git status、git log origin/main..HEAD" % (push, why)])
+
+
 def step_problems(prev, cur):
     """回 (要印的那一行, [異常…])。prev＝基準裡的步驟名（高水位聯集）、cur＝這一班跑過的。"""
     if not cur:
@@ -2075,9 +2113,12 @@ def main():
         # 失敗優先：日誌萬一同時有兩種字樣（例如手動補跑過），印 ✓ 會跟下面的結論自相矛盾
         # lint 錯誤級：讀不到摘要行不等於 0（#4135，見 lint_verdict）
         _lint_shown, _lint_bad = lint_verdict(lg)
+        # 守門：兩種字樣都沒有不等於沒事（#4136，見 gate_verdict）
+        _gate_shown, _gate_bad = gate_verdict(lg, age, fresh_min is not None)
         print("那一班的日誌快照（不是現況）：守門：%s／push：%s／lint 錯誤級：%s" % (
-            "✗ FAILED" if lg["preflight_fail"] else ("✓" if lg["preflight_ok"] else "？"),
+            _gate_shown,
             "✗ 失敗" if lg.get("push_fail") else ("✓" if lg["pushed"] else "？"), _lint_shown))
+        bad += _gate_bad
         bad += _lint_bad
         if lg.get("preflight_restored"):
             # #4046：守門把「index.html 會載入、卻被刪掉」的檔從 HEAD 還原了——線上沒壞，但這班那個檔沒更新、
