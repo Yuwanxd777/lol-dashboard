@@ -699,8 +699,8 @@ def attach_tenures(board, rows):
             by_id.setdefault(_k(p), []).append([dj, dl])
         for es in (t.get("r") or {}).values():
             for e in es:
-                if e.get("r"):
-                    continue   # 傳聞的人還沒來，不寫
+                # 傳聞的人也掛（使用者 2026-12-03「如果傳聞選手曾經加入過該隊 寫一個曾任 並且寫上曾待的時間」）：
+                #   前端對傳聞的人只寫「曾任」（已結束的段落），不寫效力、也不算進「回歸」判定
                 pg = str(e.get("p") or e.get("n") or "")
                 seg = by_page.get(pg.replace("_", " ").lower()) or by_id.get(_k(pg)) or by_id.get(_k(e.get("n") or ""))
                 if seg:

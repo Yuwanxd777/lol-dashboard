@@ -14468,7 +14468,7 @@ function render(){
     //   T1 的 Roach 回歸、UmTi 加入、Easyhoon 延長仍是三列，各連自己的公告
     // 路線順序：上野中下輔 → 主教練 → 教練 → 其他（使用者 2026-12-01）；一段文字取裡面最前面的那個
     const rkOf=s=>{ s=String(s||""); const r=[]; [[/§TOP§/,0],[/§JNG§/,1],[/§MID§/,2],[/§BOT§/,3],[/§SUP§/,4],[/主教練|Head Coach/i,5],[/教練|Coach/i,6]].forEach(([re,v])=>{ if(re.test(s))r.push(v); }); return r.length?Math.min(...r):7; };
-    const RET=new Set(); (D.board||[]).forEach(t=>{ if(t.fa)return; Object.values(t.r||{}).flat().forEach(e=>{ if((e.tn||[]).some(p=>p&&p[1]))[t.nm,t.tm].filter(Boolean).forEach(n=>RET.add(nk(e.n)+">"+n)); }); });
+    const RET=new Set(); (D.board||[]).forEach(t=>{ if(t.fa)return; Object.values(t.r||{}).flat().forEach(e=>{ if(!e.r&&(e.tn||[]).some(p=>p&&p[1]))[t.nm,t.tm].filter(Boolean).forEach(n=>RET.add(nk(e.n)+">"+n)); }); });
     const wSplit=x=>{ const sp=s=>String(s||"").trim().split(/(?<=[。.])\s+/).filter(Boolean), e=sp(x.en),
         z=String(x.zh||"").trim().split(/(?<=。)\s+|(?<=\.)\s+(?=[§‹A-Z])/).filter(Boolean);   // 中文句只在「。」斷（或沒翻到的英文句的句點＋下一句開頭）：縮寫的句點（BRO Chall. 加入）不算句尾，不然中英句數對不上、整則拆不開
       if(!z.length||z.length!==e.length)return [Array.isArray(x.srcs)&&x.srcs.length>1?{...x,_lks:x.srcs}:x]; const kOf=s=>/離隊|退役|上調一隊|分道揚鑣/.test(s)?"leave":/加入|上調/.test(s)?"join":"other";
@@ -14900,6 +14900,13 @@ function render(){
             kv.push([en2?"Tenure":"效力",du]); } }   // 只寫待的總時間（使用者 2026-11-22「我要的是待的總時間 幾年幾個月這樣」：原本後面還列各段起訖）
         if(e.gone)kv.push(...goKv(e.n,t.nm));
         if(e.from&&!faC&&!(e.pm&&typeof e.pm!=="string"))kv.push([en2?"From":"來自",tmChip(e.from)]);
+        // 曾任（使用者 2026-12-03「如果傳聞選手曾經加入過該隊 寫一個曾任 並且寫上曾待的時間」「我要寫在小框」）：傳聞人選以前待過這一隊 ⇒ 總共待了多久＋各段起訖。
+        //   只算已經結束的段落（重疊／相連的接成一段，同「效力」）；wiki 記他現在還在這隊（有沒寫離隊日的段落）就不寫
+        if(!e.fa&&e.r&&e.tn&&!e.tn.some(z=>z&&z[0]&&!z[1])){ const dd=(a,b)=>(Date.parse(b)-Date.parse(a))/864e5, M=[];
+          e.tn.filter(z=>z&&z[0]&&z[1]&&z[1]<=today).map(z=>[z[0],z[1]]).sort((a,b)=>a[0].localeCompare(b[0])).forEach(z=>{ const p=M[M.length-1]; if(p&&dd(p[1],z[0])<=0){ if(z[1]>p[1])p[1]=z[1]; } else M.push(z); });
+          if(M.length){ const days=M.reduce((a,z)=>a+Math.max(0,dd(z[0],z[1])),0), mo=Math.round(days/30.44), y=Math.floor(mo/12), m=mo%12;
+            const du=en2?(mo<1?"<1m":(y?`${y}y${m?` ${m}m`:""}`:`${m}m`)):(mo<1?"不到 1 個月":(y?`${y} 年${m?` ${m} 個月`:""}`:`${m} 個月`));
+            kv.push([en2?"Formerly":"曾任",`<span>${du}${en2?" (":"（"}${M.map((z,i)=>`<span style="white-space:nowrap">${tenureP({s:z[0],e:z[1]}).per}${i<M.length-1?(en2?",":"、"):(en2?")":"）")}</span>`).join(en2?" ":"")}</span>`]); } }   // 每一段起訖不斷行（斷在「–」前後很難讀），段與段之間才換行
         // 退役的人不寫評分，改寫年資＝wiki 效力紀錄的第一天到最後一天（使用者 2026-11-21「小框的評分改寫成 他在WIKI顯示的年資」）；資料端給 ys／ye
         if(e.fa&&e.ret){ const T=e.ys?tenureP({s:e.ys,e:e.ye||"?"}):null; if(T)kv.push([en2?"Career":"年資",T.du?`${T.du}（${T.per}）`:T.per]); }
         else if(e.fa&&e._sc!=null)kv.push([en2?"Score":"評分",e._sc.toFixed(1)+(e._wl?` <span class="tbMuted">${esc(e._wl)}</span>`:"")]);   // 從別的聯賽換算過來的，後面標原聯賽（跟評分小框同一種寫法：只寫聯賽、不寫權重數字）   // 自由人的評分寫在最後一列（使用者 2026-11-20）   // 上調的已經寫「從 X 上調」，不重複寫來自（使用者 2026-11-20）
