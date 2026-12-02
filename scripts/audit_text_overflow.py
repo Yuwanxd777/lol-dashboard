@@ -17,13 +17,22 @@
   ‧ 掃之前一定要 `scheduleWarmup(1e9)` 停掉背景預熱——預熱時 #main 是 visibility:hidden，
     掃描器會把整頁當隱藏跳過，掃出 0 筆假綠。
   ‧ 一定要放正控制（clip 版＋visible 版各一），掃不到就代表掃描器壞了。
+  ‧ **點得到分頁籤不等於切過去了**（2026-12-03 #4141，跟 site_audit 的 #4140 同一個洞）：「轉會」從 2026-11-23 起只在
+    S17（年份下拉 2027）顯示，當年那顆分頁籤是 display:none，JS 的 el.click() 照樣點得到，render() 卻把 curView 彈回
+    總覽 ⇒ 十天裡量到的是總覽、記在「轉會」名下，輸出照寫「掃描清單 14 頁」「0 筆」。現在點完要 curView 真的等於那一頁
+    才量；沒切過去的分頁要由 S17 那一趟（切到 2027 → 積分 → 轉會的陣容表／說明浮層／消息／顯示更早／Tier 表）補量到，
+    否則離開碼 3。S17 那一趟在消息列（.trRow）裡再放一次正控制 ⇒ 證明量到的真的是消息模式的畫面。
+
+選項：--tabs 轉會,積分（只量這幾頁；含「轉會」或沒給才跑 S17 那一趟）。
+環境變數（沙盒副本對真網站跑用）：OF_ROOT＝網站根目錄、OF_PORT＝本機埠。
 """
 import io, os, subprocess, sys, time
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.environ.get("OF_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANG = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("en", "zh", "cn") else "en"
-PORT = 8773
+ONLY = sys.argv[sys.argv.index("--tabs") + 1].split(",") if "--tabs" in sys.argv[:-1] else None
+PORT = int(os.environ.get("OF_PORT") or 8773)
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=ROOT,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1.5)
@@ -143,6 +152,28 @@ SUBSTATES = {
              ("直排比賽", SEG_SET, ["rosterLaySeg", "v"], 1000)],
 }
 NAV_TABS = "() => [...document.querySelectorAll('nav .tab')].map(e => e.dataset.view || e.textContent.trim())"
+# ---- #4141：分頁真的切過去了嗎＋S17（年份下拉 2027）那一趟。選擇器與 site_audit.py 的 SCN_S17 同一套 ----
+ON_TAB = "(t) => typeof curView !== 'undefined' && curView === t"
+TAB_CLICK = """(t) => { const el = [...document.querySelectorAll('nav .tab')]
+    .find(e => e.dataset.view === t); if (!el) return false; el.click(); return true; }"""
+YEAR_SET = """(v) => { const el = document.getElementById('yearSel'); if (!el) return false;
+    if (![...el.options].some(o => o.value === v)) return false;
+    el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); return true; }"""
+SEL_CLICK = "(s) => { const el = document.querySelector(s); if (!el) return false; el.click(); return true; }"
+S17_YEAR = "2027"
+TR_MODE = '#main .trBar .sqLaneBtn[data-k="trMode"][data-v="%s"]'
+# 正控制放進第一則消息列裡（不是 #main 尾巴）⇒ 量得到＝畫面真的是消息模式、而且那一列看得見
+PC_ROW = """() => {
+  const m = document.querySelector('#main .trRow'); if (!m) return false;
+  const a = document.createElement('div');
+  a.style.cssText = 'width:60px;flex:none;overflow:hidden;white-space:nowrap;text-overflow:clip';
+  a.textContent = 'PCLIP overflowing text that must be detected';
+  const b = document.createElement('div');
+  b.style.cssText = 'width:60px;flex:none;overflow:visible;white-space:nowrap';
+  b.textContent = 'PVIS overflowing text that must be detected';
+  m.appendChild(a); m.appendChild(b);
+  window.__pcEls = [a, b]; return true;
+}"""
 code = 1
 bad_ctrl = []   # 正控制失敗或探針外洩的寬度 ⇒ 離開碼 3（掃描器不可信，不是「0 筆」）
 try:
@@ -205,14 +236,19 @@ try:
                               % (x["kind"], x["over"], x["tag"].lower(), x["cls"], x["txt"]))
                 return len(rs)
 
+            tabs_off, tabs_alt, s17_done = [], [], []   # 點了沒切過去的分頁／S17 那一趟真的切過去量到的／S17 量了哪些畫面
             for tb in TABS:
-                ok = pg.evaluate("""(t) => { const el = [...document.querySelectorAll('nav .tab')]
-                    .find(e => e.dataset.view === t); if (!el) return false; el.click(); return true; }""", tb)
+                if ONLY and tb not in ONLY:
+                    continue
+                ok = pg.evaluate(TAB_CLICK, tb)
                 if not ok:
                     print("\n   ⚠【%s】導覽列找不到這一頁" % tb)
                     bad_ctrl.append("%dx%d %s 導覽列找不到" % (W, H, tb))
                     continue
                 pg.wait_for_timeout(2200)
+                if not pg.evaluate(ON_TAB, tb):   # 當年隱藏的分頁：畫面是別頁的，量了就是記錯帳（#4141）
+                    tabs_off.append(tb)
+                    continue
                 total += scan(tb)
                 # 每頁再開「說明」浮層掃一次（英文說明最長）
                 if pg.evaluate("() => { const b = document.getElementById('fHelp'); if (!b) return false; b.click(); return true; }"):
@@ -259,6 +295,87 @@ try:
                         pg.evaluate("(s) => { V.dexSec = s; V.dexDetail = null; render(); }", sec)
                         pg.wait_for_timeout(2400)
                         total += scan("圖鑑／" + sec)
+
+            # ---- S17（年份下拉 2027）：轉會只有這裡看得到（#4141）。任何一步走不到都算掃描器有問題，不是 0 筆 ----
+            def wait_sel(sel, ms, state="attached"):
+                try:
+                    pg.wait_for_selector(sel, state=state, timeout=ms)
+                    return True
+                except Exception:
+                    return False
+
+            def s17_fail(what):
+                print("\n   ⚠【S17】%s" % what)
+                bad_ctrl.append("%dx%d S17 %s" % (W, H, what))
+
+            def s17_scan(name):
+                s17_done.append(name)
+                return scan("S17／" + name)
+
+            def s17_pass():
+                n = 0
+                ok = pg.evaluate(YEAR_SET, S17_YEAR)
+                try:
+                    pg.wait_for_function("() => typeof S17 !== 'undefined' && S17 === true && curView === '積分'", timeout=20000)
+                except Exception:
+                    ok = False
+                if not ok:
+                    s17_fail("年份切不到 %s（下拉沒有這一項，或切了沒進 S17）" % S17_YEAR)
+                    return n
+                pg.evaluate("() => scheduleWarmup(1e9)")
+                pg.wait_for_timeout(3000)
+                n += s17_scan("積分")
+                if not (pg.evaluate(TAB_CLICK, "轉會") and wait_sel("#main .trBar", 20000)
+                        and wait_sel("#main .tbRow", 10000) and pg.evaluate(ON_TAB, "轉會")):
+                    s17_fail("轉會分頁切不過去")
+                    return n
+                tabs_alt.append("轉會")
+                pg.wait_for_timeout(2000)
+                n += s17_scan("轉會")
+                if pg.evaluate(SEL_CLICK, "#fHelp"):
+                    pg.wait_for_timeout(800)
+                    n += s17_scan("轉會／說明浮層")
+                    pg.evaluate(SEL_CLICK, "#fHelp")
+                    pg.wait_for_timeout(300)
+                else:
+                    s17_fail("轉會的說明鈕找不到")
+                if pg.evaluate(SEL_CLICK, TR_MODE % "news") and wait_sel("#main .trRow", 10000):
+                    pg.wait_for_timeout(2000)
+                    # 正控制放進消息列：量不到＝這個畫面其實沒在量（預熱把 #main 藏起來、模式沒切過去…）
+                    g1 = g2 = False
+                    if pg.evaluate(PC_ROW):
+                        pc = pg.evaluate(SCAN)
+                        g1 = any("PCLIP" in x["txt"] for x in pc)
+                        g2 = any("PVIS" in x["txt"] for x in pc)
+                        pg.evaluate(PC_RM)
+                    print("   S17 正控制（轉會消息列內）：裁切版 %s／可見溢出版 %s" % ("✓" if g1 else "✗", "✓" if g2 else "✗"))
+                    if not (g1 and g2):
+                        s17_fail("轉會消息的正控制失敗")
+                    n += s17_scan("轉會消息")
+                    if pg.evaluate(SEL_CLICK, "#main .trMore") and wait_sel("#main .trMore", 10000, "detached"):
+                        pg.wait_for_timeout(2500)
+                        n += s17_scan("轉會消息更早")
+                    else:
+                        s17_fail("轉會消息的「顯示更早」點不到或點了沒展開")
+                else:
+                    s17_fail("轉會的消息模式切不過去")
+                if pg.evaluate(SEL_CLICK, TR_MODE % "tier") and wait_sel("#main .tbTiRows", 10000):
+                    pg.wait_for_timeout(2000)
+                    n += s17_scan("轉會Tier表")
+                else:
+                    s17_fail("轉會的 Tier 表模式切不過去")
+                return n
+
+            if not ONLY or "轉會" in ONLY:
+                total += s17_pass()
+                print("   S17（年份 %s）量了 %d 個畫面：%s" % (S17_YEAR, len(s17_done), "、".join(s17_done) or "（無）"))
+            miss = [t for t in tabs_off if t not in tabs_alt]
+            cov = [t for t in tabs_off if t in tabs_alt]
+            if cov:
+                print("   當年隱藏、改由 S17 那一趟量到的分頁：" + "、".join(cov))
+            if miss:
+                print("   ⚠ 分頁籤點了沒切過去、也沒有別的路量到：" + "、".join(miss))
+                bad_ctrl.append("%dx%d 分頁沒量到：%s" % (W, H, "、".join(miss)))
             pg.close()
         br.close()
         print("\n合計 %d 筆" % total)
