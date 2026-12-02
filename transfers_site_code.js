@@ -1096,7 +1096,7 @@ function render(){
         +rateCell(t)+(!DESK&&eyeOf(t)?eyeH(t):"")+`</div>`;   // 最後面的按鈕（類別名仍叫 tbEye）：電腦版是最後一欄、手機卡片在評分右側（位置見 .tbEye 的樣式）。圖示原本是 👁，使用者 2026-11-26「除了眼球 有沒有什麼比較順眼的」→ 十種試排裡選了單色線條對話框
     // ── 戰隊 Tier 表（使用者 2026-12-03「我想要在轉會網站做一個戰隊Tier表 可以讓使用者去排各隊的強度 並且有轉會表本來的那些強度資訊與選手名單」「手機版不用有」）──
     //   轉會分頁的第三個模式，電腦版才有（手機版面藏那顆按鈕；存檔是 tier 也退回陣容表）。預設 S／A／B／C 四列（列名可改、列數可增減）＋最下面「未排」，隊伍卡片用滑鼠拖。
-    //   卡片＝大隊徽＋縮寫＋聯賽、三個強度數字（轉會評分／選手評分／S16 戰績，數字與小框都跟陣容表同一套）、五路名單（顏色照陣容表；滑到名字上不出小框）。
+    //   卡片＝大隊徽＋縮寫＋聯賽、三個強度數字（轉會評分／選手評分／S16＝上一季第三賽段成績，欄名使用者 2026-12-03 定「S16戰績 改寫成 S16就好」；數字與小框都跟陣容表同一套）、五路名單（顏色照陣容表；滑到名字上不出小框）。
     //   排法存在瀏覽器（localStorage tr_tier；不放 V：↺ 回復預設不該把排好的清掉）。賽區篩選只是暫時不顯示別的賽區，排過的位置照留；
     //   「顯示」那組篩選與搜尋不會把隊伍藏起來（搜尋照舊把符合的名字標出來）
     if(MODE==="tier"&&!DESK)V.trMode="";
@@ -1117,7 +1117,7 @@ function render(){
       const card=t=>{ const rt=rateOf(t), v=rt&&rt.items.length?rt.sum:null, rk=rkS(t), lc=LGC[t.lg]||"var(--gold)";
         return (`<div class="tbTiCard" draggable="true" data-tm="${esc(t.nm)}" style="--lgc:${lc}"><div class="tbTiTop"><div class="tbTiLogo">${teamLogoHTML(tAb(t.nm),128,false,t.nm)||teamLogoHTML(tAb(t.tm),128,false,t.tm)||esc(rowNm(t))}</div>`
           +`<div class="tbTiInfo"><div class="tbTiHd"><span>${esc(rowNm(t))}</span>${tbDone(t)?`<span class="tbOk" title="${en2?"All five roles are confirmed":"五路選手都確定了"}">✔</span>`:""}<span class="tbTiLg" style="color:${lc}">${esc(t.lg)}</span></div>`
-          +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?"）":""}</b>`,rateTip(t))}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu,rateTip(t))}${stc(`S${SEASON?SEASON-2010:16}${en2?"":" 戰績"}`,rk?`<b>${esc(rk)}</b>`:mu,s3Tip(t))}</div></div></div><div class="tbTiRos">`
+          +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?"）":""}</b>`,rateTip(t))}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu,rateTip(t))}${stc(`S${SEASON?SEASON-2010:16}`,rk?`<b>${esc(rk)}</b>`:mu,s3Tip(t))}</div></div></div><div class="tbTiRos">`
           +["TOP","JNG","MID","BOT","SUP"].map(r=>{ const es=colE(t,r).filter(e=>!e.gone&&!lxOut(e));
             return `<div class="tbTiLn" data-r="${r}">${POS_IMG[r]?`<img class="tbTiRo" src="${POS_IMG[r]}" alt="">`:""}<span class="tbCv">${es.length?es.map((e,i)=>i<es.length-1?`<span class="tbNw">${nameH(e)}<span class="tbSep">/</span></span><wbr>`:nameH(e)).join(""):mu}</span></div>`; }).join("")+`</div></div>`).replace(/ tbDim/g,""); };
       const rows=TS.map((x,i)=>{ const L=x.L.filter(n=>byNm.has(n)&&!used.has(n)&&used.add(n));
