@@ -7,12 +7,14 @@
                                             三個檔複製到 轉會網站\\www\\fallback → wrangler 部署 lol-transfer.pages.dev
 
 排程：工作排程器 LOL_Transfers_Main（每小時 :10；使用者 2026-11-20「每個小時的10分時更新」）、LOL_Transfers_Site（每小時 :40），由 transfers_hourly.vbs 隱藏執行。
-跳過條件：10／22 點（publish.bat 那班本來就會更新＋推）、LOL_Dashboard_Update 正在跑、autopilot\\STREAM 存在（直播中不跑吃 CPU 的無頭頁）。
+跳過條件：10／22 點（publish.bat 那班本來就會更新＋推）、LOL_Dashboard_Update 正在跑、autopilot\\STREAM 存在（直播中不跑吃 CPU 的無頭頁）、
+          上一班（:10 或 :40 都算）還沒跑完（csv_cache 底下的 transfers_hourly.lock；2026-12-03 #4139，改這段跑 transfers_hourly_lock_test.py）。
 ⚠ push 會把本機所有還沒推的 commit 一起推上去（GitHub Pages 只有一條分支）⇒ 推之前一定跑 preflight，失敗就不推。
 紀錄寫自己的 transfers_hourly_log.txt（不要寫進 update_log.txt：那是 publish 的）。
 """
 import datetime
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -68,6 +70,95 @@ def skip_reason():
     if os.path.exists(os.path.join(ROOT, "autopilot", "STREAM")):
         return "直播中（autopilot\\STREAM）"
     return ""
+
+
+# ── 兩班不重疊（2026-12-03 #4139）──
+#   LOL_Transfers_Main（:10）與 LOL_Transfers_Site（:40）是兩個排程工作，工作排程器的「不重複啟動」管不到彼此。複查拖過 30 分鐘時
+#   下一班就疊上來：2026-11-30 18:40 那班（改跑整套 main）還沒收尾，19:10 班已經開始——兩支 fetch_transfers.py 19:10–19:14 同時
+#   讀寫 transfers_sheep_src.json／transfers.js、各自 commit／push；12-02 19:10 班也被 19:40 班疊上（7 天 353 班 2 次，那兩次沒寫壞檔）。
+#   做法：開始時留一個鎖檔（pid＋那個程序的建立時間＋開始時刻），收尾刪掉；下一班看到「鎖的主人還活著」就跳過並印原因。
+#   寧可放行不可卡死——鎖寫壞的代價是「每一班都跳過」，比偶爾疊班嚴重得多，所以下面每一種拿不準的情形都當成沒有鎖：
+#     鎖檔看不懂／讀不到、pid 已經不在、pid 還在但建立時間對不上（被別的程序重用）、超過 LOCK_MAX_AGE（卡死的班不能擋一輩子）。
+#   被工作排程器砍掉、重開機 ⇒ finally 不會跑、鎖會留著；下一班照上面的規則判成殘留，印一行就照跑。
+LOCK = os.path.join(ROOT, "csv_cache", "transfers_hourly.lock")
+LOCK_MAX_AGE = 2 * 3600   # 秒。一班最久：抓取＋複查（25 分鐘逾時）＋重抓＋守門＋推＋部署；2026-11-26～12-03 最長 1472 秒
+
+
+def _proc_start(pid):
+    """pid 那個程序的建立時間（FILETIME 整數）。程序不存在／已經結束／查不到 ⇒ None。
+    只認 pid 不夠：Windows 會重用 pid，殘留的鎖剛好對上一個不相干的程序就會把每一班都擋掉；pid＋建立時間才認得出是不是同一個。"""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.restype = wintypes.HANDLE
+        k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k.GetProcessTimes.restype = wintypes.BOOL
+        k.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+        k.GetExitCodeProcess.restype = wintypes.BOOL
+        k.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        k.CloseHandle.argtypes = [wintypes.HANDLE]
+        h = k.OpenProcess(0x1000, False, int(pid))   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
+        try:
+            ft = [wintypes.FILETIME() for _ in range(4)]
+            code = wintypes.DWORD()
+            if not k.GetProcessTimes(h, *[ctypes.byref(x) for x in ft]):
+                return None
+            if not k.GetExitCodeProcess(h, ctypes.byref(code)) or code.value != 259:   # 259＝STILL_ACTIVE；已結束但還有人握著 handle 的也算不在
+                return None
+            return (ft[0].dwHighDateTime << 32) | ft[0].dwLowDateTime
+        finally:
+            k.CloseHandle(h)
+    except Exception:
+        return None
+
+
+def other_shift():
+    """回傳 (busy, note)。busy 非空＝另一班還在跑，這一班該跳過（字串就是原因）；
+    note 非空＝鎖檔在、但不擋（殘留／過期／看不懂），「開始」之後印一行留紀錄。"""
+    try:
+        with io.open(LOCK, encoding="utf-8") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        return "", ""
+    except Exception as e:
+        return "", f"鎖檔讀不到（{type(e).__name__}），當成沒有鎖"
+    try:
+        d = json.loads(raw)
+        pid, born, at = int(d["pid"]), int(d["born"]), float(d["at"])
+    except Exception:
+        return "", "鎖檔看不懂，當成沒有鎖"
+    who = f"{d.get('mode', '?')}，{d.get('start', '?')} 開始，pid {pid}"
+    age = time.time() - at
+    if age > LOCK_MAX_AGE or age < -300:
+        return "", f"上一班的鎖過期了（{who}；{age / 60:.0f} 分鐘前，超過 {LOCK_MAX_AGE // 60} 分鐘當成卡死）⇒ 不等它，照跑"
+    if _proc_start(pid) != born:
+        return "", f"上一班沒有正常收尾（{who}；那個程序已經不在）⇒ 鎖是殘留的，照跑"
+    return f"上一班還在跑（{who}）", ""
+
+
+def take_lock(mode):
+    try:
+        os.makedirs(os.path.dirname(LOCK), exist_ok=True)
+        tmp = f"{LOCK}.{os.getpid()}.tmp"
+        with io.open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"pid": os.getpid(), "born": _proc_start(os.getpid()), "at": time.time(),
+                       "start": f"{datetime.datetime.now():%m-%d %H:%M}", "mode": mode}, f)
+        os.replace(tmp, LOCK)
+    except Exception as e:
+        log(f"  鎖檔寫不進去（{type(e).__name__}：{str(e)[:80]}）⇒ 這一班照跑，只是擋不到下一班")
+
+
+def drop_lock():
+    try:
+        with io.open(LOCK, encoding="utf-8") as f:
+            if int(json.load(f).get("pid", -1)) != os.getpid():
+                return   # 鎖已經是別班的（我們拖過 LOCK_MAX_AGE 被接手）⇒ 不刪別人的
+        os.remove(LOCK)
+    except Exception:
+        pass
 
 
 # ── 每小時複查（使用者 2026-11-20「每一個小時更新消息 終端機要幫我重新確認資訊正確性與排版」）──
@@ -395,16 +486,25 @@ def main():
     if mode not in ("main", "site"):
         raise SystemExit("用法：transfers_hourly.py main|site")
     why = skip_reason() if mode == "main" else ""
+    note = ""
+    if not why:
+        why, note = other_shift()   # :10 與 :40 兩種班都擋：上一班還在抓／複查／推的時候再起一班，兩邊會同時寫同一批檔
     if why:
         log(f"[{mode}] 跳過：{why}")
         return
     log(f"[{mode}] 開始")
-    if mode == "site" and "--plain" not in sys.argv:
-        why = site_needs_main()
-        if why:
-            log(f"  {why} ⇒ 這班改跑整套 main")
-            mode = "main"
-    (do_main if mode == "main" else do_site)()
+    if note:
+        log("  " + note)
+    take_lock(mode)
+    try:
+        if mode == "site" and "--plain" not in sys.argv:
+            why = site_needs_main()
+            if why:
+                log(f"  {why} ⇒ 這班改跑整套 main")
+                mode = "main"
+        (do_main if mode == "main" else do_site)()
+    finally:
+        drop_lock()
     log(f"[{mode}] 結束")
 
 
