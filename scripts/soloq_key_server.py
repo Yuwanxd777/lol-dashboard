@@ -9,6 +9,14 @@ import io, sys, json, os, re, threading, subprocess, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+# 子程序一律 UTF-8 模式（2026-12-02 精進迴圈 #4132）。這支服務不經 update.bat／run_update.py：
+# 由 lolsoloq:// 協定（pythonw）或雙擊 .bat 起來，環境裡沒有 PYTHONUTF8；下面的 Popen 又都是 stdout=PIPE，
+# 系統字碼頁是 950 時子程序的 stdout 就是 cp950 ⇒ fetch_soloq.py 的 ⏱、fetch_soloq_update.py 的 ♻、
+# fetch_soloq_year.py 的 ⏭ 一印就 UnicodeEncodeError、exit 1（12-02 22:00 排程那班死的正是這三行）——
+# 按「🔄 更新積分」「🔑 添加API」會整串失敗。跟 run_update.py 同一招：寫進 os.environ，
+# 子程序（含 run_update(key) 裡 dict(os.environ) 那份）都會繼承；不看是誰、在哪個字碼頁起的。
+# 改了跑 PYTHONUTF8=1 python scripts/soloq_key_server_utf8_test.py。
+os.environ["PYTHONUTF8"] = "1"
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 PORT = 8177
 ST = {"busy": False, "done": False, "ok": None, "log": ""}
