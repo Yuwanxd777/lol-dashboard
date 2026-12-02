@@ -49,6 +49,10 @@ VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻
     (r"(?:'s?) contracts? (?:is|are) extended through (\d{4})", r"的合約延長到 \1 年"),
     (r"(?:'s?) contracts? (?:is|are) extended", "的合約延長"),
     (r"(?:'s?) contracts? (?:is|are) updated in the GCD, expiring on " + _DT, lambda m: "的合約在 GCD 更新，到期日 %s/%02d/%02d" % (m.group(3), _MON[m.group(2)], int(m.group(1)))),
+    # 到期日寫「Day After Worlds 2027」（世界賽結束隔天）⇒ 當成該年 11/15（使用者 2026-12-03「Day After Worlds 2027 就要預設到 2027/11/15」）
+    (r"(?:'s?) contracts? (?:is|are) updated in the GCD, expiring on Day After Worlds (\d{4})", r"的合約在 GCD 更新，到期日 \1/11/15"),
+    # 新登錄進合約資料庫（使用者 2026-12-03「FBI and Ackerman are added to the GCD. 當然要翻譯」）
+    (r"(?:is|are) added to the GCD", "完成合約登錄（GCD）"),
     (r"(?:is|are) removed from the GCD", "的合約從 GCD 移除"),   # 2026-11-24 使用者「上路Thanatos is removed from the GCD. 沒翻譯到」（GCD＝Riot 全球合約資料庫）
     (r"(?:is|are) now inactive", "轉為非活躍"), (r"(?:is|are) benched", "下放板凳"),
     (r"will no longer compete in the (.+)", r"不再參加 \1"),

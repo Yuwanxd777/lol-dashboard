@@ -150,8 +150,14 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     # ③ 合約
     # 同一人同一隊常有好幾筆（BLG Viper：2026-01 那則記到 2027-11-16、2026-11-12 那則改成 2026-11-17）⇒ 以「最新那則公告」（NewsId 的日期）為準，
     #   不是取到期日最晚的（使用者 2026-11-20 全面核對選手頁：Viper／Tian／climber 表上多算了一年）；NewsId 缺的才退回比到期日
-    ct = cargo({"tables": "Contracts", "fields": "Player=p,Team=tm,ContractEnd=ce,IsRemoval=rm,NewsId=nid",
-                "where": "Contracts.Team IN " + _in(teams) + f' AND Contracts.ContractEnd>="{since}"', "limit": "5000", "format": "json"})
+    # 到期日不是日期、寫成「Day After Worlds 2027」的（TL 的教練 Spawn／Spookz：ContractEnd 是空的，文字在 ContractEndText）
+    #   ⇒ 當成該年 11/15（使用者 2026-12-03「Day After Worlds 2027 就要預設到 2027/11/15」）；原本整筆被跳過、陣容表顯示合約到期
+    ct = cargo({"tables": "Contracts", "fields": "Player=p,Team=tm,ContractEnd=ce,ContractEndText=cet,IsRemoval=rm,NewsId=nid",
+                "where": "Contracts.Team IN " + _in(teams) + f' AND (Contracts.ContractEnd>="{since}" OR Contracts.ContractEndText LIKE "Day After Worlds%")', "limit": "5000", "format": "json"})
+    for x in ct:
+        if not x.get("ce"):
+            m_ = re.match(r"\s*Day After Worlds (\d{4})", str(x.get("cet") or ""))
+            x["ce"] = (m_.group(1) + "-11-15") if m_ and m_.group(1) + "-11-15" >= since else None
     con, con_at = {}, {}
 
     def _nid(x):
