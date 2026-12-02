@@ -456,14 +456,41 @@ function render(){
       if(g){ g._items.push(x); g._last=x; if(x.tags)g.tags=[...new Map([...(g.tags||[]),...x.tags].map(t=>[t[1]+"|"+(t[2]||""),t])).values()];
         if(g.kind!==x.kind)g.kind=/join|both/.test(g.kind)&&/leave|both/.test(x.kind)||/leave|both/.test(g.kind)&&/join|both/.test(x.kind)?"both":g.kind; return; }
       groups.push({...x,_k:k,_items:[x],_last:x}); });
+    // 同一天講到同一個人的消息併成一列（使用者 2026-12-02「今天 Dhokla Yeon的消息應該合併 這種當天的都要合併 然後來源就放兩個」）：
+    //   例：Dhokla 離開 LYON（官方）＋ Dhokla 將加入 OpTic（傳聞）；Yeon 離開 TL ＋ CoreJJ、Yeon 加入 C9。
+    //   以當地日期為準、不分來源；併進較新的那列（狀態沿用較新那則），內文照時間先後分行、連結全列、原隊／新隊取聯集
+    //   內文只寫名字、沒標連結的也算（「Isles 將與 Dhokla 一起加入 OPT」）
+    { const gNm=g=>new Set(g._items.flatMap(namesOf)), gTx=g=>g._items.map(i=>String((i.zh||"")+" "+(i.en||"")).replace(/§[A-Z]+§/g,"").replace(/‹[^|›]+\|([^›]+)›/g,"$1")).join(" ").toLowerCase(),
+        inTx=(ns,tx)=>[...ns].some(n=>n.length>=3&&new RegExp("(?<![a-z0-9])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])").test(tx)), gone=new Set();
+      groups.forEach((a,i)=>{ if(gone.has(a))return; const da=lt(a.d).slice(0,10);
+        for(let j=i+1;j<groups.length;j++){ const b=groups[j]; if(gone.has(b)||lt(b.d).slice(0,10)!==da)continue;
+          // 特意拆開的列（_sp／parts：一則爆料按隊拆成好幾列）不併回去；一列講到 4 人以上的名單型消息也不併，免得整天串成一大列
+          const spl=g=>g._items.some(i=>i._sp||/#/.test(String(i.id||"")));
+          if(spl(a)||spl(b))continue;
+          const na=gNm(a), nb=gNm(b); if(na.size>3||nb.size>3)continue; if(![...nb].some(n=>na.has(n))&&!inTx(na,gTx(b))&&!inTx(nb,gTx(a)))continue;
+          a._items=[...b._items,...a._items].sort((p,q)=>tsOf(p)-tsOf(q)); a._sd=1;
+          if(a.s!=="wiki"&&b.s!=="wiki"){ a.tags=[...new Map([...(b.tags||[]),...(a.tags||[])].map(t=>[t[1]+"|"+(t[2]||""),t])).values()];
+            a._fn=a._fn||b._fn; if(a.kind!==b.kind)a.kind=/join|both/.test(a.kind+b.kind)&&/leave|both/.test(a.kind+b.kind)?"both":a.kind; }
+          gone.add(b); } });
+      for(let i=groups.length-1;i>=0;i--)if(gone.has(groups[i]))groups.splice(i,1); }
     // 合併成一列的幾則，照路線排（上野中下輔、主教練、教練；使用者 2026-12-01），同順位維持原本先後
-    groups.forEach(g=>{ if(g._items.length>1)g._items=g._items.map((it,j)=>({it,j,o:rkOf(it.zh)})).sort((a,b)=>a.o-b.o||a.j-b.j).map(o=>o.it); });
+    groups.forEach(g=>{ if(g._items.length>1&&!g._sd)g._items=g._items.map((it,j)=>({it,j,o:rkOf(it.zh)})).sort((a,b)=>a.o-b.o||a.j-b.j).map(o=>o.it); });
     // 定期追的微博爆料帳號：連結直接寫帳號名（使用者 2026-11-27「以前有關他的原文也要標記好」）
     const WB_NM={"2600241232":"尧阿尧","2266865584":"恋恋红茶","1992350413":"涵艺"};
     const wbNm=u=>{ const m=/weibo\.(?:com|cn)\/(?:u\/)?(\d+)/.exec(u||""); return m&&WB_NM[m[1]]||""; };
     const lkA=(u,l,ti)=>` <a class="trLk" href="${esc(safeU(u))}" target="_blank" rel="noopener" title="${esc(ti||"")}">${l} ↗</a>`;
     // 韓網：連結標韓網原文（使用者要求），另附 PTT 轉貼
-    const lkOf=x=>{ if(x._lks)return x._lks.map(([u,n])=>lkA(u,/(^|\/\/)(www\.)?(x|twitter)\.com\//.test(u)?"X":/instagram\.com/.test(u)?"IG":/facebook\.com|fb\.com/.test(u)?"FB":(en2?"Source":"來源"),n)).join("");   // wiki 一則掛好幾則公告、這一列對不到是哪一則 ⇒ 全部列出（2026-11-24）
+    // Sheep 官方消息的來源改放該隊官方貼文（使用者 2026-12-02「來源要去找該隊的官方網站 WIKI裡面都有附 以X FB IG 為主」）：
+    //   wiki 三天內同隊、方向相符、講到同一個人的那則 ⇒ 用它附的官方連結（有 X／FB／IG 就只留這幾個）；wiki 還沒收的照舊放 Sheep
+    const SOC=/(^|\/\/)([a-z]+\.)?(x|twitter|facebook|fb|instagram)\.com\//i;
+    const offOf=x=>{ if(x.s!=="sheep"||(x.st||"rumor")!=="official")return null; const ns=namesOf(x); if(!ns.length)return null;
+      const dd=(a,b)=>Math.abs((new Date(String(a).slice(0,10))-new Date(String(b).slice(0,10)))/864e5);
+      const L=[]; (D.wiki||[]).forEach(w=>{ if(dd(w.d,x.d)>3)return; const tg=(x.tags||[]).find(t=>sameTm(t[1],w.team)); if(!tg)return;
+        if(tg[2]&&((w.kind==="join"&&tg[2]!=="in")||(w.kind==="leave"&&tg[2]!=="out")))return; if(!namesOf(w).some(n=>ns.includes(n)))return;
+        (Array.isArray(w.srcs)&&w.srcs.length?w.srcs:w.src?[[w.src,w.srcNm]]:[]).forEach(s=>{ if(s&&s[0]&&!L.some(o=>o[0]===s[0]))L.push(s); }); });
+      const S=L.filter(s=>SOC.test(s[0])); return (S.length?S:L).length?(S.length?S:L):null; };
+    const lkOf=x=>{ const of=offOf(x); if(of)return of.map(([u,n])=>lkA(u,/(^|\/\/)(www\.)?(x|twitter)\.com\//.test(u)?"X":/instagram\.com/.test(u)?"IG":/facebook\.com|fb\.com/.test(u)?"FB":/weibo\.(com|cn)/.test(u)?(en2?"Weibo":"微博"):(en2?"Source":"來源"),n)).join("");
+      if(x._lks)return x._lks.map(([u,n])=>lkA(u,/(^|\/\/)(www\.)?(x|twitter)\.com\//.test(u)?"X":/instagram\.com/.test(u)?"IG":/facebook\.com|fb\.com/.test(u)?"FB":(en2?"Source":"來源"),n)).join("");   // wiki 一則掛好幾則公告、這一列對不到是哪一則 ⇒ 全部列出（2026-11-24）
       const link=x.s==="wiki"?x.src:x.url; if(x.s==="heard"&&!link)return "";   // 聽說：不標來源（使用者 2026-11-22「聽說 就不用標來源超連結」）
       // 來源連結照網域寫名字（使用者 2026-11-20「來源 ↗ 如果是 X 要寫 X ↗」）
       const dom=u=>wbNm(u)||(/Sheep_?Esports|sheepesports\.com/i.test(u)?"SE":/(^|\/\/)(www\.)?(x|twitter)\.com\//.test(u)?"X":/facebook\.com|fb\.com/.test(u)?"FB":/instagram\.com/.test(u)?"IG":/weibo\.(com|cn)/.test(u)?(en2?"Weibo":"微博"):/youtube\.com|youtu\.be/.test(u)?"YT":/ptt\.cc/.test(u)?"PTT":/dpm\.lol/i.test(u)?"DPM":(en2?"Source":"來源"));   /* DPM.LOL 的連結寫 DPM（使用者 2026-11-23） */
