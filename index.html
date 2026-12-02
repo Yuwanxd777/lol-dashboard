@@ -1076,25 +1076,22 @@
   .tbTiZone.tbTiOver{background:rgba(255,255,255,.07)}
   .tbTiPoolHd{margin:18px 2px 6px;font-size:16px;font-weight:800;color:var(--tx2)}
   .tbTiPool{border:1px dashed var(--line);border-radius:10px}
-  /* 卡片（使用者 2026-12-03「隊徽要非常大 2K解析度下觀眾能看得很明顯 其餘的數據也要大一點 整體呈現5:4 左右的長寬」；
-     同一天稍後「Tier隊伍框的選手ID拿掉 滑動到選手評分的地方才顯示選手+各自分數」⇒ 五路名單整段拿掉）：
-     280 寬、約 218 高；上半＝隊徽 128px（隊徽原檔就是 128×128，再放大會糊）＋隊名、✔、聯賽，下半＝三個強度數字（轉會＋選手一行、S16 一行）。
-     未排區的卡片整張縮成 0.7 倍：60 隊全用原尺寸要捲兩個畫面才拖得到 S 列；排進列裡就是原尺寸 */
-  .tbTiCard{width:280px;box-sizing:border-box;background:#1b2338;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--lgc);border-radius:10px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
+  /* 卡片（使用者 2026-12-03，同一天改了三次）：①「隊徽要非常大 2K解析度下觀眾能看得很明顯 其餘的數據也要大一點 整體呈現5:4 左右的長寬」
+     ②「Tier隊伍框的選手ID拿掉 滑動到選手評分的地方才顯示選手+各自分數」③「隊伍框去除聯賽標示以及綠勾 然後底下的數據全部移動到隊徽右側」
+     ⇒ 現在＝348×150 的橫卡：左邊隊徽 128px（原檔就是 128×128，再放大會糊）、右邊由上到下隊名／轉會／選手／S16。聯賽只剩卡片左緣那條聯賽色。
+     未排區的卡片整張縮成 0.7 倍（60 隊原尺寸要 10 排）；排進列裡就是原尺寸 */
+  .tbTiCard{width:348px;box-sizing:border-box;background:#1b2338;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--lgc);border-radius:10px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
   .tbTiPool .tbTiCard{zoom:.7}
   .tbTiCard:hover{border-top-color:rgba(255,255,255,.28);border-right-color:rgba(255,255,255,.28);border-bottom-color:rgba(255,255,255,.28)}
   .tbTiCard.tbTiDrag{opacity:.35}
   .tbTiCard.tbTiIns{box-shadow:-6px 0 0 -1px var(--gold)}   /* 拖曳中：會插在這張卡片前面 */
   .tbTiCard img{-webkit-user-drag:none;pointer-events:none}
-  .tbTiTop{display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:12px;align-items:center}
+  .tbTiTop{display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:14px;align-items:center}
   .tbTiLogo{width:128px;height:128px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;overflow:hidden}
   .tbTiHd{font-weight:900;line-height:1.15;white-space:nowrap}
-  .tbTiSub{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:17px;font-weight:800;white-space:nowrap}
-  .tbTiSub .tbOk{font-size:18px;margin-left:0}
-  .tbTiSt{display:flex;flex-wrap:wrap;column-gap:14px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}
+  .tbTiSt{display:flex;flex-direction:column;margin-top:3px}
   .tbTiCard .tbCell{padding:0;cursor:inherit}
-  .tbTiCard .tbCell.tbTiS{display:flex;align-items:baseline;justify-content:flex-start;column-gap:7px;font-size:22px;line-height:1.36;font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap}
-  .tbTiCard .tbCell.tbTiS:nth-child(3){flex:0 0 100%}   /* S16 固定自己一行：每張卡片都是「轉會＋選手」一行、「S16」一行 */
+  .tbTiCard .tbCell.tbTiS{display:flex;align-items:baseline;justify-content:flex-start;column-gap:7px;font-size:22px;line-height:1.32;font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap}
   .tbTiS>i{font-style:normal;font-size:16px;color:var(--tx2);white-space:nowrap}
   .tbTiS .tbCv{white-space:nowrap}
   .tbTiS b{font-weight:800}
@@ -15419,7 +15416,7 @@ function render(){
         +rateCell(t)+(!DESK&&eyeOf(t)?eyeH(t):"")+`</div>`;   // 最後面的按鈕（類別名仍叫 tbEye）：電腦版是最後一欄、手機卡片在評分右側（位置見 .tbEye 的樣式）。圖示原本是 👁，使用者 2026-11-26「除了眼球 有沒有什麼比較順眼的」→ 十種試排裡選了單色線條對話框
     // ── 戰隊 Tier 表（使用者 2026-12-03「我想要在轉會網站做一個戰隊Tier表 可以讓使用者去排各隊的強度 並且有轉會表本來的那些強度資訊與選手名單」「手機版不用有」）──
     //   轉會分頁的第三個模式，電腦版才有（手機版面藏那顆按鈕；存檔是 tier 也退回陣容表）。預設 S／A／B／C 四列（列名可改、列數可增減）＋最下面「未排」，隊伍卡片用滑鼠拖。
-    //   卡片＝大隊徽＋縮寫＋聯賽、三個強度數字（轉會評分／選手評分／S16＝上一季第三賽段成績，欄名使用者 2026-12-03 定「S16戰績 改寫成 S16就好」；數字與小框都跟陣容表同一套）。五路名單不放在卡片上（使用者 2026-12-03「Tier隊伍框的選手ID拿掉 滑動到選手評分的地方才顯示選手+各自分數」）：滑到「選手」那個數字，小框列每一路的選手與各自分數（rateTip(t,1)）。
+    //   卡片＝大隊徽＋縮寫（聯賽字樣與 ✔ 都不放：使用者 2026-12-03「隊伍框去除聯賽標示以及綠勾 然後底下的數據全部移動到隊徽右側」）、隊徽右側三個強度數字（轉會評分／選手評分／S16＝上一季第三賽段成績，欄名使用者 2026-12-03 定「S16戰績 改寫成 S16就好」；數字與小框都跟陣容表同一套）。五路名單不放在卡片上（使用者 2026-12-03「Tier隊伍框的選手ID拿掉 滑動到選手評分的地方才顯示選手+各自分數」）：滑到「選手」那個數字，小框列每一路的選手與各自分數（rateTip(t,1)）。
     //   排法存在瀏覽器（localStorage tr_tier；不放 V：↺ 回復預設不該把排好的清掉）。賽區篩選只是暫時不顯示別的賽區，排過的位置照留；
     //   「顯示」那組篩選與搜尋不會把隊伍藏起來（搜尋照舊把符合的名字標出來）
     if(MODE==="tier"&&!DESK)V.trMode="";
@@ -15438,10 +15435,10 @@ function render(){
     if(TI){ const TS=tiGet(), teams=board.filter(t=>!t.fa), byNm=new Map(teams.map(t=>[t.nm,t])), used=new Set(), lgI={}; teams.forEach(t=>{ if(!(t.lg in lgI))lgI[t.lg]=Object.keys(lgI).length; });
       const mu=`<span class="tbMuted">–</span>`, stc=(lb,val,tb)=>`<div class="tbCell tbTiS" data-r="RATE" data-tb="${tb}"><i>${lb}</i><span class="tbCv">${val}</span></div>`;
       const card=t=>{ const rt=rateOf(t), v=rt&&rt.items.length?rt.sum:null, rk=rkS(t), lc=LGC[t.lg]||"var(--gold)";
-        const nm=rowNm(t), nfs=nm.length<=3?32:nm.length<=4?28:nm.length<=5?24:nm.length<=6?21:18;   // 隊名字級照字數縮：隊徽右邊只有 112px
+        const nm=rowNm(t), nfs=nm.length<=4?32:nm.length<=5?28:nm.length<=6?24:20;   // 隊名字級照字數縮：隊徽右邊約 178px
         return `<div class="tbTiCard" draggable="true" data-tm="${esc(t.nm)}" style="--lgc:${lc}"><div class="tbTiTop"><div class="tbTiLogo">${teamLogoHTML(tAb(t.nm),128,false,t.nm)||teamLogoHTML(tAb(t.tm),128,false,t.tm)||esc(nm)}</div>`
-          +`<div class="tbTiInfo"><div class="tbTiHd" style="font-size:${nfs}px">${esc(nm)}</div><div class="tbTiSub">${tbDone(t)?`<span class="tbOk" title="${en2?"All five roles are confirmed":"五路選手都確定了"}">✔</span>`:""}<span class="tbTiLg" style="color:${lc}">${esc(t.lg)}</span></div></div></div>`
-          +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?"）":""}</b>`,rateTip(t,2))}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu,rateTip(t,1))}${stc(`S${SEASON?SEASON-2010:16}`,rk?`<b>${esc(rk)}</b>`:mu,s3Tip(t))}</div></div>`; };
+          +`<div class="tbTiInfo"><div class="tbTiHd" style="font-size:${nfs}px">${esc(nm)}</div>`
+          +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?"）":""}</b>`,rateTip(t,2))}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu,rateTip(t,1))}${stc(`S${SEASON?SEASON-2010:16}`,rk?`<b>${esc(rk)}</b>`:mu,s3Tip(t))}</div></div></div></div>`; };
       const rows=TS.map((x,i)=>{ const L=x.L.filter(n=>byNm.has(n)&&!used.has(n)&&used.add(n));
         return `<div class="tbTiRow${i===TS.length-1?" tbTiLast":""}"><div class="tbTiLb" style="background:${tiCol(i,TS.length)}" title="${en2?"Click to rename":"點一下改名"}"><span class="tbTiLbT" contenteditable="true" spellcheck="false" style="font-size:${tiFs(x.n)}px">${esc(x.n)}</span>${TS.length>1?`<button class="tbTiDel" title="${en2?"Remove this tier":"刪除這一列"}">×</button>`:""}</div><div class="tbTiZone" data-ti="${i}">${L.map(n=>card(byNm.get(n))).join("")}</div></div>`; }).join("");
       // 未排的：照聯賽、轉會評分高到低（沒評分的排最後）
@@ -15609,7 +15606,7 @@ function render(){
           if(TI){   // 戰隊 Tier 表：只截各列（未排的不進圖、刪除鈕拿掉）；寬度從窄往寬試、挑第一個「高度不超過寬度」的（最接近正方形），整張等比縮放置中進 2000×2000
             const src=main.querySelector(".tbTiRows"); if(src){ const h=mkHost(1200,""); h.dataset.noic="1"; h.querySelector(".trShHdRow b").textContent=en2?"2027 Season Team Tier List":"S17 戰隊 Tier 表";
               const c=src.cloneNode(true); c.querySelectorAll(".tbTiCard").forEach(x=>{ x.classList.remove("tbTiIns","tbTiDrag"); x.removeAttribute("draggable"); }); c.querySelectorAll(".tbTiOver").forEach(x=>x.classList.remove("tbTiOver")); c.querySelectorAll(".tbTiDel").forEach(x=>x.remove()); c.querySelectorAll("[contenteditable]").forEach(x=>x.removeAttribute("contenteditable")); c.querySelectorAll(".tbTiLb").forEach(x=>x.removeAttribute("title")); h.appendChild(c);
-              for(let n=2;n<=18;n++){ h.style.width=(44+96+2+20+n*290-10)+"px";   /* 卡片 280＋間距 10 */ if(h.offsetHeight<=h.offsetWidth)break; }
+              for(let n=2;n<=16;n++){ h.style.width=(44+96+2+20+n*358-10)+"px";   /* 卡片 348＋間距 10 */ if(h.offsetHeight<=h.offsetWidth)break; }
               await out(h,"S17_LoL_Tier",null); } }
           else{
           // ── 整批截圖共用同一套版面（使用者 2026-11-21「截圖的邊框位置 以及每一欄的寬度應該要是一致的」）──
