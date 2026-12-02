@@ -1284,13 +1284,14 @@
   .trCoachTx{white-space:nowrap;margin-left:4px}
   .trRole{display:inline-block;font-size:12.5px;padding:0 6px;margin:0 4px 0 2px;border-radius:5px;background:rgba(255,200,80,.14);color:#ffc850;vertical-align:1px}
   .trTx{min-width:0;word-break:break-word;display:flex;align-items:center;gap:12px}.trTxt{flex:1 1 auto;min-width:0}.trLks{flex:0 0 auto;margin-left:auto;display:flex;gap:10px;white-space:nowrap}.trLks .trLk{margin-left:0}   /* 來源連結置右（使用者 2026-11-20） */
+  .trTx.trMul{display:block}.trLn{display:flex;align-items:center;gap:12px}   /* 一列併好幾則：一則一行，來源各自跟著自己那一行（使用者 2026-12-02） */
   .trLk{font-size:13px;color:#7fb2ff;white-space:nowrap;margin-left:6px}
   .trNb{white-space:nowrap}.trLk1{display:none}.trNIc{width:1.35em;height:1.35em;object-fit:cover;border-radius:4px;vertical-align:-.3em;display:inline-block}.trSW{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;margin-left:auto}   /* margin-left:auto：篩選列放不下、搜尋被擠到下一排時仍靠右（使用者 2026-11-21「縮放網頁比例後 篩選列會跑掉歪掉」：前面那個 flex:1 的空白留在上一排尾端，搜尋與小按鈕換到下一排就變成靠左） */   /* 手機版第一列右邊那一個來源連結；桌面不顯示 */
   /* 窄版：第一行＝狀態＋原隊 ➜ 新隊（橫排），第二行＝消息全寬；欄標題收起 */
   @container mainc (max-width:999.98px){.trList{grid-template-columns:max-content minmax(0,1fr)}.trHead{display:none}
     .trFlow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;grid-column:2;grid-row:1}
     .trFrom,.trTo,.trSpan{flex-direction:row;flex-wrap:wrap;gap:10px}
-    .trTx{flex-wrap:wrap}.trLks{margin-left:0}
+    .trTx{flex-wrap:wrap}.trLks{margin-left:0}.trLn{flex-wrap:wrap}
     .trRgC{grid-column:1/-1;grid-row:2}
     .trRow>.trTx{grid-column:1/-1;grid-row:3;margin-top:4px}}
   .ntDoc .ntMeta{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:6px;white-space:pre-wrap}
@@ -1724,7 +1725,7 @@
     .trFlow .trAT .trTo{display:contents}
     /* 隊伍很多的列不縮小字（使用者 2026-11-20「原隊很多的時候是不是會縮小字體 不應該」）：跟其他列一樣 15px，放不下就換行 */
     .trRow>.trTx{order:4;flex:1 1 100%;display:block;margin-top:2px;font-size:15px;line-height:1.65;grid-column:auto;grid-row:auto}
-    .trTxt{display:inline}
+    .trTxt{display:inline}.trLn{display:block}
     .trLks{display:inline-flex;float:right;gap:10px;margin:3px 0 0 10px}.trLks .trLk{font-size:12px}
     .trBar .sqLaneBtn{min-width:0;padding:6px 2px;font-size:12.5px;text-align:center;justify-content:center;white-space:nowrap;overflow:hidden}
     .tbLegend{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
@@ -14791,9 +14792,13 @@ function render(){
       const flow=f.span!=null?`<div class="trSpan">${f.span}</div>`
         :`<div class="trFrom">${f.from}</div><span class="trAT"><span class="trArr">➜</span><div class="trTo">${f.to}</div></span>`;
       const nTm=x.s==="wiki"?1:new Set((x.tags||[]).map(t=>t[1]).filter(Boolean)).size;   // 隊伍很多（≥4）⇒ 手機版原隊一行、➜ 新隊另一行
-      const seen=new Set(), lk=x._items.map(lkOf).filter(h=>h&&!seen.has(h)&&seen.add(h)).join("");
-      const body=x._items.map(i=>txt(retFix(i))).join("<br>");
-      rows+=`<div class="trRow" data-d="${d}"><span class="trSt trSt-${stOf(x)}">${ST[stOf(x)]}</span><span class="trRgC">${rgCol(x)}</span><span class="trLk1">${(/<a [^>]*>[^<]*<\/a>/.exec(lk)||[""])[0]}</span><div class="trFlow${nTm>=4?" trMany":""}">${flow}</div><div class="trTx"><span class="trTxt">${body}</span>${lk?`<span class="trLks">${lk}</span>`:""}</div></div>`; });
+      const seen=new Set(), lks=x._items.map(lkOf), lk=lks.filter(h=>h&&!seen.has(h)&&seen.add(h)).join("");
+      const mul=x._items.length>1;
+      const body=mul?x._items.map((i,k)=>`<span class="trLn"><span class="trTxt">${txt(retFix(i))}</span>${lks[k]?`<span class="trLks">${lks[k]}</span>`:""}</span>`).join("")
+        :`<span class="trTxt">${txt(retFix(x._items[0]))}</span>${lk?`<span class="trLks">${lk}</span>`:""}`;
+      rows+=`<div class="trRow" data-d="${d}"><span class="trSt trSt-${stOf(x)}">${ST[stOf(x)]}</span><span class="trRgC">${rgCol(x)}</span><span class="trLk1">${(/<a [^>]*>[^<]*<\/a>/.exec(lk)||[""])[0]}</span><div class="trFlow${nTm>=4?" trMany":""}">${flow}</div><div class="trTx${mul?" trMul":""}">${body}</div></div>`; });
+    // ↑ 一列併了好幾則（mul）：每則自己一行（.trLn），右邊的來源跟著那一行走，不再全部擠成一排置中
+    //   （使用者 2026-12-02「電腦版消息如果有多個用多行顯示時 右側的來源也要換行」）；只有一則的列照舊。手機版 .trLks 本來就不顯示
     if(nMore)rows+=`<button class="trMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${en2?`Show ${nMore} earlier`:`顯示更早的 ${nMore} 則`}</button>`;
     const head=rows?`<div class="trHead"><span>${en2?"Status":"狀態"}</span><span>${en2?"League":"賽區"}</span><span>${en2?"From":"原隊"}</span><span></span><span>${en2?"To":"新隊"}</span><span>${en2?"News":"消息"}</span></div>`:"";
     // ── 陣容表（使用者 2026-11-19：參考巴哈 LCK 陣容圖「左邊是戰隊 六大聯賽一路往下列」「傳聞就在ID前面打一個星號」

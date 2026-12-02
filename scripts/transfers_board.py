@@ -561,6 +561,14 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 if old_:
                     moved += [e["p"] or e["n"] for e in old_]
                     cell = [e for e in cell if e not in old_]
+            # 主教練只有一位，同一條規則也套（使用者 2026-12-02「GrabbZ 應該不顯示 因為合約到期＋有傳聞新人」）：
+            #   主教練那一組有新任／續約／傳聞人選（sr＝HC）⇒ 合約到期（含無紀錄）的舊主教練不再顯示，移上一位。
+            #   後勤那一組本來就是好幾個人並列，來一個新教練不代表舊的要走 ⇒ 不套
+            if rr == "COACH" and any(e.get("sr") == "HC" and ("new" in e or "rs" in e or "tip" in e) for e in cell):
+                old_ = [e for e in cell if e.get("sr") == "HC" and not any(k_ in e for k_ in ("new", "rs", "tip", "pm", "lx")) and (not e.get("c") or e["c"] < today)]
+                if old_:
+                    moved += [e["p"] or e["n"] for e in old_]
+                    cell = [e for e in cell if e not in old_]
             # 綠字（合約還在、傳出要去別隊）的人：同一路還有別人的傳聞或新加入 ⇒ 視為離隊，格子不顯示、移到上一位，
             #   並列進該聯賽的自由人（仍是綠字）（使用者 2026-11-20「有綠字時 同路線如果還有別人傳聞或新加入 綠字的就不顯示 默認離隊 但還是綠字 並且這種綠字的人要擺到FA」）
             if rr != "COACH":

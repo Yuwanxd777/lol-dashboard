@@ -1,7 +1,11 @@
-' 排程用：隱藏視窗執行 publish.bat（更新資料＋自動推上 GitHub Pages），不跳黑窗、不搶鍵盤焦點
+' Scheduled task helper: run publish.bat (update data + push to GitHub Pages) in a hidden window.
+' No console window, no keyboard-focus steal.
+' ASCII ONLY in this file. A UTF-8 Chinese comment gets misread as Big5 by Windows Script Host,
+' which swallowed the line break and commented out the next line ("Object required: 'fso'", 2026-12-02).
 Set fso = CreateObject("Scripting.FileSystemObject")
 here = fso.GetParentFolderName(WScript.ScriptFullName)
 Set sh = CreateObject("WScript.Shell")
 rc = sh.Run("""" & here & "\publish.bat""", 0, True)
-' 把 publish.bat 的離開碼（#46：守門結論）帶給工作排程器，否則「上次結果」永遠是 0
+' Pass publish.bat's exit code (#46: the preflight gate verdict) back to Task Scheduler,
+' otherwise "Last Run Result" would always be 0.
 WScript.Quit rc
