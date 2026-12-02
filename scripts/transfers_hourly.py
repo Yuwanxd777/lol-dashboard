@@ -250,9 +250,24 @@ def publish(tag):
     if "--dry" in sys.argv:
         log("  --dry：不 commit／不推")
         return False
-    run([GIT, "add", "--"] + PUB)
-    changed = subprocess.run([GIT, "diff", "--cached", "--quiet", "--"] + PUB, cwd=ROOT, env=ENV).returncode != 0
-    if not changed:
+    added = run([GIT, "add", "--"] + PUB) == 0
+    if not added:
+        # 2026-12-02 18:26 [複查後]：`git add → 128｜fatal: Unable to create '.git/index.lock': File exists`（別的 git 程序——對話端或
+        # 精進迴圈的 commit——剛好握著鎖）。原本不看離開碼：沒加進索引 ⇒ 下面的 diff --cached 看不到差異 ⇒ 印「轉會資料沒變」、
+        # 回傳 False ⇒ 複查員剛改好的內容這一趟不 commit、轉會網站也不部署，要等 14～30 分鐘後下一班才收（日誌還寫著「沒變」）。
+        # 鎖通常一兩秒就放。只重試一次、不刪鎖（刪別人正在用的鎖會弄壞索引）；真的卡死（殘留的 index.lock）每班都會印「仍失敗」。
+        # 改這段跑 transfers_hourly_push_test.py。
+        log("  ⚠ git add 失敗（多半是別的 git 程序正握著 index.lock），5 秒後重試一次")
+        time.sleep(5)
+        added = run([GIT, "add", "--"] + PUB) == 0
+    if not added:
+        log(f"  ⚠ [{tag}] git add 重試仍失敗，這一趟不 commit（改動留在工作區，下一班會再收；連續出現就看 .git/index.lock 是不是殘留的）")
+        changed = True   # 有沒有變不知道 ⇒ 當成有變：轉會網站用的是本機檔，照樣要部署；已經在本機的 commit 下面照推
+    else:
+        changed = subprocess.run([GIT, "diff", "--cached", "--quiet", "--"] + PUB, cwd=ROOT, env=ENV).returncode != 0
+    if not added:
+        pass
+    elif not changed:
         log(f"  [{tag}] 轉會資料沒變")
     else:
         run([GIT, "commit", "-m", f"轉會每小時更新 {datetime.datetime.now():%Y-%m-%d %H:%M}（{tag}）", "--"] + PUB)

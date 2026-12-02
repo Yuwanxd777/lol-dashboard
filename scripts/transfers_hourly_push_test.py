@@ -19,6 +19,11 @@ commit 留在本機，主站（GitHub Pages）的轉會分頁要等 30 分鐘後
   [5] 沒有要推的 commit ⇒ 不跑守門、不推
   [6] 整班 do_main：push 兩次都失敗，後面的 wrangler 部署照樣有跑（失敗分支不可以把後面的步驟一起帶走）
   [7] 正本日誌的大小與時間沒變
+2026-12-03 #4138 加（git add 撞到 index.lock；拿 ee1a142e 那版當正控制：[8][9][10] 要翻紅）：
+  [8] add 第一次 128、第二次 0 ⇒ add 2 次（指令一模一樣）、有「git add 失敗…重試」那行、沒有「仍失敗」、照常 commit→守門→push
+  [9] add 兩次都 128（索引沒東西 ⇒ diff --cached 說沒差異）、本機沒有待推的 commit ⇒ 剛好 2 次就停、不 commit、
+      日誌有「git add 重試仍失敗」、**不可以印「轉會資料沒變」**、回傳 True（轉會網站用本機檔，照樣要部署）
+  [10] add 兩次都 128、本機有待推的 commit ⇒ 不 commit，但守門→push 照做（別人的 commit 不該被這次失敗卡住）
 """
 import importlib.util
 import io
@@ -53,7 +58,8 @@ def load(path):
 def kind(cmd):
     s = [os.path.basename(str(c)) for c in cmd]
     for name, k in (("export_transfer_site.py", "export"), ("preflight_check.py", "preflight"), ("fetch_transfers.py", "fetch"),
-                    ("fetch_fan_polls.py", "polls"), ("fetch_team_logos_wiki.py", "logos"), ("wrangler", "wrangler")):
+                    ("fetch_fan_polls.py", "polls"), ("fetch_team_logos_wiki.py", "logos"), ("wrangler", "wrangler"),
+                    ("fetch_weibo.py", "weibo")):   # 2026-12-03 #4138：11-27 加的 weibo() 沒登記 ⇒ [6] 的「沙盒漏接」被它自己的 try/except 吞掉
         if name in s:
             return k
     if s[0].lower().startswith("git") and len(s) > 1:
@@ -211,6 +217,57 @@ def main():
             ck(len(n(calls, "wrangler")) == 1 and ks and ks[-1] == "wrangler", "最後一步是 wrangler 部署（實際 %s）" % ks)
             ck(n(calls, "wrangler") and n(calls, "wrangler")[0][2] == m.SITE, "部署在沙盒的 SITE 資料夾")
             ck("仍失敗" in read_log(), "日誌有「仍失敗」那行")
+            ck("沙盒漏接" not in read_log(), "整班沒有任何步驟撞到「沙盒漏接」（會被 do_main 裡的 try/except 吞成一行日誌）")
+
+            sys.argv = ["transfers_hourly.py", "main"]
+            print("[8] git add 第一次 128、第二次 0")
+            m = load(target)
+            calls, sleeps, read_log = sandbox(m, os.path.join(tmp, "g"), {"git add": [128, 0], "git push": [0]})
+            try:
+                rv = m.publish("測試")
+                over = False
+            except AssertionError:
+                rv, over = None, True
+            a = n(calls, "git add")
+            ck(not over and len(a) == 2, "add 2 次（實際 %d）" % len(a))
+            ck(len(a) == 2 and a[0] == a[1], "兩次的指令、cwd、timeout 一模一樣")
+            ck("git add 失敗" in read_log() and "重試" in read_log(), "日誌有「git add 失敗…重試」那行")
+            ck("仍失敗" not in read_log(), "日誌沒有「仍失敗」")
+            ck(len(sleeps) == 1 and 0 < sleeps[0] <= 30, "重試前等一下（實際 %s）" % sleeps)
+            ks = [c[0] for c in calls]
+            ck(ks == ["export", "git add", "git add", "git commit", "preflight", "git push"], "重試成功後照常 commit→守門→push（實際 %s）" % ks)
+            ck(rv is True, "回傳 True（實際 %r）" % (rv,))
+
+            print("[9] git add 兩次都 128，本機沒有待推的 commit")
+            m = load(target)
+            calls, sleeps, read_log = sandbox(m, os.path.join(tmp, "h"), {"git add": [128, 128], "git commit": [], "preflight": [], "git push": []},
+                                              changed=False, ahead="0")
+            try:
+                rv = m.publish("測試")
+                over = False
+            except AssertionError:
+                rv, over = None, True
+            a = n(calls, "git add")
+            ck(not over and len(a) == 2, "剛好 2 次就停（實際 %d%s）" % (len(a), "，多叫了別的步驟" if over else ""))
+            ck(not n(calls, "git commit"), "不 commit")
+            ck("git add 重試仍失敗" in read_log(), "日誌有「git add 重試仍失敗」那行")
+            ck("轉會資料沒變" not in read_log(), "日誌沒有「轉會資料沒變」（沒加進索引不等於沒變）")
+            ck(rv is True, "回傳 True——轉會網站照樣要部署（實際 %r）" % (rv,))
+            ck(not n(calls, "preflight") and not n(calls, "git push"), "沒有待推的 commit ⇒ 不跑守門、不推")
+
+            print("[10] git add 兩次都 128，本機有待推的 commit")
+            m = load(target)
+            calls, sleeps, read_log = sandbox(m, os.path.join(tmp, "i"), {"git add": [128, 128], "git commit": [], "git push": [0]},
+                                              changed=False, ahead="2")
+            try:
+                rv = m.publish("測試")
+                over = False
+            except AssertionError:
+                rv, over = None, True
+            ks = [c[0] for c in calls]
+            ck(not over and ks == ["export", "git add", "git add", "preflight", "git push"], "不 commit，守門→push 照做（實際 %s）" % ks)
+            ck("git add 重試仍失敗" in read_log() and "轉會資料沒變" not in read_log(), "日誌有「仍失敗」、沒有「轉會資料沒變」")
+            ck(rv is True, "回傳 True（實際 %r）" % (rv,))
     finally:
         sys.argv = argv0
     print("[7] 正本")
