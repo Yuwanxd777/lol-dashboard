@@ -29,7 +29,11 @@ PUB = FILES + ["img/teams", "img_manifest.js", "transfers_career.js"]   # transf
 GIT = r"C:\Program Files\Git\cmd\git.exe"
 NPX = r"C:\Program Files\nodejs\npx.cmd"
 ENV = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GIT_HTTP_LOW_SPEED_LIMIT="1000", GIT_HTTP_LOW_SPEED_TIME="60",
-           PYTHONIOENCODING="utf-8")
+           PYTHONIOENCODING="utf-8",
+           # 2026-12-02 #4131：子程序一律 UTF-8 模式。PYTHONIOENCODING 只管 stdio；系統字碼頁 12-02 重開機後變回 950，
+           # 子腳本裡 text=True 卻沒寫 encoding 的 subprocess（preflight 的 node --check）與任何沒寫 encoding= 的 open()
+           # 會改用 cp950。這條線不經 update.bat／publish.bat（那邊 #4130 已設），所以在這裡自己交代。
+           PYTHONUTF8="1")
 
 
 def log(msg):
