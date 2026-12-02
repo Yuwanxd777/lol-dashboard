@@ -811,7 +811,9 @@ def _main():
         return ("; ".join(hit) + ".") if hit and len(hit) < len(cl) else en0
 
     for x in ptt_raw:
-        for nm_, lane_, to_, fr_, *tp_ in x.get("mv") or []:
+        # 已標 fake（被推翻／闢謠）的傳聞不進陣容表，只在消息頁留「謠言」紀錄
+        #   （使用者 2026-12-02「可以推翻」：聽說 WarHorse → Fnatic，之後 Fnatic 主教練另傳 Memento、TSW 官方說他離隊休息；原本 fake 只改消息頁狀態，黃字還留在 Fnatic 主教練格）
+        for nm_, lane_, to_, fr_, *tp_ in ([] if x.get("fake") else x.get("mv") or []):
             pg_ = pgmap.get(nm_.lower(), nm_)
             # 小框的說明：mv 第五格有寫就用那句（一篇講很多人的消息，每個人只放跟他有關的那一句——使用者 2026-11-20 手機檢視「2 處理」）；
             #   沒寫就從重寫過的句子裡挑有提到他的分句（用「；」分），都沒有才放整句
@@ -830,7 +832,7 @@ def _main():
         if x.get("stay"):
             synth.append({"d": x["d"], "st": x.get("st") or "rumor", "kind": "other", "zh": "", "stay": [s_[0] for s_ in x["stay"]]})
         # out＝[[名字, 原隊全名, 一句話]]：只傳出要離隊、沒寫去哪（使用者 2026-11-25「有離隊傳聞 但還沒宣布的也綠色」）⇒ 陣容表那個人畫綠字。官方消息不走這條
-        if not x.get("hide") and (x.get("st") or "rumor") == "rumor":
+        if not x.get("hide") and not x.get("fake") and (x.get("st") or "rumor") == "rumor":
             for nm_, tm_, *tp_ in x.get("out") or []:
                 zh0_ = re.sub(r"‹[^|›]+\|([^›]+)›", r"\1", re.sub(r"§[A-Z]+§", "", x.get("zh") or "")).strip()
                 leave_rum.append({"n": nm_, "p": pgmap.get(nm_.lower(), nm_), "tm": tm_, "d": x["d"], "tip": (tp_[0] if tp_ and tp_[0] else zh0_),

@@ -1618,9 +1618,11 @@ def parse_sheep(sheep):
         n, pg = _name(m, 2)
         it_ = {"tm": inn[0][1], "rr": m.group(1), "n": n, "p": pg, "d": x["d"], "tip": tip, "st": st, "src": x.get("src") or "", "u": x.get("url") or "",
                "from": out[0] if out else ""}
-        if m.group(1) == "COACH" and (re.search(r"(出任|擔任|接任|接掌|成為|轉任)[^。；，、]{0,14}主教練", zh)
-                                      or re.search(r"\bas (?:the |their |its )?(?:new |next )?head coach\b", x.get("en") or "", re.I)):
+        if m.group(1) == "COACH" and (re.search(r"(出任|擔任|接任|接掌|成為|轉任)[^。；，、]{0,24}主教練", zh)
+                                      or re.search(r"\bas (?:the |their |its )?(?:new |next )?head coach\b|\bbecome [^.\n]{0,30}head coach\b", x.get("en") or "", re.I)):
             it_["sr"] = "HC"
+        # ↑ 2026-12-02：中間可隔的字數 14 → 24、英文補「become … Head Coach」——「Memento 將出任 Fnatic 2027 LEC 主教練」（中間 17 字）原本沒被認成主教練，
+        #   掉在後勤欄；WarHorse → Fnatic 推翻後 Fnatic 主教練格就只剩要走的 GrabbZ
         put(n.lower(), it_)
     # 使用者 2026-11-22「如果一個選手有兩隊以上的傳聞 那麼都只各保留三天 三天後只保留最近那隊的消息」「來確保傳聞能精準顯示」：
     #   同一人有兩支以上的傳聞隊伍時，最新那一隊一直留著；比較舊的那幾隊，從它自己那則消息的時間算起滿三天（72 小時）就不再列。
