@@ -123,6 +123,7 @@ def parse_log():
     m = re.search(r"未審定的可疑同名 (\d+)", t)
     if m:
         r["dup"] = int(m.group(1))
+    r["dup_unknown"] = parse_dup_unknown(t)      # #4137：check_player_dup 的「⚠ 賽事碼沒登記」那行（沒有＝""）
     # 軟性項變少時要附的「日誌自己的解釋行」（#197）；函式定義在下面，呼叫時才查名字
     r["soft"] = soft_explain(t)
     return r
@@ -166,10 +167,12 @@ def live_dup(timeout=DUP_TIMEOUT):
         except Exception:
             pass
         return None, "重算失敗：%s" % (e.__class__.__name__,)
-    n = parse_dup_quiet((out or b"").decode("utf-8", "replace"))
+    text = (out or b"").decode("utf-8", "replace")
+    n = parse_dup_quiet(text)
     if n is None:
         return None, "重算的輸出認不得（exit %s）" % p.returncode
-    return n, ""
+    # 第三個值（#4137）：「賽事碼沒登記」那行冒號後的字（沒有＝""）。main 只取前兩個也不會壞。
+    return n, "", parse_dup_unknown(text)
 
 
 def dup_line(snapshot, live, err):
@@ -180,6 +183,49 @@ def dup_line(snapshot, live, err):
     if snapshot is None or snapshot == live:
         return "可疑同名：%d（現況重算）" % live
     return "可疑同名：%d（現況重算；那一班日誌是 %d，已經是舊帳）" % (live, snapshot)
+
+
+# ── 可疑同名那一行從來不進結論（2026-12-03 精進迴圈 #4137；純函式，scripts/update_health_test.py ㊴ 在測）──
+# 跟 lint_verdict／gate_verdict 同一型、而且更徹底：main() 對這一行只有 print，一條 bad 都不加 ⇒
+#   ‧ 數字 > 0（同一個 ID 底下混了兩個人，選手頁／對位全算在一起）⇒ 結論照樣「✓ 沒有異常」、不留 HEALTH_ALERT.txt；
+#     lint 錯誤級 > 0 會進結論，這一項 DAILY「線 3 正確性」同樣點名卻沒人看。
+#   ‧ 現況重算失敗、日誌裡也沒有摘要行 ⇒ 印「？」，一樣不進結論（解析不到 ≠ 0）。
+#   ‧ check_player_dup 自己印的「⚠ 賽事碼沒登記」（#2453：新賽事碼會自成一個大區、遮掉真的跨區訊號
+#     ⇒ **數字是 0 也不能信**）exit 0、健檢完全不讀。
+# 判定：
+#   有數字（現況優先、算不出來退回快照）> 0   ⇒ 進結論
+#   兩邊都沒有數字：有重算（沒帶 --no-live）    ⇒ 進結論（算不出來）
+#                   --no-live、日誌有那一步 exit 0 ⇒ 進結論（有跑卻讀不到）
+#                   --no-live、沒那一步／exit≠0   ⇒ 不叫（--only 的手動跑；非零由「非零離開碼」點名）
+#   賽事碼沒登記那行有字                        ⇒ 進結論
+# 這幾句會被 publish.bat `type` 折進 update_log.txt ⇒ 字樣刻意避開 parse_log／parse_dup_unknown 的兩條規則
+# （「未審定的…N」與「[check_player_dup] ⚠ 賽事碼沒登記」），否則下一次健檢把自己的話讀成快照（#49）。
+def parse_dup_unknown(text):
+    """check_player_dup 的輸出／日誌全文 → 「賽事碼沒登記」那行冒號後的字（例 "AC(12)、DCup(3)"）；沒有那行回 ""。"""
+    m = re.search(r"\[check_player_dup\] ⚠ 賽事碼沒登記[^：\n]*：[ \t]*(\S[^\n]*)", text or "")
+    return m.group(1).strip() if m else ""
+
+
+def dup_verdict(snapshot, live, err, unknown="", no_live=False, lg=None):
+    """回 [異常…]。snapshot＝日誌快照、live＝現況重算（None＝沒算／算不出來）、unknown＝parse_dup_unknown 的結果。"""
+    bad = []
+    n = live if live is not None else snapshot
+    if n:
+        bad.append("可疑同名 %d 個還沒審定（%s）⇒ 同一個 ID 底下可能混了兩個人；明細：python scripts/check_player_dup.py，"
+                   "判定寫進 scripts/player_disambig.json" % (n, "現況重算" if live is not None else "那一班日誌的舊數字"))
+    elif n is None:
+        if not no_live:
+            bad.append("可疑同名現況算不出來（%s）、日誌裡也沒有那一步的摘要行 ⇒ 數字不明、不是 0"
+                       "；補看：python scripts/check_player_dup.py --quiet" % (err or "原因不明"))
+        else:
+            codes = [c for nm, _, c in ((lg or {}).get("steps") or []) if nm == "check_player_dup"]
+            if codes and codes[-1] == 0:
+                bad.append("check_player_dup 有跑（exit 0）卻讀不到摘要行 ⇒ 那一班的可疑同名數不明、不是 0"
+                           "（輸出不是 UTF-8？摘要行字樣被改？）；現況補看：python scripts/check_player_dup.py --quiet")
+    if unknown:
+        bad.append("check_player_dup 報賽事碼未登記：%s ⇒ 會被當成獨立大區、可能遮掉真的跨區同名（上面的數字是 0 也不能信）"
+                   "；登記進 scripts/check_player_dup.py 的 INTL 或 GROUP" % unknown)
+    return bad
 
 
 # ── 「這一班到底有沒有真的跑」（純函式；scripts/update_health_test.py 在測）──────────
@@ -2135,12 +2181,22 @@ def main():
     else:
         print("（找不到 update_log.txt）")
     # 可疑同名走現況重算（#49；--no-live 可跳過，例如管線正在跑、不想再讀一次 26MB 年度資料）
+    # 這一行原本只有 print：數字 >0／算不出來／賽事碼沒登記都不進結論（#4137，見 dup_verdict）
     if "--no-live" in sys.argv:
         print("可疑同名：%s（那一班日誌的舊數字；--no-live 跳過重算）"
               % ("？" if (lg or {}).get("dup") is None else lg["dup"]))
+        _dbad = dup_verdict((lg or {}).get("dup"), None, "", (lg or {}).get("dup_unknown") or "", True, lg)
     else:
-        _live, _err = live_dup()
+        _lr = tuple(live_dup()) + ("",)          # 第三個值＝賽事碼沒登記（舊寫法／測試的假出口只回兩個）
+        _live, _err, _unk = _lr[0], _lr[1], _lr[2]
         print(dup_line((lg or {}).get("dup"), _live, _err))
+        # 現況算得出來就只信現況的那一行（登記好了就該消）；算不出來才退回日誌快照
+        _dbad = dup_verdict((lg or {}).get("dup"), _live, _err,
+                            _unk if _live is not None else ((lg or {}).get("dup_unknown") or ""), False, lg)
+    for _m in _dbad:
+        if "賽事碼未登記" in _m:
+            print("   └ ⚠ " + _m)
+    bad += _dbad
     pc = prev.get("counts", {})
     accept = "--accept" in sys.argv
     print("資料量（基準＝已知良好的高水位，%s）：" % (prev.get("at") or "尚無基準"))

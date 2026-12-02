@@ -2644,6 +2644,160 @@ finally:
 eq((uh.ROOT, uh.BASE), (ROOT, _REAL_BASE_PATH), "㊳ ROOT／BASE 已還原成真 repo")
 eq(_stat_of(_REAL_BASE_PATH), _REAL_BASE_STAT, "㊳真的 UPDATE_BASELINE.json 沒被寫到（size＋mtime_ns 前後一致）")
 
+# ── ㊴ 可疑同名那一行要進結論：>0／算不出來／賽事碼沒登記（2026-12-03 #4137）──
+# 舊版 main() 對這一行只有 print、bad 一條都不加。getattr 墊片＝舊版沒有這兩支時要「紅」不要「炸」（#4136 的教訓）。
+_dv39 = getattr(uh, "dup_verdict", lambda *a, **k: [])
+_pu39 = getattr(uh, "parse_dup_unknown", lambda t: "")
+_UNKHEAD39 = "[check_player_dup] ⚠ 賽事碼" + "沒登記"
+_UNK39 = _UNKHEAD39 + "（既不在 GROUP 也不在 INTL，會被當成獨立大區）：ZZQ(12)、DCup(3)"
+_DUP39 = lambda n: "[check_player_dup] 選手 ID 4125 個，未審定的可疑同名 %d 個" % n        # noqa: E731
+eq(_pu39(_UNK39 + "\n" + _DUP39(0)), "ZZQ(12)、DCup(3)", "㊴parse：賽事碼沒登記那行 ⇒ 冒號後的字")
+eq((_pu39(_DUP39(0)), _pu39(""), _pu39(None)), ("", "", ""), "㊴parse：沒有那行／空字串／None ⇒ 空字串、不炸")
+eq(_pu39(_UNKHEAD39 + "（…）：\n" + _DUP39(0)), "", "㊴parse：冒號後面是空的 ⇒ 不會把下一行吞進來")
+eq((_dv39(0, 0, ""), _dv39(10, 0, ""), _dv39(None, 0, "")), ([], [], []), "㊴現況 0 ⇒ 不叫（快照 10 是舊帳、沒有快照也一樣）")
+_b39 = _dv39(0, 3, "")
+eq((len(_b39), "可疑同名 3 個還沒審定" in (_b39 or [""])[0], "現況重算" in (_b39 or [""])[0]), (1, True, True),
+   "㊴現況 3（快照 0）⇒ 進結論，並講明是現況（得到 %r）" % (_b39,))
+_b39 = _dv39(4, None, "重算逾時（>180s）")
+eq((len(_b39), "可疑同名 4 個還沒審定" in (_b39 or [""])[0], "那一班日誌的舊數字" in (_b39 or [""])[0]), (1, True, True),
+   "㊴現況算不出來、快照 4 ⇒ 退回快照照樣進結論（得到 %r）" % (_b39,))
+eq(_dv39(0, None, "重算逾時（>180s）"), [], "㊴現況算不出來、快照 0 ⇒ 不叫（那一行自己會講是舊數字）")
+_b39 = _dv39(None, None, "重算失敗：OSError")
+eq((len(_b39), "算不出來" in (_b39 or [""])[0], "重算失敗：OSError" in (_b39 or [""])[0]), (1, True, True),
+   "㊴有重算卻失敗、日誌也沒有摘要行 ⇒ 數字不明進結論，帶上失敗原因（得到 %r）" % (_b39,))
+_STEP39 = lambda c: {"steps": [("fetch_data", 1.0, 0), ("check_player_dup", 2.9, c)]}        # noqa: E731
+_b39 = _dv39(None, None, "", "", True, _STEP39(0))
+eq((len(_b39), "讀不到摘要行" in (_b39 or [""])[0]), (1, True), "㊴--no-live、日誌有那一步 exit 0 卻沒有摘要行 ⇒ 進結論（得到 %r）" % (_b39,))
+eq((_dv39(None, None, "", "", True, _STEP39(1)), _dv39(None, None, "", "", True, {"steps": [("fetch_data", 1.0, 0)]}),
+    _dv39(None, None, "", "", True, None)), ([], [], []),
+   "㊴--no-live：那一步 exit≠0（非零離開碼已點名）／沒那一步（--only 的手動跑）／lg 是 None ⇒ 不叫、不炸")
+eq(len(_dv39(5, None, "", "", True, _STEP39(0))), 1, "㊴--no-live、快照 5 ⇒ 進結論")
+_b39 = _dv39(0, 0, "", "ZZQ(12)、DCup(3)")
+eq((len(_b39), "賽事碼未登記：ZZQ(12)、DCup(3)" in (_b39 or [""])[0]), (1, True), "㊴數字是 0 但賽事碼沒登記 ⇒ 進結論（得到 %r）" % (_b39,))
+eq(len(_dv39(2, 2, "", "ZZQ(1)")), 2, "㊴兩件事同時成立 ⇒ 兩條都叫")
+_all39 = "\n".join("\n".join(_dv39(s, l, e, u, nl, _STEP39(0)))
+                   for s in (None, 0, 7) for l in (None, 0, 7) for e in ("", "重算逾時（>180s）")
+                   for u in ("", "ZZQ(12)") for nl in (True, False))
+eq((uh.parse_dup_quiet(_all39), _pu39(_all39), len(_all39) > 200), (None, "", True),
+   "㊴自我污染：健檢自己那幾句話折進日誌後，不會被讀成可疑同名的快照或賽事碼沒登記那行")
+
+# ㊴ 素材取自真的 check_player_dup.main()（只把 scan／score／審定檔換成假的；兩句 print 是原樣）——
+# 手打的樣本跟真的輸出對不上時，上面那些條全綠也沒有意義。
+# check_player_dup 一 import 就會看 sys.stdout 的編碼、不是 UTF-8 就拿 sys.stdout.buffer 重包一層；
+# 突變對照（autopilot/_r48_mutate.py／_r49_mutate.py）是把整份測試包在 redirect_stdout(StringIO) 裡跑的，
+# StringIO 沒有 .buffer ⇒ 這一行直接 AttributeError、原版基線就紅、15 個突變全部「被抓到」卻沒有意義（#4137 中斷前留下的狀態）。
+# import 那一下先換成一個 UTF-8 的假 stdout（它就不會重包），import 完原樣還回去——哪一種跑法 sys.stdout 都不會被它換掉。
+_so39 = sys.stdout
+sys.stdout = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+try:
+    import check_player_dup as _cpd39          # noqa: E402
+finally:
+    sys.stdout = _so39
+eq(sys.stdout is _so39, True, "㊴ import check_player_dup 前後 sys.stdout 是同一個（沒被它重包）")
+_real_cpd39 =(_cpd39.scan, _cpd39.score, _cpd39.load_disambig, list(sys.argv))
+
+
+def _cpd_out39(lgs, sc):
+    _cpd39.scan = lambda: dict(("P%d" % i, {"segs": [{"lg": g}], "sameday": []}) for i, g in enumerate(lgs))
+    _cpd39.score = lambda name, info: (sc, ["測試"])
+    _cpd39.load_disambig = lambda: ({}, set())
+    sys.argv = ["check_player_dup.py", "--quiet"]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        _cpd39.main()
+    return buf.getvalue()
+
+
+try:
+    _o39 = _cpd_out39(["LCK", "ZZQ9", "ZZQ9", "WLDs"], 0)
+    eq((uh.parse_dup_quiet(_o39), _pu39(_o39)), (0, "ZZQ9(2)"), "㊴真輸出：沒登記的賽事碼 ZZQ9 ⇒ 數字 0、那一行讀得到（輸出 %r）" % _o39)
+    _o39 = _cpd_out39(["LCK", "LPL"], 99)
+    eq((uh.parse_dup_quiet(_o39), _pu39(_o39)), (2, ""), "㊴真輸出對照：賽事碼都登記了、兩位可疑 ⇒ 數字 2、沒有那一行（輸出 %r）" % _o39)
+finally:
+    _cpd39.scan, _cpd39.score, _cpd39.load_disambig = _real_cpd39[:3]
+    sys.argv = _real_cpd39[3]
+
+# ㊴ 端到端：parse_log 讀檔 → main() 的那一行與結論。live＝假的現況出口（None＝帶 --no-live）。
+_real39 = (uh.ROOT, uh.BASE, uh.LOG, uh.CONSOLE, sys.argv, uh.live_dup)
+_box39 = tempfile.mkdtemp(prefix="uh_dup_e2e_")
+_LIVE_CALLS39 = []
+
+
+def _main39(dup_text, live=None, step=True, fold=""):
+    """dup_text＝check_player_dup 那一步在日誌裡留下的字。回 (rc, 結論行, 可疑同名那一行, 整份輸出)。"""
+    io.open(uh.LOG, "w", encoding="utf-8").write(
+        "==== run_update %s（並行 4）====\n" % time.strftime("%Y-%m-%d %H:%M:%S")
+        + "".join("---- %s（1.0s，exit 0）----\n" % n for n in SEED_STEPS)
+        + ("---- check_player_dup（2.9s，exit 0）----\n" if step else "") + dup_text + "\n"
+        + "---- lint_text（1.1s，exit 0）----\n" + _SUM37 + "\n"
+        + "✓ %s，可以推送。\n" % _GOK38 + _PUSH38 + fold)
+    json.dump({"at": "2026-12-02 22:07", "counts": {"soloq.players": 1}}, io.open(uh.BASE, "w", encoding="utf-8"))
+    sys.argv = ["update_health.py", "--no-lag", "--no-save", "--from-publish"] + (["--no-live"] if live is None else [])
+
+    def _fake(timeout=None):
+        _LIVE_CALLS39.append(live)
+        # 舊版 main() 寫的是 `_live, _err = live_dup()`：給它三個值會丟 ValueError（炸）而不是紅 ⇒ 對照組只給前兩個
+        return live if hasattr(uh, "dup_verdict") else live[:2]
+    uh.live_dup = _fake
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = uh.main()
+    out = buf.getvalue()
+    concl = [l for l in out.splitlines() if l.startswith("結論：")]
+    line = [l for l in out.splitlines() if l.startswith("可疑同名：")]
+    return rc, (concl[0] if concl else ""), (line[0] if line else ""), out
+
+
+try:
+    seed_clean_repo(_box39)
+    point_clean(_box39)
+    uh.LOG = os.path.join(_box39, "update_log.txt")
+    uh.CONSOLE = os.path.join(_box39, "update_console.txt")
+    rc, concl, line, outA39 = _main39(_DUP39(0), live=(0, "", ""))
+    eq((rc, concl, line), (0, "結論：✓ 沒有異常", "可疑同名：0（現況重算）"),
+       "㊴e2e A 前提：日誌 0、現況 0 ⇒ 乾淨（否則後面的紅字不知道是誰的）%s" % ("" if rc == 0 else "\n" + outA39))
+    rc, concl, line, outB39 = _main39(_DUP39(0), live=(3, "", ""))
+    eq((rc, "可疑同名 3 個還沒審定" in concl), (1, True), "㊴e2e B：那一班之後現況變成 3 ⇒ 進結論（得到 %r）" % concl)
+    rc, concl, line, out = _main39(_DUP39(3), live=(0, ""))
+    eq((rc, concl), (0, "結論：✓ 沒有異常"), "㊴e2e B 對照：日誌 3、現況已審定完是 0 ⇒ 舊帳不叫（假出口只回兩個值也不炸；得到 %r）" % concl)
+    rc, concl, line, outC39 = _main39(_DUP39(3))
+    eq((rc, "可疑同名 3 個還沒審定" in concl, "那一班日誌的舊數字" in concl), (1, True, True),
+       "㊴e2e C：--no-live、日誌 3 ⇒ 進結論並講明是舊數字（得到 %r）" % concl)
+    rc, concl, line, outD39 = _main39("", live=(None, "重算逾時（>180s）"))
+    eq((rc, "可疑同名現況算不出來" in concl, line[:6]), (1, True, "可疑同名：？"),
+       "㊴e2e D：重算失敗、日誌也沒有摘要行 ⇒ 那一行印「？」而且進結論（得到 %r／%r）" % (concl, line))
+    rc, concl, line, out = _main39(_DUP39(0), live=(None, "重算逾時（>180s）"))
+    eq((rc, concl, "那一班日誌的舊數字" in line), (0, "結論：✓ 沒有異常", True),
+       "㊴e2e D 對照：重算失敗但日誌有 0 ⇒ 退回快照、不叫（得到 %r）" % concl)
+    _MOJ39 = _DUP39(0).encode("cp950", "replace").decode("utf-8", "replace")
+    eq(uh.parse_dup_quiet(_MOJ39), None, "㊴素材：摘要行的 cp950 位元組當 UTF-8 讀 ⇒ 讀不到數字")
+    rc, concl, line, outE39 = _main39(_MOJ39)
+    eq((rc, "check_player_dup 有跑（exit 0）卻讀不到摘要行" in concl), (1, True),
+       "㊴e2e E：--no-live、那一步 exit 0、摘要行是亂碼 ⇒ 進結論（得到 %r）" % concl)
+    rc, concl, line, out = _main39("", step=False)
+    eq((rc, concl, line[:6]), (0, "結論：✓ 沒有異常", "可疑同名：？"),
+       "㊴e2e E 對照：--no-live、日誌根本沒有那一步 ⇒ 不叫（得到 %r）" % concl)
+    rc, concl, line, outF39 = _main39(_DUP39(0), live=(0, "", "ZZQ(12)"))
+    eq((rc, "賽事碼未登記：ZZQ(12)" in concl, "└ ⚠" in outF39), (1, True, True),
+       "㊴e2e F：現況 0 但賽事碼沒登記 ⇒ 進結論、那一行底下也印（得到 %r）" % concl)
+    rc, concl, line, outF2_39 = _main39(_UNK39 + "\n" + _DUP39(0))
+    eq((rc, "賽事碼未登記：ZZQ(12)、DCup(3)" in concl), (1, True), "㊴e2e F2：--no-live、日誌裡有那一行 ⇒ 進結論（得到 %r）" % concl)
+    rc, concl, line, out = _main39(_UNK39 + "\n" + _DUP39(0), live=(0, "", ""))
+    eq((rc, concl), (0, "結論：✓ 沒有異常"), "㊴e2e F 對照：日誌裡有那一行、但現況已經登記好 ⇒ 只信現況、不叫（得到 %r）" % concl)
+    rc, concl, line, out = _main39(_UNK39 + "\n", live=(None, "重算逾時（>180s）"))
+    eq((rc, "賽事碼未登記" in concl, "可疑同名現況算不出來" in concl), (1, True, True),
+       "㊴e2e F3：重算失敗 ⇒ 賽事碼那一行退回日誌快照，兩條都叫（得到 %r）" % concl)
+    _fold39 = (outB39 + outC39 + outD39 + outE39 + outF39 + outF2_39) * 3
+    rc, conclG, lineG, out = _main39("", step=False, fold=_fold39)
+    eq((rc, conclG, lineG[:6]), (0, "結論：✓ 沒有異常", "可疑同名：？"),
+       "㊴e2e G：六份紅的輸出折進日誌三次（日誌本身沒有那一步）⇒ 快照仍是「？」、結論仍乾淨（不自我污染；得到 %r）" % conclG)
+    eq(len([x for x in _LIVE_CALLS39 if x is not None]) >= 6, True, "㊴假的現況出口真的有被 main() 走到（得到 %d 次）" % len(_LIVE_CALLS39))
+finally:
+    uh.ROOT, uh.BASE, uh.LOG, uh.CONSOLE, sys.argv, uh.live_dup = _real39
+    shutil.rmtree(_box39, ignore_errors=True)
+eq((uh.ROOT, uh.BASE), (ROOT, _REAL_BASE_PATH), "㊴ ROOT／BASE 已還原成真 repo")
+eq(_stat_of(_REAL_BASE_PATH), _REAL_BASE_STAT, "㊴真的 UPDATE_BASELINE.json 沒被寫到（size＋mtime_ns 前後一致）")
+
 # ── ⓪ 收尾：整份測試沒有任何一次撞到封鎖器（被 wiki_days 的 except 吞掉的也算），
 #    而且假出口真的有被 main() 走到（⑫⑮ 都沒帶 --no-lag）——否則上一條可能只是 main 根本沒接逐聯賽落後。
 eq(NET_HITS, [], "⓪整份測試沒有任何一次真的去連外（有人漏接了出口）")
