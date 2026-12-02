@@ -39,6 +39,15 @@ else:
         sys.stdout.reconfigure(line_buffering=True)
     except (AttributeError, ValueError):
         pass
+# ── 每個子程序一律 UTF-8 模式（2026-12-02 精進迴圈 #4130）──
+# 2026-12-02 15:18 重開機之前，這台機器的系統 ANSI 字碼頁是 65001，所以 python 不必交代就全程 UTF-8；
+# 重開機後變回 950 ⇒ 22:00 那班有 7 步（沒有自己 reconfigure stdout、print 裡又有 ✅／✓／⏱ 的）
+# 一印就 UnicodeEncodeError、exit 1：牌位（fetch_soloq）與逐場（fetch_soloq_update／_year）整班沒更新，
+# 守門卻照過、照樣 push。PYTHONUTF8=1 等於把舊行為寫死：stdio **和** open() 的預設編碼都是 UTF-8
+# （只設 PYTHONIOENCODING 管不到 open()——沒寫 encoding= 的讀寫會悄悄變 cp950，那種不會崩、只會寫壞）。
+# 放在這裡而不只放 update.bat：手動 `run_update.py --only …` 補跑時也要一樣，不能看是誰起的。
+# 子程序繼承 os.environ，所以下面的 Popen 不必另外帶 env。
+os.environ["PYTHONUTF8"] = "1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PY = sys.executable

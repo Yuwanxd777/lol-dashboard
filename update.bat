@@ -16,6 +16,17 @@ rem Keep this file pure ASCII and never let an editor re-escape these paths.
 
 cd /d "%~dp0"
 
+rem 2026-12-02 (#4130): force UTF-8 for every python this shift starts.
+rem Until that day's 15:18 reboot the system ANSI code page was 65001, so python wrote UTF-8
+rem everywhere without being told. After the reboot it was 950 again: in the 22:00 shift 7 steps
+rem whose print() carries an emoji died with UnicodeEncodeError (exit 1) - solo-queue ranks and
+rem matches were not refreshed, yet preflight passed and the shift pushed.
+rem PYTHONUTF8=1 pins the old behaviour (stdio AND the default open() encoding) whatever the
+rem machine's code page is. chcp 65001 keeps the echo / date lines in update_log.txt UTF-8 like
+rem every earlier shift (cp950 bytes there made the log mixed-encoding).
+chcp 65001 >nul
+set PYTHONUTF8=1
+
 set LOG=update_log.txt
 echo ==== %date% %time% ==== > "%LOG%"
 echo ==== %date% %time% ==== > update_console.txt
