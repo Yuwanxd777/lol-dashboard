@@ -573,7 +573,11 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             #   並列進該聯賽的自由人（仍是綠字）（使用者 2026-11-20「有綠字時 同路線如果還有別人傳聞或新加入 綠字的就不顯示 默認離隊 但還是綠字 並且這種綠字的人要擺到FA」）
             if rr != "COACH":
                 grn = [e for e in cell if e.get("ro") and not any(k_ in e for k_ in ("new", "rs", "pm", "tip", "r", "gone", "lb"))]   # lb＝租借期滿歸隊的人留在母隊格子（使用者 2026-11-26「在TES的部分要是綠字」）
-                if grn and any(("new" in e or "tip" in e) for e in cell if e not in grn):
+                # 2026-12-02 使用者「Castle 這種合約還在 但有離隊傳聞的 都幫我放到FA」「並且不顯示」：合約還在（c ≥ 今天）的綠字不管同一路有沒有別人，
+                #   一律移出原隊格子、只列在自由人；合約已到期／無紀錄的照舊（同一路有別人的傳聞或新加入才移出，否則留在格子藍字）
+                if not any(("new" in e or "tip" in e) for e in cell if e not in grn):
+                    grn = [e for e in grn if e.get("c") and e["c"] >= today]
+                if grn:
                     for e in grn:
                         green_out.add((key(e["p"] or e["n"]), tm))
                     moved += [e["p"] or e["n"] for e in grn]
