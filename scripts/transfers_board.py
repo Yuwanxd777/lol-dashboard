@@ -1747,7 +1747,10 @@ def parse_sheep(sheep):
             continue
         # 路線記號也認 §COACH§（使用者 2026-11-21「據 Inven，教練Roach 將出任 T1 2027 年主教練…怎沒列出」：Sheep 的教練傳聞原本完全進不了陣容表，
         #   只有 PTT 條目手寫的 mv 才會）。transfers_sheep_src.json 的 zh 寫 §COACH§名字 即可；句子講明「出任／擔任…主教練」（或英文 as Head Coach）的放主教練欄，其餘放後勤欄
-        m = re.search(r"§(TOP|JNG|MID|BOT|SUP|COACH)§" + _NM, zh)
+        # 2026-12-04：只在「考慮過」之前的句子找人——「PhyMini 將加入 Disguised…；DSG 也考慮過 APA、Callme、Poby」這種，後面列的是沒選上的人選。
+        #   PhyMini 沒有 wiki 頁、名字沒帶路線記號 ⇒ 原本第一個帶記號的名字是 APA，被當成要加入 DSG（Yakkey 那則同理掛了 Mobility；
+        #   Tier 表 DSG 中路因此顯示 APA）。真正加入的新秀由 PTT 來源檔那則 hide 的 mv 補（sheep-dsg-rookies-20261128）
+        m = re.search(r"§(TOP|JNG|MID|BOT|SUP|COACH)§" + _NM, zh.split("考慮過")[0])
         if not m:
             continue
         n, pg = _name(m, 2)
