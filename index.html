@@ -14805,7 +14805,10 @@ function render(){
           // 特意拆開的列（_sp／parts：一則爆料按隊拆成好幾列）不併回去；一列講到 4 人以上的名單型消息也不併，免得整天串成一大列
           const spl=g=>g._items.some(i=>i._sp||/#/.test(String(i.id||"")));
           if(spl(a)||spl(b))continue;
-          const na=gNm(a), nb=gNm(b); if(na.size>3||nb.size>3)continue; if(![...nb].some(n=>na.has(n))&&!inTx(na,gTx(b))&&!inTx(nb,gTx(a)))continue;
+          // 人數要連「只標了路線、沒有連結」的名字一起算（2026-12-03：OPT 陣容那則只有 Dhokla／KryRa／Toasty 有連結，Zven、Isles 只有 §路線§ ⇒ 算成 3 人就過了，
+          //   再因為 DSG 陣容那則句子裡有 KryRa 被併成一列，隊伍欄變成「NRG → OPT,DSG」）
+          const gPn=g=>new Set(g._items.flatMap(i=>[...namesOf(i),...[...String(i.zh||"").matchAll(/§[A-Z]+§(?!‹)([A-Za-z0-9][A-Za-z0-9 .'-]*)/g)].map(m=>nk(m[1].trim()))])).size;
+          const na=gNm(a), nb=gNm(b); if(gPn(a)>3||gPn(b)>3)continue; if(![...nb].some(n=>na.has(n))&&!inTx(na,gTx(b))&&!inTx(nb,gTx(a)))continue;
           a._items=[...b._items,...a._items].sort((p,q)=>tsOf(p)-tsOf(q)); a._sd=1;
           if(a.s!=="wiki"&&b.s!=="wiki"){ a.tags=[...new Map([...(b.tags||[]),...(a.tags||[])].map(t=>[t[1]+"|"+(t[2]||""),t])).values()];
             a._fn=a._fn||b._fn; if(a.kind!==b.kind)a.kind=/join|both/.test(a.kind+b.kind)&&/leave|both/.test(a.kind+b.kind)?"both":a.kind; }
