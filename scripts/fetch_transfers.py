@@ -55,6 +55,9 @@ VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻
     # 新登錄進合約資料庫（使用者 2026-12-03「FBI and Ackerman are added to the GCD. 當然要翻譯」）
     (r"(?:is|are) added to the GCD", "完成合約登錄（GCD）"),
     (r"(?:is|are) removed from the GCD", "的合約從 GCD 移除"),   # 2026-11-24 使用者「上路Thanatos is removed from the GCD. 沒翻譯到」（GCD＝Riot 全球合約資料庫）
+    # 戰隊事後才確認的離隊（複查員 2026-12-03 連兩輪回報：FlyQuest「Gakgos' departure is confirmed.」顯示英文原句；
+    #   Cloud9 11-28「Thanatos and Tactical's departures are confirmed.」同型）。名字以 s 結尾時只有一撇 ⇒ 's／' 都收
+    (r"['’]s? departures? (?:is|are) confirmed", "確認離隊"),
     (r"(?:is|are) now inactive", "轉為非活躍"), (r"(?:is|are) benched", "下放板凳"),
     (r"will no longer compete in the (.+)", r"不再參加 \1"),
 ]
@@ -135,7 +138,7 @@ def to_zh(s):
 
 def kind_of(raw, en):
     j = "rosterchange-join" in raw or re.search(r"\bjoins?\b", en)
-    l = "rosterchange-leave" in raw or re.search(r"\bleaves?\b|\bretires?\b", en)
+    l = "rosterchange-leave" in raw or re.search(r"\bleaves?\b|\bretires?\b|\bdepartures? (?:is|are) confirmed\b", en)   # 「departure is confirmed」也是離隊（#4146）
     return "both" if j and l else "join" if j else "leave" if l else "other"
 
 
