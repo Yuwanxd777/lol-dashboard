@@ -1081,8 +1081,10 @@
      ②「Tier隊伍框的選手ID拿掉 滑動到選手評分的地方才顯示選手+各自分數」③「隊伍框去除聯賽標示以及綠勾 然後底下的數據全部移動到隊徽右側」
      ⇒ 現在＝348×150 的橫卡：左邊隊徽 128px（原檔就是 128×128，再放大會糊）、右邊由上到下隊名／轉會／選手／S16。聯賽只剩卡片左緣那條聯賽色。
      未排區的卡片整張縮成 0.7 倍（60 隊原尺寸要 10 排）；排進列裡就是原尺寸 */
-  .tbTiCard{width:348px;box-sizing:border-box;background:#1b2338;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--lgc);border-radius:10px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
-  .tbTiEn .tbTiCard{width:380px}.tbTiEn .tbTiS>i{font-size:15px}   /* 英文版標籤（Transfer）比中文寬 30px ⇒ 卡片加寬 32px、標籤小 1px，Rumored new、DCGI #11-12 才放得下；380 是 2560 寬一排還排得下 6 張的上限 */
+  .tbTiCard{width:456px;box-sizing:border-box;background:#1b2338;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--lgc);border-radius:10px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
+  /* 456＝2560 寬一排還排得下 5 張的上限（1920 寬一排 3 張）：上方那一行要放隊名＋三個項目，再窄字就得縮（使用者要 2K 下看得清楚）。
+     英文版標籤（Transfer／Players）比中文寬 50px ⇒ 卡片不能再寬，改把那一行的字與間距各縮一級 */
+  .tbTiEn .tbTiHd1{gap:9px}.tbTiEn .tbTiHd{zoom:.92}.tbTiEn .tbTiSt{gap:9px;font-size:16px}.tbTiEn .tbTiS>i{font-size:11.5px}
   .tbTiPool .tbTiCard{zoom:.7}
   .tbTiCard:hover{border-top-color:rgba(255,255,255,.28);border-right-color:rgba(255,255,255,.28);border-bottom-color:rgba(255,255,255,.28)}
   .tbTiCard.tbTiDrag{opacity:.35}
@@ -1090,13 +1092,18 @@
   .tbTiCard img{-webkit-user-drag:none;pointer-events:none}
   .tbTiTop{display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:14px;align-items:center}
   .tbTiLogo{width:128px;height:128px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;overflow:hidden}
-  .tbTiHd{font-weight:900;line-height:1.15;white-space:nowrap}
-  /* 三個項目＝兩欄的格線：標籤一欄（取最寬的那個標籤）、數字一欄 ⇒ 數字的左緣對齊（使用者 2026-12-03「英文版的 三個項目 顯示的整齊一點」：Transfer／Players／S16 三個標籤不一樣寬）。
-     每一行標籤與數字的墨水中心由 tiLv() 對齊（使用者同一天「每個項目的標籤名跟數據要水平」），這裡先共用基線 */
-  .tbTiSt{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:8px;align-items:baseline;margin-top:3px;font-size:22px;line-height:1.32;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .tbTiS{display:contents}
-  .tbTiS>i{font-style:normal;font-size:16px;color:var(--tx2)}
+  /* 上方一行：隊名＋三個項目（標籤小字＋數字），全部共用基線，墨水中心由 tiLv() 對齊（使用者 2026-12-03「每個項目的標籤名跟數據要水平」）；右邊留給眼睛 */
+  .tbTiHd1{display:flex;align-items:baseline;gap:12px;padding-right:30px;margin-bottom:8px;white-space:nowrap;line-height:1.25}
+  .tbTiHd{font-weight:900}
+  .tbTiSt{display:flex;align-items:baseline;gap:12px;font-size:17px;font-variant-numeric:tabular-nums}
+  .tbTiS{display:inline-flex;align-items:baseline;gap:4px}
+  .tbTiS>i{font-style:normal;font-size:13px;color:var(--tx2)}
   .tbTiS b{font-weight:800}
+  /* 右邊五路先發：路線圖＋名字，五列平均分在隊徽的高度裡 */
+  .tbTiRo{display:flex;flex-direction:column;justify-content:space-between;height:128px;padding:3px 0;box-sizing:border-box;min-width:0}
+  .tbTiP{display:flex;align-items:center;gap:9px;font-size:19px;line-height:1;white-space:nowrap}
+  .tbTiP img{width:20px;height:20px;object-fit:contain;flex:none}
+  .tbTiP b{font-weight:700}
   /* 卡片右上的眼睛：點了開明細小框（三段並排）。圖示用跟 .tbEye 同一套線條 */
   .tbTiCard{position:relative}
   .tbEye.tbTiEye{position:absolute;top:2px;right:2px;padding:6px;justify-self:auto}
@@ -15462,11 +15469,16 @@ function render(){
           h+=`</div>`; }
         TIPS.push(h+`</div>`); return TIPS.length-1; };
       const eyeT=t=>`<span class="tbEye tbTiEye" role="button" data-tb="${tiTip(t)}" title="${en2?"Details":"看明細"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>`;
+      // 版面（使用者 2026-12-03「本來右側的資訊 全部改成寫一行到上方 右側改寫五路選手 先發五人就好」）：上方一行＝隊名＋轉會＋選手＋S16；下面左＝隊徽、右＝五路先發各一位。
+      //   先發＝跟陣容對比小框 2027 那排同一套挑法（pick27）：官方已定（新加入／續約／續留／升任）→ 最新的傳聞人選 → 合約到期還沒走的原選手 → 傳出要走的；名字照陣容表的顏色
+      const tiPick=L0=>{ const L=L0.filter(e=>!lxOut(e)), c=e=>tbCls(e).split(" ")[0], inn=L.filter(e=>/^(tbNew|tbRs|tbStay|tbPm)$/.test(c(e))); if(inn.length)return inn[0];
+        const ru=L.filter(e=>c(e)==="tbY").sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))); return ru[0]||L.find(e=>/^tbExp(?: |$)/.test(tbCls(e))&&!/tbGone/.test(tbCls(e)))||L.find(e=>c(e)==="tbOut")||null; };
       const card=t=>{ const rt=rateOf(t), v=rt&&rt.items.length?rt.sum:null, rk=rkS(t), lc=LGC[t.lg]||"var(--gold)";
-        const nm=rowNm(t), nfs=nm.length<=4?32:nm.length<=5?28:nm.length<=6?24:20;   // 隊名字級照字數縮：隊徽右邊約 178px
-        return `<div class="tbTiCard" draggable="true" data-tm="${esc(t.nm)}" style="--lgc:${lc}">${eyeT(t)}<div class="tbTiTop"><div class="tbTiLogo">${teamLogoHTML(tAb(t.nm),128,false,t.nm)||teamLogoHTML(tAb(t.tm),128,false,t.tm)||esc(nm)}</div>`
-          +`<div class="tbTiInfo"><div class="tbTiHd" style="font-size:${nfs}px">${esc(nm)}</div>`
-          +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?"）":""}</b>`)}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu)}${stc(S16L,rk?`<b>${esc(rk)}</b>`:mu)}</div></div></div></div>`; };
+        const nm=rowNm(t), nfs=nm.length<=4?24:nm.length<=5?21:18;   // 隊名字級照字數縮：上方那一行還要放三個項目
+        const ro=["TOP","JNG","MID","BOT","SUP"].map(r=>{ const e=tiPick((t.r||{})[r]||[]); return `<div class="tbTiP">${POS_IMG[r]?`<img src="${POS_IMG[r]}" alt="" title="${BLN[r]}">`:""}${e?`<b class="tbN ${tbCls(e)}">${esc(pn(e.n))}</b>`:`<b class="tbMuted">–</b>`}</div>`; }).join("");
+        return `<div class="tbTiCard" draggable="true" data-tm="${esc(t.nm)}" style="--lgc:${lc}">${eyeT(t)}<div class="tbTiHd1"><b class="tbTiHd" style="font-size:${nfs}px">${esc(nm)}</b>`
+          +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?"）":""}</b>`)}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu)}${stc(S16L,rk?`<b>${esc(rk)}</b>`:mu)}</div></div>`
+          +`<div class="tbTiTop"><div class="tbTiLogo">${teamLogoHTML(tAb(t.nm),128,false,t.nm)||teamLogoHTML(tAb(t.tm),128,false,t.tm)||esc(nm)}</div><div class="tbTiRo">${ro}</div></div></div>`; };
       const rows=TS.map((x,i)=>{ const L=x.L.filter(n=>byNm.has(n)&&!used.has(n)&&used.add(n));
         return `<div class="tbTiRow${i===TS.length-1?" tbTiLast":""}"><div class="tbTiLb" style="background:${tiCol(i,TS.length)}" title="${en2?"Click to rename":"點一下改名"}"><span class="tbTiLbT" contenteditable="true" spellcheck="false" style="font-size:${tiFs(x.n)}px">${esc(x.n)}</span>${TS.length>1?`<button class="tbTiDel" title="${en2?"Remove this tier":"刪除這一列"}">×</button>`:""}</div><div class="tbTiZone" data-ti="${i}">${L.map(n=>card(byNm.get(n))).join("")}</div></div>`; }).join("");
       // 未排的：全部隊伍一起照 S16 成績排（使用者 2026-12-03「未排的排序都依照S16成績」；原本是照聯賽、轉會評分）——跟卡片上寫的 S16 同一套（rkS）：
@@ -15636,7 +15648,7 @@ function render(){
           if(TI){   // 戰隊 Tier 表：只截各列（未排的不進圖、刪除鈕拿掉）；寬度從窄往寬試、挑第一個「高度不超過寬度」的（最接近正方形），整張等比縮放置中進 2000×2000
             const src=main.querySelector(".tbTiRows"); if(src){ const h=mkHost(1200,""); h.dataset.noic="1"; h.querySelector(".trShHdRow b").textContent=en2?"2027 Season Team Tier List":"S17 戰隊 Tier 表";
               const c=src.cloneNode(true); c.querySelectorAll(".tbTiCard").forEach(x=>{ x.classList.remove("tbTiIns","tbTiDrag"); x.removeAttribute("draggable"); }); c.querySelectorAll(".tbTiOver").forEach(x=>x.classList.remove("tbTiOver")); c.querySelectorAll(".tbTiDel,.tbTiEye").forEach(x=>x.remove()); c.querySelectorAll("[contenteditable]").forEach(x=>x.removeAttribute("contenteditable")); c.querySelectorAll(".tbTiLb").forEach(x=>x.removeAttribute("title")); h.appendChild(c);
-              for(let n=2;n<=16;n++){ h.style.width=(44+96+2+20+n*(en2?390:358)-10)+"px";   /* 卡片 348（英文版 380）＋間距 10 */ if(h.offsetHeight<=h.offsetWidth)break; }
+              for(let n=2;n<=16;n++){ h.style.width=(44+96+2+20+n*466-10)+"px";   /* 卡片 348（英文版 380）＋間距 10 */ if(h.offsetHeight<=h.offsetWidth)break; }
               await out(h,"S17_LoL_Tier",null); } }
           else{
           // ── 整批截圖共用同一套版面（使用者 2026-11-21「截圖的邊框位置 以及每一欄的寬度應該要是一致的」）──
@@ -16200,8 +16212,19 @@ function render(){
       //   數字是「–」這種沒有字的 ⇒ 當成 0 來算（標籤的位置跟有數字的卡片一樣）
       const tiLv=()=>{ const cx=document.createElement("canvas").getContext("2d"), mc=new Map(), ctr=(el,tx)=>{ const g=getComputedStyle(el), f=`${g.fontStyle} ${g.fontWeight} ${g.fontSize} ${g.fontFamily}`, k=f+"|"+tx; if(!mc.has(k)){ cx.font=f; const m=cx.measureText(tx.replace(/[gjpqy]/g,"x"));   /* 英文小寫的下伸筆畫（Players 的 y）不算進上下緣：不然 Players 會比同一張卡片的 Transfer 多往上移 1.5px，兩個標籤看起來不在同一套位置上 */ mc.set(k,(m.actualBoundingBoxDescent-m.actualBoundingBoxAscent)/2); } return mc.get(k); };
         [...wrap.querySelectorAll(".tbTiS")].map(x=>{ const lb=x.querySelector("i"), v=x.querySelector(".tbTiV"); if(!lb||!v)return null; const ve=v.firstElementChild||v, vt=(v.textContent||"").trim();
-          return [lb,ctr(ve,/[0-9A-Za-z\u3400-\u9fff]/.test(vt)?vt:"0")-ctr(lb,(lb.textContent||"").trim())]; }).filter(Boolean).forEach(([lb,d])=>{ lb.style.position="relative"; lb.style.top=isFinite(d)?d.toFixed(2)+"px":""; }); };
+          return [lb,ctr(ve,"0")-ctr(lb,(lb.textContent||"").trim())]; }).filter(Boolean).forEach(([lb,d])=>{ lb.style.position="relative"; lb.style.top=isFinite(d)?d.toFixed(2)+"px":""; });   /* 2026-12-03 三個項目改排在同一行 ⇒ 參考點一律是數字字體的「0」（不看各自的數字內容），三個標籤才會彼此等高 */
+        // 隊名字級比數字大 ⇒ 共用基線時中心會偏高，同樣移到數字的中心
+        wrap.querySelectorAll(".tbTiHd1").forEach(h=>{ const nm=h.querySelector(".tbTiHd"), v=h.querySelector(".tbTiV"); if(!nm||!v)return; const d=ctr(v.firstElementChild||v,"0")-ctr(nm,(nm.textContent||"").trim()); nm.style.position="relative"; nm.style.top=isFinite(d)?d.toFixed(2)+"px":""; });
+        // 五路先發：名字的墨水中心（大寫字高，全部名字用同一個量法才會每列一致）對到路線圖的中心＝這一列文字框的中心
+        //   文字框中心離基線多遠沒辦法只靠字型數據算準（實測差 2px）⇒ 拿第一列實際量一次（基線用零尺寸的探針讀），位移量所有列共用；卡片有縮放（未排區 0.7）所以換回 CSS px
+        //   列裡（原尺寸）與未排區（縮成 0.7）各量各的：縮放後的版面會貼齊到實際像素，兩邊差到 1px 多
+        [".tbTiRows",".tbTiPool"].forEach(sel=>{ const box=wrap.querySelector(sel); if(!box)return; const p0=[...box.querySelectorAll(".tbTiP")].find(p=>p.querySelector("img")&&p.querySelector("b.tbN")); let d=0;
+          if(p0){ const el=p0.querySelector("b.tbN"), im=p0.querySelector("img"); el.style.position="relative"; el.style.top="0px"; const Z=(el.getBoundingClientRect().height/(el.offsetHeight||1))||1, pr=document.createElement("i"); pr.style.cssText="display:inline-block;width:0;height:0;vertical-align:baseline"; el.appendChild(pr);
+            const by=pr.getBoundingClientRect().top, ir=im.getBoundingClientRect(); pr.remove(); d=((ir.top+ir.height/2)-by)/Z-ctr(el,"H"); }
+          box.querySelectorAll(".tbTiP b").forEach(el=>{ el.style.position="relative"; el.style.top=isFinite(d)?d.toFixed(2)+"px":""; }); }); };
       tiLv(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ if(wrap.isConnected)tiLv(); });   /* 字型晚到（剛換字體）再量一次 */
+      // fonts.ready 在「還沒開始載字型」時會馬上完成（重新整理直接進 Tier 表：字還沒畫、字型還沒開始抓）⇒ 之後字型真的到了沒有人重量，五路名字會差 1px 多；改聽 loadingdone，每次有字型載完都重量
+      if(document.fonts&&document.fonts.addEventListener){ const f=()=>{ if(wrap.isConnected)tiLv(); else document.fonts.removeEventListener("loadingdone",f); }; document.fonts.addEventListener("loadingdone",f); }
       const clr=()=>wrap.querySelectorAll(".tbTiOver,.tbTiIns").forEach(x=>x.classList.remove("tbTiOver","tbTiIns"));
       const before=(z,e)=>[...z.querySelectorAll(".tbTiCard")].filter(c=>c!==drag).find(c=>{ const q=c.getBoundingClientRect(); return e.clientY<q.top||(e.clientY<=q.bottom&&e.clientX<q.left+q.width/2); })||null;
       const save=()=>{ const R=tiGet(), vis=new Set([...wrap.querySelectorAll(".tbTiCard")].map(c=>c.dataset.tm));   // 被賽區篩選藏起來的隊伍留在原本那一列（接在看得到的後面）
