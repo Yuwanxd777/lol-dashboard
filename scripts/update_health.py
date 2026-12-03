@@ -2034,6 +2034,12 @@ SHEEP_STALE_H = 48
 SHEEP_GAP_H = 24
 SHEEP_MIN_NEWER = 2
 TW_EPOCH_MS = 1288834974657
+# 2026-12-03 #4145：A 改看「內嵌時間軸本身」。累積檔 11-20 以後的則數是對話端人工補的（e6360bc9 補 102 則、之後每日補），
+# 拿它當 A 會被補資料騙成「26 小時前還有新的」；時間軸自己其實停在 11-19 02:21。fetch_sheep() 每次問到（200）
+# 會把時間軸本身的則數／最新一則 ID 記在 SHEEP_TL，有那份紀錄就拿它當 A，對照組＝累積檔裡比它新的＋PTT 轉貼的。
+# 還沒有紀錄（檔案不在／讀不到）⇒ 照舊看累積檔，並在行尾註明。
+SHEEP_TL = os.path.join(ROOT, "csv_cache", "sheep_timeline.json")
+SHEEP_TL_ASK_STALE_H = 24     # 紀錄本身多久沒更新（一直 429 沒問到）就在那一行註明
 
 
 def snowflake_ts(tid):
@@ -2081,8 +2087,72 @@ def sheep_relay_tweets(path=None, handle=None):
     return out
 
 
-def sheep_problems(direct_ts, relay, now, stale_h=None, gap_h=None, min_newer=None):
-    """回 (印出的那一行, 進結論的異常清單)。提醒級：清單永遠是空的（只告知）。"""
+def sheep_direct_tweets(path=None):
+    """直抓累積檔裡每一則 {推文 ID: 時間}；檔案讀不到／不是清單回 None。"""
+    path = SHEEP_SRC if path is None else path
+    try:
+        with io.open(path, encoding="utf-8") as fh:
+            acc = json.load(fh)
+    except Exception:
+        return None
+    if not isinstance(acc, list):
+        return None
+    out = {}
+    for x in acc:
+        t = snowflake_ts(x.get("id")) if isinstance(x, dict) else None
+        if t:
+            out[str(x.get("id"))] = t
+    return out
+
+
+def sheep_timeline_state(path=None):
+    """fetch_sheep() 最近一次問到（200）時，內嵌時間軸「本身」的狀態：
+    {"at": 問到的時間, "n": 時間軸給了幾則, "newest": 其中最新一則的時間}（都是 epoch 秒）。
+    檔案不在／讀不到／最新一則的 ID 解不出時間 回 None。"""
+    path = SHEEP_TL if path is None else path
+    try:
+        with io.open(path, encoding="utf-8") as fh:
+            o = json.load(fh)
+        at, n, newest = float(o["at"]), int(o["n"]), snowflake_ts(o["newest_id"])
+    except Exception:
+        return None
+    if not newest or at <= 0:
+        return None
+    return {"at": at, "n": n, "newest": newest}
+
+
+def _sheep_tl_line(tl, relay, direct, now, stale_h, gap_h, min_newer):
+    """有時間軸本身的紀錄時印的那一行：A＝時間軸最新一則；比它新的＝累積檔裡的（人工補的）∪ PTT 轉貼的（同一則只算一次）。"""
+    f = lambda t: time.strftime("%m-%d %H:%M", time.localtime(t))
+    a = tl["newest"]
+    age_h = (now - a) / 3600.0
+    ask_h = (now - tl["at"]) / 3600.0
+    head = "內嵌時間軸本身最新一則 %s（%s；上次問到 %s、共 %d 則%s）" % (
+        f(a), ("%.1f 小時前" % age_h) if age_h <= 72 else ("%.1f 天前" % (age_h / 24.0)), f(tl["at"]), tl["n"],
+        ("，那已是 %.0f 小時前、之後沒再問到" % ask_h) if ask_h > SHEEP_TL_ASK_STALE_H else "")
+    src_new = dict((i, t) for i, t in direct.items() if t > a)
+    rel_new = dict((i, t) for i, t in relay.items() if t > a)
+    both = dict(src_new)
+    both.update(rel_new)
+    newer = sorted(both.values())
+    if not newer:
+        return ("Sheep 直抓：✓ %s；累積檔 %d 則、經 PTT 轉貼的 %s 推文 %d 則，都沒有比它新的"
+                % (head, len(direct), SHEEP_HANDLE, len(relay)))
+    gap = (newer[-1] - a) / 3600.0
+    if age_h > stale_h and len(newer) >= min_newer and gap > gap_h:
+        return ("⚠ 提醒：Sheep 直抓來源過時：%s，但比它新的 %s 推文有 %d 則（累積檔 %d 則＝不是時間軸抓到的，是人工補的；"
+                "經 PTT 轉貼 %d 則；最新 %s）⇒ 內嵌時間軸已凍結 %.1f 天、沒在給新推文（fetch_transfers 照樣 exit 0、「新增 0 則」），"
+                "沒人補、PTT 也沒人貼的會漏；外站不給我們修不了，只告知、不進結論（查法：python autopilot/_m4143_sheep_probe.py）"
+                % (head, SHEEP_HANDLE, len(newer), len(src_new), len(rel_new), f(newer[-1]), age_h / 24.0))
+    return ("Sheep 直抓：%s；比它新的 %s 推文有 %d 則（累積檔 %d／PTT 轉貼 %d，最新 %s，差 %.1f 小時）"
+            "——未達提醒門檻（時間軸停 >%dh、比它新的 ≥%d 則、差 >%dh），先觀察"
+            % (head, SHEEP_HANDLE, len(newer), len(src_new), len(rel_new), f(newer[-1]), gap, stale_h, min_newer, gap_h))
+
+
+def sheep_problems(direct_ts, relay, now, stale_h=None, gap_h=None, min_newer=None, timeline=None, direct=None):
+    """回 (印出的那一行, 進結論的異常清單)。提醒級：清單永遠是空的（只告知）。
+    timeline＝sheep_timeline_state()、direct＝sheep_direct_tweets()（#4145）：有時間軸本身的紀錄就拿它當 A；
+    timeline 是 None ⇒ 照舊拿累積檔最新一則當 A（人工補資料也會讓它變新，main() 會在行尾註明）。"""
     stale_h = SHEEP_STALE_H if stale_h is None else stale_h
     gap_h = SHEEP_GAP_H if gap_h is None else gap_h
     min_newer = SHEEP_MIN_NEWER if min_newer is None else min_newer
@@ -2090,6 +2160,8 @@ def sheep_problems(direct_ts, relay, now, stale_h=None, gap_h=None, min_newer=No
         return "Sheep 直抓：（讀不到 transfers_sheep_src.json，略過）", []
     if relay is None:
         return "Sheep 直抓：（讀不到 transfers.js 的 extra，略過）", []
+    if timeline:
+        return _sheep_tl_line(timeline, relay, direct or {}, now, stale_h, gap_h, min_newer), []
     f = lambda t: time.strftime("%m-%d %H:%M", time.localtime(t))
     age_h = (now - direct_ts) / 3600.0
     head = "最新一則 %s（%.1f 小時前）" % (f(direct_ts), age_h)
@@ -2262,8 +2334,11 @@ def main():
     print("   " + dline)
     bad += dbad
     # Sheep 直抓來源過時（#3541）：端點回 200 但內容是舊精選時「新增 0 則」、exit 0，上面一個指標都不動
-    _shl, _shb = sheep_problems(sheep_direct_latest(), sheep_relay_tweets(), time.time())
-    print("   " + _shl)
+    _shtl = sheep_timeline_state()
+    _shl, _shb = sheep_problems(sheep_direct_latest(), sheep_relay_tweets(), time.time(),
+                                timeline=_shtl, direct=sheep_direct_tweets())
+    print("   " + _shl + ("" if _shtl else "｜（還沒有時間軸本身的紀錄 csv_cache/sheep_timeline.json：這一行看的是累積檔，"
+                                          "人工補資料也會讓它變新；fetch_transfers 下一次問到 200 就會有）"))
     bad += _shb
     # 遊戲版本（#99）：比賽資料以外，patch notes／DDragon 也會靜靜地停在舊版
     gv = game_versions()

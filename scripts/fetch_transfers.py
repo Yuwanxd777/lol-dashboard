@@ -21,6 +21,7 @@ ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "transfers.js")
 SHEEP = os.path.join(ROOT, "transfers_sheep_src.json")
 SHEEP_FAIL = os.path.join(ROOT, "csv_cache", "sheep_fail.txt")   # 上一班 Sheep 抓取失敗的記號（transfers_hourly.py site 會看）
+SHEEP_TL = os.path.join(ROOT, "csv_cache", "sheep_timeline.json")   # 內嵌時間軸「本身」最近一次問到時的狀態（update_health 的「Sheep 直抓」那行看這個）
 FROM = "2026-11-01"
 sys.path.insert(0, HERE)
 
@@ -275,6 +276,21 @@ def yt_of(t):
     return f"https://youtu.be/{m.group(1)}" if m else ""
 
 
+def _sheep_tl_note(ids, path=None, now=None):
+    """時間軸「本身」這次給了幾則、最新一則的推文 ID → SHEEP_TL（2026-12-03 #4145）。
+    累積檔會被人工補資料變新（11-20 以後的都是對話端補的），判「來源凍結了沒」要看時間軸自己；
+    推文 ID（snowflake）本身帶發文時間，健檢那邊自己解。寫不進去不影響抓取（只是健檢少一個數字）。"""
+    path = SHEEP_TL if path is None else path
+    try:
+        ids = [int(i) for i in ids if i]
+        o = {"at": int(time.time() if now is None else now), "n": len(ids), "newest_id": str(max(ids)) if ids else ""}
+        with io.open(path + ".tmp", "w", encoding="utf-8") as f:
+            f.write(json.dumps(o))
+        os.replace(path + ".tmp", path)
+    except Exception:
+        pass
+
+
 def fetch_sheep(start):
     """內嵌時間軸（免登入）→ 轉會推文；只取 start 之後、帶 [OFFICIAL]/[SOURCES] 標籤或含轉會字眼的"""
     req = urllib.request.Request("https://syndication.twitter.com/srv/timeline-profile/screen-name/Sheep_Esports",
@@ -282,6 +298,7 @@ def fetch_sheep(start):
     s = _sheep_get(req).decode("utf-8", "replace")
     m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', s, re.S)
     ents = json.loads(m.group(1))["props"]["pageProps"]["timeline"]["entries"]
+    _sheep_tl_note([((e.get("content") or {}).get("tweet") or {}).get("id_str") for e in ents])
     out = []
     for e in ents:
         t = (e.get("content") or {}).get("tweet") or {}
