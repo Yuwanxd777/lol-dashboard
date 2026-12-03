@@ -1004,6 +1004,12 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                         continue
                     seen_.add(k_)
                     e = {"n": m_["n"], "p": m_.get("p") or m_["n"], "fa": 1, "from": ""}
+                    # 2026-12-03 使用者「陣容表怎麼沒有ghost」：Ghost 三月就下放 KT 二隊、12/3 在二隊退役 ⇒ 一隊的名單與離隊紀錄都推不出他。
+                    #   手動名單可帶 from（原隊，wiki 隊名）與 ret（退役 ⇒ 前端灰字＋刪除線，比照「退役者依然放到 FA」）
+                    if m_.get("from"):
+                        e["from"] = m_["from"]
+                    if m_.get("ret"):
+                        e["ret"] = 1
                     if m_["rr"] == "COACH":
                         e["sr"] = m_.get("sr") or "C"   # 教練格：sr＝HC 進主教練欄，其餘進後勤欄（使用者 2026-11-21「Rekkles…放到歐洲的FA後勤」）
                     if m_.get("cb"):
