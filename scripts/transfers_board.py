@@ -251,6 +251,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     # 替補（使用者 2026-11-26「SeTab/Roamer 這兩人位置順序交換 因為Setab是替補」）：(wiki 隊名, 路線, 選手頁名)
     SUBS = [("HANJIN BRION", "MID", "SeTab")]
     loan = {}
+    loan_ob = {}   # 母隊不在陣容表上的租借（二隊／青訓；使用者 2026-12-03「Junhao應該是租借給TT 現在回去BLG二隊了」）：
+    #   陣容表沒有那一列可以放 ⇒ 只改「來自」：自由人列與傳聞小框寫母隊（BLG 二隊）、加租借說明，不標「已宣布離隊」
     try:
         import io as _io2, json as _json2
         _lp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "transfers_loan_manual.json")
@@ -259,6 +261,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 k_ = key(m_.get("p") or m_["n"])
                 if m_.get("t") in teams and m_.get("rr") in LANES and (con.get((k_, m_["t"])) or "") >= today:
                     loan[k_] = m_
+                elif m_.get("t") and m_["t"] not in teams and m_.get("lb") in teams and m_.get("rr") in LANES:
+                    loan_ob[k_] = m_
                 elif m_.get("t"):
                     print(f"   租借歸隊不套：{m_.get('n')}（{m_.get('t')} 的合約 {con.get((k_, m_['t'])) or '查不到'}）")
         for k_, m_ in loan.items():
@@ -425,7 +429,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     rumor = succ_rekey(parse_sheep(sheep), succ)
     for L_ in rumor.values():   # 租借歸隊的人：傳聞寫「來自租借那隊」的改成母隊
         for v_ in L_:
-            m_ = loan.get(key(v_.get("p") or v_["n"])) or loan.get(key(v_["n"]))
+            m_ = loan.get(key(v_.get("p") or v_["n"])) or loan.get(key(v_["n"])) or loan_ob.get(key(v_.get("p") or v_["n"])) or loan_ob.get(key(v_["n"]))
             if m_ and v_.get("from") and tkey(v_["from"]) == tkey(m_["lb"]):
                 v_["from"] = m_["t"]
     # 傳聞人選沒寫原隊的（陣容整理文、PTT 沒填）⇒ 查 wiki 現在掛在哪一隊補上：小框「來自」、消息的原隊欄用得到，
@@ -481,6 +485,12 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                         v["from"] = t_
         except Exception as e:
             print(f"   傳聞人選原隊（依效力紀錄）查詢失敗：{type(e).__name__} {str(e)[:100]}")
+    # 租借期滿回二隊的人（loan_ob）：上面三段補出來的原隊會是租借那一隊（最後一段效力紀錄）⇒ 補完之後再改成母隊一次
+    for L_ in rumor.values():
+        for v_ in L_:
+            m_ = loan_ob.get(key(v_.get("p") or v_["n"])) or loan_ob.get(key(v_["n"]))
+            if m_ and v_.get("from") and tkey(v_["from"]) == tkey(m_["lb"]):
+                v_["from"] = m_["t"]
     # 傳出要去別隊的人（使用者 2026-11-19「如果合約還在但有傳出可能去別隊 上綠色」）：名字 → 最新一則傳聞（目的地＝傳聞的隊）
     rum_names = {key(v["n"]) for L in rumor.values() for v in L} | {key(v["p"]) for L in rumor.values() for v in L if v.get("p")}
     rum_out = {}
@@ -856,11 +866,13 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             # 教練那格（使用者 2026-11-20「FA 多一個主教練」→「主教練改成 教練與分析師也列入」）：已宣布離隊的主教練、教練、分析師都列
             #   （只列「已宣布離隊」的：教練大多查不到合約紀錄，「無紀錄算到期」會把還在任的也列進來）；教練不看出賽紀錄。第七格＝職稱代碼
             #   2026-12-03 使用者「現在把選手區的規則都套用到教練區」⇒ 比照選手再收三種：合約有紀錄而且已經到期的（留在格子藍字、同時列自由人）、
-            #   綠字（傳出要走）、被格子規則移到上一位的。合約「無紀錄」還在格子裡的照舊不收（上面那個理由沒變：會把還在任的四十幾位都列成自由人）
+            #   綠字（傳出要走）、被格子規則移到上一位的。
+            #   同日使用者「無紀錄留著的轉FA」⇒ 合約「無紀錄」還在格子裡的也收（跟選手一樣：無紀錄算到期，格子裡藍字照留、同時列自由人）。
+            #   當時有 38 位（LPL 就佔 26 位，LPL 教練幾乎都查不到合約）；有官方續約／新加入／升任的不算
             for e in x["r"].get("COACH", []):
                 if e.get("r") or e.get("new") or e.get("rs") or e.get("pm") or e.get("tip") or e.get("lx"):
                     continue
-                if e.get("gone") or (e.get("c") and e["c"] < today) or e.get("ro"):
+                if e.get("gone") or not e.get("c") or e["c"] < today or e.get("ro"):
                     cand.append((x, "COACH", e.get("p") or e["n"], e["n"], e.get("c") or "", 1 if e.get("gone") else 0, e.get("sr") or "C"))
             for p in x["prev"].get("COACH", []):
                 k2_ = (key(p), x["tm"])
@@ -926,10 +938,14 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             if rr != "COACH" and played is not None and (k_, tkey(x["tm"])) not in played and (key(nm_), tkey(x["tm"])) not in played and (k_, tkey(x["tm"])) not in trial_keys:
                 continue
             t_now = now_tm.get(k_, "")
-            if t_now and tkey(t_now) != tkey(x["tm"]):
+            ob_ = loan_ob.get(k_) if (k_ in loan_ob and tkey(loan_ob[k_]["lb"]) == tkey(x["tm"])) else None   # 租借期滿回二隊的人：候選來自租借那一隊
+            if t_now and tkey(t_now) != tkey(x["tm"]) and not (ob_ and tkey(t_now) == tkey(ob_["t"])):
                 continue   # 選手頁已經掛在別隊（含次級聯賽）
             seen_.add(k_)
             e = {"n": nm_, "p": pg, "fa": 1, "from": x["nm"]}
+            if ob_:
+                e["from"] = ob_["t"]
+                e["lb"] = {"t": ob_["lb"], "e": ob_.get("e") or ""}
             if k_ in loan and loan[k_]["t"] == x["tm"]:
                 e["lb"] = {"t": loan[k_]["lb"], "e": loan[k_].get("e") or ""}   # 租借期滿歸隊（小框寫租借到哪隊）
             if x["tm"] in releg:
@@ -943,7 +959,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             if c_:
                 e["c"] = c_
             fwd_ = "" if gone_ else (_fwd(pg, x["tm"]) or _fwd(nm_, x["tm"]))   # wiki 還沒記離隊、但戰隊官方告別文已經點名 ⇒ 當成已宣布離隊，離隊日＝告別文那天
-            if gone_ or fwd_:
+            if (gone_ or fwd_) and not ob_:   # 租借期滿回母隊不是「宣布離隊」
                 e["gone"] = 1
                 gd_ = left_rc.get((k_, x["tm"])) or left_rc.get((key(nm_), x["tm"])) or fwd_
                 if gd_:
