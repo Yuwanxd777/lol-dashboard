@@ -534,6 +534,24 @@ def staff_only_noise(x):
     return all(not _STAFF_OK.search(re.sub(r"(?:performance|physical|strength|fitness|conditioning|mental) coach", "", r, flags=re.I)) for r in roles)
 
 
+def uniq_pages(rows):
+    """Players 表一頁一列；同一頁（pg）回來不只一次的只留第一次，順序不變。沒有 pg 的列原樣留著。
+    2026-12-03 #4156：Cargo 的 IN 不分大小寫，名單裡同一個人有兩種寫法（Huhi／huhi、POUT／Pout）又剛好切在不同批時，
+    兩批各把同一頁回一次 ⇒ by[id] 變 2 列 ⇒ 被當成「同名多人、挑不出唯一」整個不標
+    （當時 Huhi、Kyeahoo、Climber、Maizijian、POUT 五個人都因此沒有路線）。
+    去重之後結果不再跟著批次怎麼切而變。測試 scripts/fetch_transfers_roles_dedup_test.py。"""
+    seen = set()
+    out = []
+    for r in rows:
+        k = r.get("pg") if isinstance(r, dict) else None
+        if k is not None:
+            if k in seen:
+                continue
+            seen.add(k)
+        out.append(r)
+    return out
+
+
 def player_roles(cargo, items, skip):
     """消息內文裡出現、但陣容表沒有的人（二隊選手、退役選手、教練…）的位置：向 Leaguepedia Players 查 ID → 路線／教練
     （使用者 2026-11-20「沒標後面兩位選手的路線」「Nuguri 是上路」「Roach 是教練」「這種類似問題都幫我解決」）。
@@ -556,6 +574,7 @@ def player_roles(cargo, items, skip):
         part = names[i:i + 40]
         rows += cargo({"tables": "Players", "fields": "Players.ID=id,Players.OverviewPage=pg,Players.Role=ro,Players.Team=tm,Players.IsRetired=ret,Players.Residency=res",
                        "where": "Players.ID IN (" + ",".join('"%s"' % n.replace('"', "") for n in part) + ")", "limit": "500", "format": "json"})
+    rows = uniq_pages(rows)   # 同一頁只算一次（#4156；見 uniq_pages 的說明）
     by = {}
     for r in rows:
         ro = LMAP.get((r.get("ro") or "").split(",")[0].strip())
