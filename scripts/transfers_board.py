@@ -77,6 +77,43 @@ def _batches(vals, n=None, maxenc=None):
         yield part
 
 
+# 「隊伍 IN (…)」而且列數會撞到 Cargo 單次上限的查詢（2026-12-03 精進迴圈 #4158）：
+#   build ④「這些隊近三年的異動」原本 61 隊一次問、limit 5000，實際有 5687 列 ⇒ 回滿 5000、2023-01～09 的 687 列被截掉
+#   （joined 少 212 鍵。當下陣容表碰巧沒人受影響，但休賽期每多一筆異動就多截一筆；截進 2023-11 那個轉會期之後，
+#    待滿三年的教練查不到加入時的職稱 ⇒ 退回 Players.Role 的「Coach」⇒ 主教練會掉到後勤欄，而且不會有任何錯誤訊息）。
+#   RC_TEAM_BATCH＝一批問幾隊（61 隊 ⇒ 32＋29，各約 2900 列）；RC_LIMIT＝Cargo 一個查詢最多回幾列。
+#   回滿上限就當成被截斷 ⇒ 對半拆隊重問，拆到剩一隊為止；全部接起來再照日期新到舊重排（穩定排序）——
+#   每個 (人, 隊) 一定落在同一批 ⇒ 呼叫端「第一次看到的 (人, 隊) 就是最近一筆」的前提不變。
+#   拿 12-03 15:11 那一班的真實查詢對半重問過：舊的 5000 列全部都在、joined／lastev 共同鍵逐值相同（autopilot/LOG.md #4158）。
+#   測試 scripts/transfers_board_rc_full_test.py。
+RC_TEAM_BATCH = 32
+RC_LIMIT = 5000
+
+
+def rc_by_teams(cargo, teams, tail, fields, limit=None, batch=None):
+    """RosterChanges「Team IN (teams)」＋ tail（接在後面的條件，自己帶 AND）。fields 要有 Date_Sort=d（重排用）。
+    回傳完整的列、新到舊。"""
+    limit = limit or RC_LIMIT
+
+    def ask(part):
+        rows = cargo({"tables": "RosterChanges", "fields": fields,
+                      "where": "RosterChanges.Team IN " + _in(part) + tail,
+                      "order_by": "RosterChanges.Date_Sort DESC", "limit": str(limit), "format": "json"})
+        if len(rows) >= limit:
+            if len(part) > 1:
+                h = len(part) // 2
+                print(f"   隊伍異動：一批 {len(part)} 隊回滿 {limit} 列（被截斷）⇒ 對半拆開重問")
+                return ask(part[:h]) + ask(part[h:])
+            print(f"   隊伍異動：{part[0]} 一隊就回滿 {limit} 列，最舊的拿不到（照收）")
+        return rows
+
+    out = []
+    for part in _batches(list(teams), batch or RC_TEAM_BATCH):
+        out += ask(part)
+    out.sort(key=lambda x: x.get("d") or "", reverse=True)
+    return out
+
+
 def _sister(frm, tm):
     """frm 是 tm 同組織的二隊／青訓隊？（HANJIN BRION Challengers → HANJIN BRION、T1 Esports Academy → T1）"""
     a, b = frm.split(), tm.split()
@@ -97,6 +134,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     import datetime as _dt
     today = _dt.date.today().isoformat()
     green_out = set()   # （人, 隊）：合約還在但傳出要走、同一路已有別的人選 ⇒ 格子不顯示、改列自由人（仍是綠字）
+    staff_moved = set()   # （人, 隊）：教練被格子三條規則移到上一位（2026-12-03 起教練比照選手）⇒ 自由人也要收
     # ① 一級隊＋各隊最後一個賽段的名冊
     r = cargo({"tables": "Tournaments=T,TournamentRosters=TR", "join_on": "T.OverviewPage=TR.OverviewPage",
                "fields": "T.League=lg,T.DateStart=ds,TR.Team=tm,TR.RosterLinks=rl,TR.Roles=ro", "limit": "3000", "format": "json",
@@ -235,9 +273,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     except Exception as e:
         print(f"   租借歸隊名單讀取失敗（略過）：{type(e).__name__} {str(e)[:100]}")
     # ④ 異動：這些隊近三年的加入紀錄（教練職稱＋本季新人）
-    rc = cargo({"tables": "RosterChanges", "fields": "Date_Sort=d,Player=p,Direction=dir,Team=tm,Role=ro",
-                "where": "RosterChanges.Team IN " + _in(teams) + f' AND RosterChanges.Date_Sort>="{int(year) - 3}-01-01"',
-                "order_by": "RosterChanges.Date_Sort DESC", "limit": "5000", "format": "json"})   # 新到舊：上限 5000 筆時截掉的是最舊的
+    rc = rc_by_teams(cargo, teams, f' AND RosterChanges.Date_Sort>="{int(year) - 3}-01-01"',
+                     "Date_Sort=d,Player=p,Direction=dir,Team=tm,Role=ro")   # 新到舊、完整（#4158：原本一次問 61 隊，回滿 5000 列、最舊的被截掉）
     joined = {}   # (player key, 隊) → (日期, 職稱)；只留最近一次加入
     for x in rc:
         if x.get("dir") == "Join":
@@ -475,6 +512,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
         c = cur.get(tm, {})
         prevkeys = {key(p) for v in prev.get(tm, {}).values() for p in v}
         rows, gone = {}, {}
+        msr = {}   # 被格子規則移到上一位的教練 → 原本的職稱代碼（psr 用；主教練欄／後勤欄）
         for rr in LANES + ["COACH"]:
             cell = []
             ppl = c.get(rr, [])
@@ -575,38 +613,39 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 cell.append(e)
             # 使用者 2026-11-19「如果該路線有新加入的選手，舊的就當作離隊」：選手路線有官方新人（wiki 新加入或 Sheep 官方消息）
             # ⇒ 同格原有的人移到「上一位」（傳聞不算新人；教練欄不套）
+            # 2026-12-03 使用者「現在把選手區的規則都套用到教練區」：下面三條教練欄也套，單位＝主教練一組、後勤一組（前端的兩欄），各自當成一「路」。
+            #   原本：①③ 教練欄不套；② 只套主教練那一組（使用者 2026-12-02「GrabbZ 應該不顯示 因為合約到期＋有傳聞新人」），
+            #   後勤因為「好幾個人並列，來一個新教練不代表舊的要走」沒套——使用者這次明講都要套。
             moved = []
-            if rr != "COACH" and any(("new" in e or ("tip" in e and "r" not in e)) for e in cell):
-                # 使用者 2026-11-20「如果有新加入 那麼同路線的傳聞都清掉」「只留下二隊三隊的晉升傳聞以及本來就在陣容的人」：
-                #   官方新人已經定了 ⇒ 這一路其他「外面的人要來」的傳聞不再列（DK 上路 Doran 官宣後，其餘人選拿掉）；
-                #   留下：同組織二隊／青訓要升上來的傳聞（Jaehyuk）、本來就在陣容且合約還在的人（合約到期／查不到合約的照舊移到上一位）
-                def _keep(e):
-                    if "new" in e or ("tip" in e and "r" not in e) or "rs" in e or "pm" in e or "lx" in e:
-                        return True
-                    if "r" in e:
-                        return bool(e.get("from") and _sister(e["from"], tm))
-                    return bool(e.get("c") and e["c"] >= today)
-                moved = [e["p"] or e["n"] for e in cell if "tip" not in e and not _keep(e)]
-                cell = [e for e in cell if _keep(e)]
-            # 同一路有新加入或續約的人 ⇒ 合約到期的人不再顯示，移上一位（使用者 2026-11-20「例如 BFX 的中路」）
-            #   2026-11-20 再加：有「傳聞的人要進來」也一樣（使用者「如果該隊路線原選手離隊或合約到期 同時又有傳聞的選手進來 那就不顯示」：
-            #   JDG 打野 JunJia／xiaofang 合約到期＋Kanavi／Tarzan 傳聞 ⇒ 格子只留傳聞的兩位，原本的移到上一位）
-            if rr != "COACH" and any(("new" in e or "rs" in e or "tip" in e) for e in cell):
-                old_ = [e for e in cell if "new" not in e and "rs" not in e and "tip" not in e and "lx" not in e and (not e.get("c") or e["c"] < today)]   # 合約無紀錄也算到期（使用者 2026-11-20）
-                if old_:
-                    moved += [e["p"] or e["n"] for e in old_]
-                    cell = [e for e in cell if e not in old_]
-            # 主教練只有一位，同一條規則也套（使用者 2026-12-02「GrabbZ 應該不顯示 因為合約到期＋有傳聞新人」）：
-            #   主教練那一組有新任／續約／傳聞人選（sr＝HC）⇒ 合約到期（含無紀錄）的舊主教練不再顯示，移上一位。
-            #   後勤那一組本來就是好幾個人並列，來一個新教練不代表舊的要走 ⇒ 不套
-            if rr == "COACH" and any(e.get("sr") == "HC" and ("new" in e or "rs" in e or "tip" in e) for e in cell):
-                old_ = [e for e in cell if e.get("sr") == "HC" and not any(k_ in e for k_ in ("new", "rs", "tip", "pm", "lx")) and (not e.get("c") or e["c"] < today)]
-                if old_:
-                    moved += [e["p"] or e["n"] for e in old_]
-                    cell = [e for e in cell if e not in old_]
-            # 綠字（合約還在、傳出要去別隊）的人：同一路還有別人的傳聞或新加入 ⇒ 視為離隊，格子不顯示、移到上一位，
-            #   並列進該聯賽的自由人（仍是綠字）（使用者 2026-11-20「有綠字時 同路線如果還有別人傳聞或新加入 綠字的就不顯示 默認離隊 但還是綠字 並且這種綠字的人要擺到FA」）
-            if rr != "COACH":
+
+            def _lane_rules(cell):
+                """一「路」的三條規則 ⇒（留在格子的人, 移到上一位的人）"""
+                moved = []
+                # ① 使用者 2026-11-19「如果該路線有新加入的選手，舊的就當作離隊」：這一路有官方新人（wiki 新加入或 Sheep 官方消息）
+                #   ⇒ 同格原有的人移到「上一位」（傳聞不算新人）
+                if any(("new" in e or ("tip" in e and "r" not in e)) for e in cell):
+                    # 使用者 2026-11-20「如果有新加入 那麼同路線的傳聞都清掉」「只留下二隊三隊的晉升傳聞以及本來就在陣容的人」：
+                    #   官方新人已經定了 ⇒ 這一路其他「外面的人要來」的傳聞不再列（DK 上路 Doran 官宣後，其餘人選拿掉）；
+                    #   留下：同組織二隊／青訓要升上來的傳聞（Jaehyuk）、本來就在陣容且合約還在的人（合約到期／查不到合約的照舊移到上一位）
+                    def _keep(e):
+                        if "new" in e or ("tip" in e and "r" not in e) or "rs" in e or "pm" in e or "lx" in e:
+                            return True
+                        if "r" in e:
+                            return bool(e.get("from") and _sister(e["from"], tm))
+                        return bool(e.get("c") and e["c"] >= today)
+                    moved = [e["p"] or e["n"] for e in cell if "tip" not in e and not _keep(e)]
+                    cell = [e for e in cell if _keep(e)]
+                # ② 同一路有新加入或續約的人 ⇒ 合約到期的人不再顯示，移上一位（使用者 2026-11-20「例如 BFX 的中路」）
+                #   2026-11-20 再加：有「傳聞的人要進來」也一樣（使用者「如果該隊路線原選手離隊或合約到期 同時又有傳聞的選手進來 那就不顯示」：
+                #   JDG 打野 JunJia／xiaofang 合約到期＋Kanavi／Tarzan 傳聞 ⇒ 格子只留傳聞的兩位，原本的移到上一位）
+                #   升任的人（pm：隊內教練升主教練，多半查不到合約）不算舊人
+                if any(("new" in e or "rs" in e or "tip" in e) for e in cell):
+                    old_ = [e for e in cell if not any(k_ in e for k_ in ("new", "rs", "tip", "pm", "lx")) and (not e.get("c") or e["c"] < today)]   # 合約無紀錄也算到期（使用者 2026-11-20）
+                    if old_:
+                        moved += [e["p"] or e["n"] for e in old_]
+                        cell = [e for e in cell if e not in old_]
+                # ③ 綠字（合約還在、傳出要去別隊）的人：同一路還有別人的傳聞或新加入 ⇒ 視為離隊，格子不顯示、移到上一位，
+                #   並列進該聯賽的自由人（仍是綠字）（使用者 2026-11-20「有綠字時 同路線如果還有別人傳聞或新加入 綠字的就不顯示 默認離隊 但還是綠字 並且這種綠字的人要擺到FA」）
                 grn = [e for e in cell if e.get("ro") and not any(k_ in e for k_ in ("new", "rs", "pm", "tip", "r", "gone", "lb"))]   # lb＝租借期滿歸隊的人留在母隊格子（使用者 2026-11-26「在TES的部分要是綠字」）
                 # 2026-12-02 使用者「Castle 這種合約還在 但有離隊傳聞的 都幫我放到FA」「並且不顯示」：合約還在（c ≥ 今天）的綠字不管同一路有沒有別人，
                 #   一律移出原隊格子、只列在自由人；合約已到期／無紀錄的照舊（同一路有別人的傳聞或新加入才移出，否則留在格子藍字）
@@ -617,6 +656,21 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                         green_out.add((key(e["p"] or e["n"]), tm))
                     moved += [e["p"] or e["n"] for e in grn]
                     cell = [e for e in cell if e not in grn]
+                return cell, moved
+
+            if rr == "COACH":
+                parts_ = []
+                for sub_ in ([e for e in cell if e.get("sr") == "HC"], [e for e in cell if e.get("sr") != "HC"]):
+                    sr_of_ = {(e["p"] or e["n"]): (e.get("sr") or "C") for e in sub_}
+                    sub_, mv_ = _lane_rules(sub_)
+                    for p_ in mv_:
+                        msr[key(p_)] = sr_of_.get(p_, "C")   # 上一位要知道他原本是主教練還是後勤（前端分兩欄）
+                        staff_moved.add((key(p_), tm))        # 被規則移出格子的教練 ⇒ 比照選手列進自由人
+                    parts_ += sub_
+                    moved += mv_
+                cell = parts_
+            else:
+                cell, moved = _lane_rules(cell)
             if moved:
                 gone.setdefault(rr, []).extend(moved)
             # 宣布離隊、這個位置還沒有新簽約也沒有傳聞 ⇒ 留在格子、標 gone（藍字刪除線）；教練分 主教練／後勤 兩組各自看
@@ -672,7 +726,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             pv[rr] = L
         # 上一位教練也帶職稱（使用者 2026-11-19「教練分成兩欄 主教練 跟後勤」⇒ 前端要知道放哪一欄）
         gk = {key(g) for g in gone.get("COACH", [])}
-        psr = {p: ("HC" if key(p) in gk else (staff_code(joined.get((key(p), tm), ("", ""))[1], prole.get((tm, p), "")) or "C"))
+        psr = {p: (msr.get(key(p)) or "HC" if key(p) in gk else (staff_code(joined.get((key(p), tm), ("", ""))[1], prole.get((tm, p), "")) or "C"))
                for p in pv.get("COACH", [])}
         pv = {rr: v for rr, v in pv.items() if v}
         out.append({"tm": tm, "nm": disp[tm], "lg": lg_of[tm], "r": rows, "prev": pv, **({"nt": 1, "sh": newt[tm]} if tm in newt else {}),
@@ -801,14 +855,20 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     cand.append((x, rr, p, re.sub(r"\s*\([^()]*\)$", "", p), con.get((key(p), x["tm"]), ""), 1 if ((key(p), x["tm"]) in left_rc and (key(p), x["tm"]) not in green_out) else 0))
             # 教練那格（使用者 2026-11-20「FA 多一個主教練」→「主教練改成 教練與分析師也列入」）：已宣布離隊的主教練、教練、分析師都列
             #   （只列「已宣布離隊」的：教練大多查不到合約紀錄，「無紀錄算到期」會把還在任的也列進來）；教練不看出賽紀錄。第七格＝職稱代碼
+            #   2026-12-03 使用者「現在把選手區的規則都套用到教練區」⇒ 比照選手再收三種：合約有紀錄而且已經到期的（留在格子藍字、同時列自由人）、
+            #   綠字（傳出要走）、被格子規則移到上一位的。合約「無紀錄」還在格子裡的照舊不收（上面那個理由沒變：會把還在任的四十幾位都列成自由人）
             for e in x["r"].get("COACH", []):
-                if e.get("r") or e.get("new") or e.get("rs") or e.get("pm") or e.get("tip") or not e.get("gone"):
+                if e.get("r") or e.get("new") or e.get("rs") or e.get("pm") or e.get("tip") or e.get("lx"):
                     continue
-                cand.append((x, "COACH", e.get("p") or e["n"], e["n"], e.get("c") or "", 1, e.get("sr") or "C"))
+                if e.get("gone") or (e.get("c") and e["c"] < today) or e.get("ro"):
+                    cand.append((x, "COACH", e.get("p") or e["n"], e["n"], e.get("c") or "", 1 if e.get("gone") else 0, e.get("sr") or "C"))
             for p in x["prev"].get("COACH", []):
-                if (key(p), x["tm"]) not in left_rc or (key(p), x["tm"]) in up_out:   # 升職離開一隊的不列 FA
-                    continue   # 上一位教練要 wiki 真的記了離隊才算（UP 的 ScreamM 只是不在最新名單上、沒有離隊紀錄，也沒有選手頁）
-                cand.append((x, "COACH", p, re.sub(r"\s*\([^()]*\)$", "", p), con.get((key(p), x["tm"]), ""), 1, (x.get("_psr") or {}).get(p) or "C"))
+                k2_ = (key(p), x["tm"])
+                if k2_ in up_out:   # 升職離開一隊的不列 FA
+                    continue
+                if k2_ not in left_rc and k2_ not in staff_moved and k2_ not in green_out:
+                    continue   # 上一位教練要 wiki 真的記了離隊、或是被格子規則移出來的才算（UP 的 ScreamM 只是不在最新名單上、沒有離隊紀錄，也沒有選手頁）
+                cand.append((x, "COACH", p, re.sub(r"\s*\([^()]*\)$", "", p), con.get(k2_, ""), 1 if (k2_ in left_rc and k2_ not in green_out) else 0, (x.get("_psr") or {}).get(p) or "C"))
         # 掛名在隊上但休假中（inactive）的主教練也算自由人（使用者 2026-11-20「Homme kkOma 都算」：kkOma 在 T1 是 inactive、合約 2026-11-16 到期，
         #   教練欄本來就不列休假的人，所以要另外查）
         try:
