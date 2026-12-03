@@ -2179,6 +2179,37 @@ def sheep_problems(direct_ts, relay, now, stale_h=None, gap_h=None, min_newer=No
             % (head, SHEEP_HANDLE, len(newer), f(newer[-1]), gap, stale_h, min_newer, gap_h)), []
 
 
+# Cargo 回滿上限（#4160）：fetch_transfers 的 Cargo 那行自 f6b59ad6 起固定印「回滿上限 K 個」，
+# K＝回傳列數 ≥ limit 的查詢數（被截斷的嫌疑）。#4158 的截斷（RosterChanges 回滿 5000）是靠臨時腳本翻快取才看到的。
+# 只提醒、不進結論：呼叫端有「回滿就拆半重問」的（player_roles、rc_by_teams），拆之前那一把也算 ⇒ K>0 不等於掉資料。
+CARGO_LINE_RE = re.compile(r"Cargo 快取：命中 (\d+)、實際查詢 (\d+)(?:、回滿上限 (\d+) 個)?")
+CARGO_FULL_RE = re.compile(r"回滿上限的查詢：(.+)")
+
+
+def cargo_full_problems(text):
+    """回 (印出的那一行, 明細行清單, 進結論的異常清單)。提醒級：異常清單永遠是空的。
+    日誌裡有好幾行 Cargo 快取（手動補跑過）時取最後一行，明細只取那一行之前、上一個 Cargo 行之後的。"""
+    if not text:
+        return "Cargo 回滿上限：（讀不到日誌）", [], []
+    lines = text.splitlines()
+    idx = [i for i, ln in enumerate(lines) if CARGO_LINE_RE.search(ln)]
+    if not idx:
+        return "Cargo 回滿上限：（這一班日誌沒有 fetch_transfers 的 Cargo 快取那行——那一步沒跑到或輸出沒進日誌）", [], []
+    last = idx[-1]
+    m = CARGO_LINE_RE.search(lines[last])
+    if m.group(3) is None:
+        return ("Cargo 回滿上限：（這一班的 fetch_transfers 是 f6b59ad6 之前的版本，那行沒有回滿上限；"
+                "命中 %s、實際查詢 %s）" % (m.group(1), m.group(2))), [], []
+    k = int(m.group(3))
+    lo = idx[-2] + 1 if len(idx) > 1 else 0
+    det = [d.group(1).strip() for d in (CARGO_FULL_RE.search(ln) for ln in lines[lo:last]) if d]
+    if k == 0:
+        return "Cargo 回滿上限：✓ 0 個（命中 %s、實際查詢 %s）" % (m.group(1), m.group(2)), [], []
+    return ("⚠ 提醒：Cargo 有 %d 個查詢回滿上限（命中 %s、實際查詢 %s）——可能被截斷；"
+            "呼叫端有拆半重問的（player_roles、rc_by_teams）不算掉資料，看明細是哪個查詢；只告知、不進結論"
+            % (k, m.group(1), m.group(2))), det, []
+
+
 def main():
     lg = parse_log()
     lt = {}
@@ -2340,6 +2371,12 @@ def main():
     print("   " + _shl + ("" if _shtl else "｜（還沒有時間軸本身的紀錄 csv_cache/sheep_timeline.json：這一行看的是累積檔，"
                                           "人工補資料也會讓它變新；fetch_transfers 下一次問到 200 就會有）"))
     bad += _shb
+    # Cargo 回滿上限（#4160）：轉會表靠 Cargo 查詢，回滿 limit 就可能被截斷，exit 0、列數不一定動
+    _cfl, _cfd, _cfb = cargo_full_problems(_cur_txt)
+    print("   " + _cfl)
+    for _d in _cfd:
+        print("      └ " + _d)
+    bad += _cfb
     # 遊戲版本（#99）：比賽資料以外，patch notes／DDragon 也會靜靜地停在舊版
     gv = game_versions()
     vline, vbad, vsince = version_problems(prev.get("versions") or {}, gv,
