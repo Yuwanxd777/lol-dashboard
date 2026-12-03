@@ -514,6 +514,20 @@ def tier1_teams(year):
     return sorted((s | set(T1_EXTRA)) - T1_EXCLUDE)
 
 
+def t1_played(year):
+    """該年在六大聯賽一級賽事（例行賽、季後賽、LCK Cup 這類聯賽自己的盃賽）出賽過的人：選手頁名（小寫）的集合。
+    KeSPA 盃、國際賽、資格賽不算（使用者 2026-12-03「今年有在一級聯賽出賽的都要被列入消息 除了盃賽 Kespa」；
+    KeSPA 盃在 wiki 是另一個 League，限定 T1_LEAGUES 就排除了）。2026 年共 394 人"""
+    import build_predict_live as B
+    r = B.cargo({"tables": "ScoreboardPlayers=SP,Tournaments=T", "join_on": "SP.OverviewPage=T.OverviewPage", "fields": "SP.Link=p,COUNT(*)=n",
+                 "group_by": "SP.Link", "limit": "5000", "format": "json",
+                 "where": f'T.Year={year} AND T.TournamentLevel="Primary" AND T.IsQualifier=0 AND T.League IN ("' + '","'.join(T1_LEAGUES) + '")'})
+    s = {str(x["p"]).strip().lower() for x in r if x.get("p") not in (None, "")}
+    if len(s) < 250:
+        raise ValueError(f"一級聯賽出賽名單只有 {len(s)} 人，不像完整")
+    return s
+
+
 _STAFF_OK = re.compile(r"\b(?:head coach|coach|assistant coach|strategic coach|positional coach|analyst)\b", re.I)
 _STAFF_NO = re.compile(r"performance|physical|strength|fitness|conditioning|psycholog|nutrition|manager|director|owner|ceo|content|creator|streamer|translator|coordinator|head of", re.I)
 
@@ -787,7 +801,17 @@ def _main():
         for x in sheep:
             if x.get("tags"):
                 x["tags"] = [t for t in x["tags"] if t[1] not in HIDE_TEAMS]
-        wiki = [x for x in wiki if is_t1(x, keys) or (x["kind"] in ("join", "both") and any(p in gone for p, _ in PL_RE.findall(x["en"])))]
+        # 2026-12-03 使用者「今年有在一級聯賽出賽的都要被列入消息 除了盃賽 Kespa」（起因：Ghost 三月下放 KT 二隊，之後在二隊離隊、退役都沒列）：
+        #   今年在六大聯賽一級賽事出賽過的人，掛在次級隊名下的消息（加入、離隊、退役…）也列；查詢失敗就照舊只看一級隊
+        try:
+            pl_t1 = t1_played(int(start[:4]) if start[5:7] > "06" else int(start[:4]) - 1)
+        except Exception as e:
+            pl_t1 = set()
+            print(f"一級聯賽出賽名單失敗（略過，這班只列一級隊的消息）：{type(e).__name__} {str(e)[:100]}")
+        _pt1 = lambda t_: any(p_.strip().lower() in pl_t1 for p_, _ in PL_RE.findall(t_))
+        n_sec0 = sum(1 for x in wiki if not is_t1(x, keys))
+        #   沒掛隊名的句子（「X retires.」）不走這條：退役另有一套（陣容表的退役名單 ⇒ 補一則「宣布退役」），放進來會重複（Hena、Bvoy 各多一列）
+        wiki = [x for x in wiki if is_t1(x, keys) or (x["kind"] in ("join", "both") and any(p in gone for p, _ in PL_RE.findall(x["en"]))) or (x.get("team") and _pt1(x["en"]))]
         # 次級隊的那則只留「從一級隊離開的人」加入那幾個名字（使用者 2026-11-26「有些次級聯賽的消息 記得幫我移除」：
         #   BNK FEARX Youth「Lancer、Ivory、Paduck、Berr 加入」只留 Paduck；次級隊自己的離隊句拿掉）；拆不開的整則不列
         _TK = re.compile(r"(?:§[A-Z]+§)?‹[^›]+›(?:\s*\([^)]*\)|（[^）]*）)?")
@@ -799,21 +823,35 @@ def _main():
             zh_ = [c.strip() for c in re.split(r"(?<=。)\s*", (x_.get("zh") or "").strip()) if c.strip()]
             if not en_ or len(en_) != len(zh_):
                 return None
-            ke, kz = [], []
+            ke, kz, le, lz, xe, xz = [], [], [], [], [], []   # 加入／離隊／其他句型（整句照留）
+            g_ = lambda t_: any(p_ in gone for p_, _ in PL_RE.findall(t_))
             for e_, z_ in zip(en_, zh_):
-                if re.search(r"\bleaves?\.?$", e_):
+                te, tz = _TK.findall(e_), _TK.findall(z_)
+                if len(te) != len(tz):   # 中英文的人名對不起來 ⇒ 這句不拆（照舊：一句不成就少一句）
                     continue
-                g_ = lambda t_: any(p_ in gone for p_, _ in PL_RE.findall(t_))
-                ke += [t_ for t_ in _TK.findall(e_) if g_(t_)]
-                kz += [t_ for t_ in _TK.findall(z_) if g_(t_)]
-            if not ke or len(ke) != len(kz):
+                if re.search(r"\bleaves?\.?$", e_):   # 次級隊自己的離隊句：只留今年在一級聯賽出賽過的人
+                    for a_, b_ in zip(te, tz):
+                        if _pt1(a_):
+                            le.append(a_); lz.append(b_)
+                    continue
+                if re.search(r"\bjoins?\.?$", e_) or not (te and all(_pt1(a_) for a_ in te)):
+                    for a_, b_ in zip(te, tz):
+                        if g_(a_) or _pt1(a_):
+                            ke.append(a_); kz.append(b_)
+                    continue
+                xe.append(e_); xz.append(z_)   # 退役、轉任這類句子，整句講的都是出賽過的人 ⇒ 原句照留
+            if not (ke or le or xe):
                 return None
-            y_ = dict(x_, kind="join")
-            y_["en"] = (ke[0] + " joins.") if len(ke) == 1 else (", ".join(ke[:-1]) + " and " + ke[-1] + " join.")
-            y_["zh"] = "、".join(kz) + " 加入。"
+            _lst = lambda L_, one, many: (L_[0] + one) if len(L_) == 1 else (", ".join(L_[:-1]) + " and " + L_[-1] + many)
+            pe = ([_lst(ke, " joins.", " join.")] if ke else []) + ([_lst(le, " leaves.", " leave.")] if le else []) + xe
+            pz = (["、".join(kz) + " 加入。"] if ke else []) + (["、".join(lz) + " 離隊。"] if le else []) + xz
+            y_ = dict(x_, kind=("both" if ke and le else "join" if ke else "leave" if le else x_.get("kind")))
+            y_["en"] = " ".join(pe)
+            y_["zh"] = "".join(pz)
             return y_
 
         wiki = [y_ for y_ in (_sec_trim(x_) for x_ in wiki) if y_]
+        print(f"次級隊名下的消息：{n_sec0} 則裡留 {sum(1 for x in wiki if not is_t1(x, keys))} 則（今年一級聯賽出賽名單 {len(pl_t1)} 人）")
         # 翻譯的異動不列（使用者 2026-11-28「翻譯離隊不用寫」）：整則只有翻譯 ⇒ 拿掉；跟別人寫在同一句 ⇒ 只刪翻譯那位
         _TR_E = re.compile(r"(?:§[A-Z]+§)?‹[^›]+›\s*\(Translator\)")
         _TR_Z = re.compile(r"(?:§[A-Z]+§)?‹[^›]+›\s*（翻譯）")
