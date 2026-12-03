@@ -588,6 +588,29 @@ def is_t1(x, keys):
 #   查詢失敗不存；設環境變數 TR_NOCACHE=1 整個略過。檔案＝csv_cache/cargo_tr_cache.json
 CC_PATH = os.path.join(ROOT, "csv_cache", "cargo_tr_cache.json")
 CC_LIVE = ("NewsItems", "RosterChanges", "Contracts", "Tenures", "Players", "PlayerRedirects")
+_CC_NAME = re.compile(r"^[A-Za-z0-9_]+$")
+
+
+def cc_tables(tables):
+    """Cargo 的 tables 參數 → 表名集合：「ScoreboardPlayers=SP, Tournaments=T」⇒ {"ScoreboardPlayers", "Tournaments"}。
+    格式認不得（空的、表名裡有怪字元）回 None，呼叫端退回舊的子字串比法。"""
+    names = [p.split("=")[0].strip() for p in str(tables or "").split(",")]
+    if not names or not all(_CC_NAME.match(n) for n in names):
+        return None
+    return set(names)
+
+
+def cc_is_live(tables):
+    """這個查詢有沒有碰到「會隨宣布而變」的表（⇒ 只存 5 分鐘）。
+    2026-12-03 #4149：原本是 `any(t in tb for t in CC_LIVE)` 子字串比對，"Players" 連 ScoreboardPlayers（出賽）、
+    TournamentPlayers（賽事名單）一起中 ⇒ 上面註解寫 6 小時的 11 個歷史查詢其實每班都重查（一班多等約 25 秒、
+    一天多打 fandom 約 240 次）。改成比對完整表名；認不得格式時照舊用子字串（判成會變＝偏短，安全方向）。
+    測試 scripts/fetch_transfers_cc_ttl_test.py。"""
+    names = cc_tables(tables)
+    if names is None:
+        tb = str(tables or "")
+        return any(t in tb for t in CC_LIVE)
+    return bool(names & set(CC_LIVE))
 
 
 def _cargo_cached(B):
@@ -600,8 +623,7 @@ def _cargo_cached(B):
     cache = {k: v for k, v in cache.items() if now - v[0] < 6 * 3600}   # 過期的整個丟掉，檔案不會一直長
 
     def ttl(params):
-        tb = str(params.get("tables") or "")
-        return 5 * 60 if any(t in tb for t in CC_LIVE) else 6 * 3600
+        return 5 * 60 if cc_is_live(params.get("tables")) else 6 * 3600
 
     def cargo(params):
         k = json.dumps(params, sort_keys=True, ensure_ascii=False)
