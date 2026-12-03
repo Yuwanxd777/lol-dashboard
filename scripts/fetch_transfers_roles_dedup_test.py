@@ -67,9 +67,10 @@ def run(names, regions=None):
     return M.player_roles(fake_cargo, items, set())
 
 
-FILL_UP = ["Aa%02dx" % i for i in range(45)]      # 排在 H 前面的填充名字（表裡沒有）
-FILL_MID = ["Ma%02dx" % i for i in range(45)]     # 排在大寫 P 與小寫之間
-FILL_LOW = ["ab%02dx" % i for i in range(45)]     # 排在大寫開頭與小寫 x 之間
+# 各 125 個：比一批（#4157 起 120）多，兩種寫法才會真的落在不同批——下面每一段都有「對照」條在看這件事
+FILL_UP = ["Aa%03dx" % i for i in range(125)]     # 排在 H 前面的填充名字（表裡沒有）
+FILL_MID = ["Ma%03dx" % i for i in range(125)]    # 排在大寫 P 與小寫之間
+FILL_LOW = ["ab%03dx" % i for i in range(125)]    # 排在大寫開頭與小寫 x 之間
 
 # ── 1. 同一個人兩種寫法、切在不同批 ⇒ 兩種寫法都標得到 ─────────────────────────
 names = ["Huhi", "huhi", "Kyeahoo", "kyeahoo", "POUT", "Pout"] + FILL_MID
@@ -118,6 +119,52 @@ if callable(U):
     src = [a, b]
     U(src)
     ck(src == [a, b], "不改傳進來的那個 list")
+
+# ── 5. 批次 120 與「回滿 limit 就對半重問」（#4157）──────────────────────────
+ck(getattr(M, "ROLE_IN_BATCH", None) == 120, "ROLE_IN_BATCH＝120（拿到 %r；要再調大先重做一次真實名單對照）" % (getattr(M, "ROLE_IN_BATCH", None),))
+ck(getattr(M, "ROLE_IN_LIMIT", None) == 500, "ROLE_IN_LIMIT＝500（Cargo 匿名查詢的上限）")
+many = ["Qa%03dx" % i for i in range(300)] + ["Huhi", "huhi", "Solo"]
+out = run(many)
+ck(len(SENT) == 3, "303 個名字 ⇒ 3 個查詢（每批最多 120；拿到 %d 個）" % len(SENT))
+ck(max(len(p) for p in SENT) <= 120 and sum(len(p) for p in SENT) == 303, "每批不超過 120、名字不丟不重")
+ck(out == {"Huhi": ["SUP", "Huhi", "huhi"], "huhi": ["SUP", "Huhi", "huhi"], "Solo": ["TOP", "Solo", "Solo"]}, "大批次的結果跟小批次一樣（拿到 %r）" % (out,))
+
+# 會截斷的假 cargo：照真的 API，最多只回 limit 列（列的順序照表）
+BIG = []
+for i in range(119):
+    for j in range(5):                                     # 119 個常見 ID、各 5 頁 ⇒ 595 列
+        BIG.append(row("Ca%03dx" % i, "Ca%03dx (%d)" % (i, j), "Top", None, "Korea"))
+BIG.append(row("Wzz", "Wzz", "Jungle", "Team W", "Korea"))   # 排在最後一列（第 596 列）⇒ 沒有保護就被截掉
+CUT = []
+
+
+def cut_cargo(params):
+    names_ = [n.lower() for n in re.findall(r'"([^"]*)"', params["where"])]
+    hit = [dict(r) for r in BIG if str(r["id"]).lower() in names_]
+    lim = int(params["limit"])
+    CUT.append((len(names_), len(hit), lim))
+    return hit[:lim]
+
+
+big_names = sorted(["Ca%03dx" % i for i in range(119)] + ["Wzz"])
+out = M.player_roles(cut_cargo, [("‹x|%s›" % n, set()) for n in big_names], set())
+ck(CUT and CUT[0] == (120, 596, 500), "對照：第一個查詢真的是 120 個名字、該回 596 列、上限 500（拿到 %r）" % (CUT[:1],))
+ck(len(CUT) == 3 and [c[0] for c in CUT[1:]] == [60, 60], "回滿 500 ⇒ 對半拆成 60＋60 重問（查詢的名字數 %r）" % ([c[0] for c in CUT],))
+ck(out.get("Wzz") == ["JNG", "Wzz", "Wzz"], "被截掉的那一列（Wzz）靠重問補回來、標成打野（拿到 %r）" % (out.get("Wzz"),))
+ck(not any(k.startswith("Ca") for k in out), "同名 5 頁的常見 ID 照舊不標")
+RQ = getattr(M, "roles_query", None)
+ck(callable(RQ), "fetch_transfers 有 roles_query()")
+if callable(RQ):
+    del CUT[:]
+    got = RQ(cut_cargo, ["Ca000x"], 2)
+    ck(len(CUT) == 1 and len(got) == 2, "只剩一個名字還是回滿 ⇒ 不再拆（不會無限遞迴），照收")
+    del CUT[:]
+    got = RQ(cut_cargo, ["Ca000x", "Ca001x", "Wzz"], 500)
+    ck(len(CUT) == 1 and len(got) == 11, "沒回滿 ⇒ 只問一次、列原樣回來")
+    del CUT[:]
+    got = RQ(cut_cargo, ["Ca000x", "Ca001x", "Wzz"], 10)
+    ck(sorted(set(r["pg"] for r in got)) == sorted(set(r["pg"] for r in BIG if r["id"] in ("Ca000x", "Ca001x", "Wzz"))),
+       "上限 10、該回 11 列 ⇒ 拆開後 11 頁都拿到（%d 個查詢）" % len(CUT))
 
 print("fetch_transfers_roles_dedup_test：%d 條通過、%d 條失敗" % (OK, len(BAD)))
 sys.exit(1 if BAD else 0)

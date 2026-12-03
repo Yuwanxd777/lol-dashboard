@@ -552,6 +552,28 @@ def uniq_pages(rows):
     return out
 
 
+# 消息人名位置（player_roles）一批問幾個名字（2026-12-03 #4157）：原本 40，五百多個名字要 14 個查詢、每個等 2 秒節流。
+#   #4156 加了 uniq_pages 之後，結果只看「回來了哪些頁」、不看列的順序也不看怎麼切批 ⇒ 放大是純加速（14 → 5 個查詢）。
+#   拿 12-03 14:43 那一班的 522 個名字用 120 批真的重問過：去重後的頁逐列相同、產出逐鍵相同（autopilot/LOG.md #4157）。
+#   ROLE_IN_LIMIT＝Cargo 一個查詢最多回幾列（匿名上限 500）。常見 ID 一個名字會回好幾頁（40 個名字回過 64 列），
+#   120 個約 190 列，還有餘裕；真的回滿就當成被截斷，roles_query 會對半拆開重問，不靠人看警告。
+ROLE_IN_BATCH = 120
+ROLE_IN_LIMIT = 500
+
+
+def roles_query(cargo, part, limit=None):
+    """一批名字問 Players（ID IN …）。回滿 limit ⇒ 可能被截斷 ⇒ 對半拆開各問一次，拆到剩一個名字為止
+    （一個名字自己就回滿的，再拆也沒用，照收）。回傳列的 list。"""
+    limit = limit or ROLE_IN_LIMIT
+    rows = cargo({"tables": "Players", "fields": "Players.ID=id,Players.OverviewPage=pg,Players.Role=ro,Players.Team=tm,Players.IsRetired=ret,Players.Residency=res",
+                  "where": "Players.ID IN (" + ",".join('"%s"' % n.replace('"', "") for n in part) + ")", "limit": str(limit), "format": "json"})
+    if len(rows) >= limit and len(part) > 1:
+        h = len(part) // 2
+        print(f"   消息人名位置：一批 {len(part)} 個名字回滿 {limit} 列（可能被截斷）⇒ 對半拆開重問")
+        return roles_query(cargo, part[:h], limit) + roles_query(cargo, part[h:], limit)
+    return rows
+
+
 def player_roles(cargo, items, skip):
     """消息內文裡出現、但陣容表沒有的人（二隊選手、退役選手、教練…）的位置：向 Leaguepedia Players 查 ID → 路線／教練
     （使用者 2026-11-20「沒標後面兩位選手的路線」「Nuguri 是上路」「Roach 是教練」「這種類似問題都幫我解決」）。
@@ -569,11 +591,10 @@ def player_roles(cargo, items, skip):
             cand.setdefault(n, set()).update(rgs or ())
     names = sorted(cand)
     LMAP = {"Top": "TOP", "Jungle": "JNG", "Mid": "MID", "Bot": "BOT", "Support": "SUP", "Coach": "COACH", "Analyst": "COACH"}
+    import transfers_board as _tbb   # 只借 _batches：每批最多 ROLE_IN_BATCH 個，而且名單做成 URL 後不超過 IN_MAXENC
     rows = []
-    for i in range(0, len(names), 40):
-        part = names[i:i + 40]
-        rows += cargo({"tables": "Players", "fields": "Players.ID=id,Players.OverviewPage=pg,Players.Role=ro,Players.Team=tm,Players.IsRetired=ret,Players.Residency=res",
-                       "where": "Players.ID IN (" + ",".join('"%s"' % n.replace('"', "") for n in part) + ")", "limit": "500", "format": "json"})
+    for part in _tbb._batches(names, ROLE_IN_BATCH):
+        rows += roles_query(cargo, part)
     rows = uniq_pages(rows)   # 同一頁只算一次（#4156；見 uniq_pages 的說明）
     by = {}
     for r in rows:
