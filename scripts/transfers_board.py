@@ -284,9 +284,11 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     _rd(key(urllib.parse.unquote(pg)), x.get("t") or x.get("d") or "")
     for x in sheep or []:
         zh = x.get("zh") or ""
-        if (x.get("st") or "") == "official" and "續約" in zh:
+        # 條目的 resign＝[名字]：只有點名的人算續約（同一則裡有人新加入、有人續約——2026-12-03 Gen.G「簽下 Duke、留任 Nova」：
+        #   照「整則被連結的人都算」Duke 會從新加入變成續約；zh 改寫成不含「續約」兩字，Nova 又變回合約到期）。沒給就照舊：zh 有「續約」⇒ 整則被連結的人
+        if (x.get("st") or "") == "official" and ("續約" in zh or x.get("resign")):
             y = re.search(r"(?:續約|延長)(?:到|至)?\s*(\d{4})", zh)
-            for disp_ in re.findall(r"‹[^|›]+\|([^›]+)›", zh):
+            for disp_ in (x.get("resign") or re.findall(r"‹[^|›]+\|([^›]+)›", zh)):
                 resign.setdefault(key(disp_), y.group(1) if y else "")
                 _rd(key(disp_), x.get("d") or "")
     # 新加入的宣布時間（「近 3 天」＝72 小時內，使用者 2026-11-23「應該是72小時內」）：陣容表的加入日來自效力紀錄、只有日期 ⇒

@@ -711,7 +711,7 @@ def _main():
             pass
     acc.sort(key=lambda x: x["d"], reverse=True)
     io.open(SHEEP, "w", encoding="utf-8").write(json.dumps(acc, ensure_ascii=False, indent=1))
-    sheep = [{k: x[k] for k in ("id", "d", "en", "zh", "url", "kind", "tags", "st", "yt", "parts") if x.get(k)} for x in acc if x["d"][:10] >= start]
+    sheep = [{k: x[k] for k in ("id", "d", "en", "zh", "url", "kind", "tags", "st", "yt", "parts", "resign") if x.get(k)} for x in acc if x["d"][:10] >= start]
     for x in sheep:   # 推文裡的 YouTube 連結也附成 YT 按鈕
         if not x.get("yt") and yt_of(x.get("en")):
             x["yt"] = yt_of(x.get("en"))
