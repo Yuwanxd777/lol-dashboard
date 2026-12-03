@@ -50,6 +50,33 @@ def _in(vals):
     return "(" + ",".join('"%s"' % str(v).replace('"', '\\"') for v in vals) + ")"
 
 
+# IN 名單一批問幾個名字（2026-12-03 精進迴圈 #4155）：原本一律 40，一班光 Players 表就 50 個查詢、每個都要等 2 秒節流。
+#   _batches 只給「回來的列做成 dict、鍵是頁名」的呼叫點用——批次變大只會改變列的順序（Cargo 整批一起排），不會改變 dict；
+#   拿同一班的名單實際用 120 批重問過：五處的列都是同一批、dict 逐鍵相同（autopilot/LOG.md #4155）。
+#   「Players.ID IN …」那幾處（同 ID 多人、下游數『剛好一位』；IN 比對不分大小寫，Pout／POUT 分在不同批會各回一次）
+#   與 Tenures／RosterChanges 維持 40，要改先重做一次對照。
+#   IN_MAXENC＝名單做成 URL 之後的長度上限（中文、括號、引號編碼後會膨脹，所以量編碼後的長度；fandom 實測到這個長度沒問題）。
+#   測試 scripts/transfers_board_in_batch_test.py。
+IN_BATCH = 120
+IN_MAXENC = 2400
+
+
+def _batches(vals, n=None, maxenc=None):
+    """名單切批：每批最多 n 個，而且 _in(那一批) 做成 URL 之後不超過 maxenc。順序不變、不丟不重；單一名字就超長的自己一批。"""
+    n = n or IN_BATCH
+    maxenc = maxenc or IN_MAXENC
+    part, size = [], 6   # 6＝左右括號編碼後的長度
+    for v in vals:
+        w = len(urllib.parse.quote_plus('"%s",' % str(v).replace('"', '\\"')))
+        if part and (len(part) >= n or size + w > maxenc):
+            yield part
+            part, size = [], 6
+        part.append(v)
+        size += w
+    if part:
+        yield part
+
+
 def _sister(frm, tm):
     """frm 是 tm 同組織的二隊／青訓隊？（HANJIN BRION Challengers → HANJIN BRION、T1 Esports Academy → T1）"""
     a, b = frm.split(), tm.split()
@@ -368,9 +395,9 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     if need:
         try:
             rows = []
-            for i in range(0, len(need), 40):
+            for part_ in _batches(need):
                 rows += cargo({"tables": "Players", "fields": "Players.OverviewPage=pg,Players.Team=tm",
-                               "where": "Players.OverviewPage IN " + _in(need[i:i + 40]), "limit": "500", "format": "json"})
+                               "where": "Players.OverviewPage IN " + _in(part_), "limit": "500", "format": "json"})
             cur_tm = {key(x["pg"]): x["tm"] for x in rows if x.get("tm")}
             for L in rumor.values():
                 for v in L:
@@ -658,9 +685,9 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
         cand = sorted({e["p"] for x in out for L in x["r"].values() for e in L if e.get("p") and not any(k_ in e for k_ in ("new", "rs", "tip", "r", "pm"))}
                       | {p for x in out for v in x["prev"].values() for p in v})
         rset = {}
-        for i in range(0, len(cand), 40):
+        for part_ in _batches(cand):
             for y in cargo({"tables": "Players", "fields": "Players.OverviewPage=pg,Players.ID=id,Players.Role=ro",
-                            "where": "Players.OverviewPage IN " + _in(cand[i:i + 40]) + " AND Players.IsRetired=1", "limit": "500", "format": "json"}):
+                            "where": "Players.OverviewPage IN " + _in(part_) + " AND Players.IsRetired=1", "limit": "500", "format": "json"}):
                 rset[key(y["pg"])] = (y["pg"], str(y.get("id") or y["pg"]), ROLE_OF.get((y.get("ro") or "").split(",")[0].strip()) or "")
         # 手動退役名單 transfers_ret_manual.json（官方已宣布、wiki 還沒標 IsRetired：paiN 的 CarioK，使用者 2026-11-21）
         try:
@@ -813,9 +840,9 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 trial_keys.add((key(pg_), tkey(tm_)))
         pages_ = sorted({c_[2] for c_ in cand})
         now_tm, retd_, last_tm_ = {}, set(), {}
-        for i in range(0, len(pages_), 40):
+        for part_ in _batches(pages_):
             for y in cargo({"tables": "Players", "fields": "Players.OverviewPage=pg,Players.Team=tm,Players.IsRetired=ret,Players.TeamLast=tl",
-                            "where": "Players.OverviewPage IN " + _in(pages_[i:i + 40]), "limit": "500", "format": "json"}):
+                            "where": "Players.OverviewPage IN " + _in(part_), "limit": "500", "format": "json"}):
                 now_tm[key(y["pg"])] = y.get("tm") or ""
                 last_tm_[key(y["pg"])] = y.get("tl") or ""
                 if str(y.get("ret")) == "1":
@@ -934,9 +961,9 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             if cand2:
                 info = {}
                 pgs = sorted({c_[2]["p"] for c_ in cand2 if c_[2].get("p")})
-                for i in range(0, len(pgs), 40):
+                for part_ in _batches(pgs):
                     for y in cargo({"tables": "Players", "fields": "Players.OverviewPage=pg,Players.ID=id,Players.Team=tm,Players.Role=ro",
-                                    "where": "Players.OverviewPage IN " + _in(pgs[i:i + 40]), "limit": "500", "format": "json"}):
+                                    "where": "Players.OverviewPage IN " + _in(part_), "limit": "500", "format": "json"}):
                         info[key(y["pg"])] = y
                 ids = sorted({c_[2]["n"] for c_ in cand2 if not c_[2].get("p")})
                 by_id = {}
@@ -1121,8 +1148,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
         pk_ = lambda p: str(p or "").replace("_", " ").strip().lower()
         pgs = sorted({e["p"] for e in ents})
         ids_ = {}
-        for i in range(0, len(pgs), 40):
-            for y in cargo({"tables": "Players", "fields": "Players.OverviewPage=pg,Players.ID=id", "where": "Players.OverviewPage IN " + _in(pgs[i:i + 40]), "limit": "500", "format": "json"}):
+        for part_ in _batches(pgs):
+            for y in cargo({"tables": "Players", "fields": "Players.OverviewPage=pg,Players.ID=id", "where": "Players.OverviewPage IN " + _in(part_), "limit": "500", "format": "json"}):
                 ids_[pk_(y["pg"])] = str(y["id"])
         fix = {}
         for e in ents:
