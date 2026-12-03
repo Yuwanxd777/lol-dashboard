@@ -15487,7 +15487,8 @@ function render(){
       // 未排的：全部隊伍一起照 S16 成績排（使用者 2026-12-03「未排的排序都依照S16成績」；原本是照聯賽、轉會評分）——跟卡片上寫的 S16 同一套（rkS）：
       //   WCS 名次 → DCGI 名次 → 聯賽名次 → 升降賽上來的 #Q → 沒有名次 → 傳聞新隊；同一個名次照聯賽順序、再照資料原順序
       const s16K=t=>{ const rk=String(t.rk||""), m=/^([WPIR])(.+)$/.exec(rk), n=v=>parseInt(String(v),10)||99; return t.nt?[5,0]:/^W/.test(rk)?[0,n(m[2])]:t.dc?[1,n(t.dc)]:/^U/.test(rk)?[3,0]:m?[2,n(m[2])]:s2Of(t)?[2,s2Of(t)]:[4,0]; };
-      const pool=teams.filter(t=>!used.has(t.nm)).map((t,i)=>[t,i,s16K(t)]).sort((a,b)=>a[2][0]-b[2][0]||a[2][1]-b[2][1]||lgI[a[0].lg]-lgI[b[0].lg]||a[1]-b[1]).map(x=>x[0]);
+      // 2026-12-03 使用者「未排 如果選多個賽區 那還是要先依照賽區排」⇒ 先照賽區（篩選列的順序），同一賽區裡才照 S16 成績；只看一個賽區時等於純照 S16
+      const pool=teams.filter(t=>!used.has(t.nm)).map((t,i)=>[t,i,s16K(t)]).sort((a,b)=>lgI[a[0].lg]-lgI[b[0].lg]||a[2][0]-b[2][0]||a[2][1]-b[2][1]||a[1]-b[1]).map(x=>x[0]);
       tiHTML=`<div class="card tbTiWrap${en2?" tbTiEn":""}"><div class="tbTiRows${en2?" tbTiEn":""}">${rows}</div>${TS.length<TI_MAX?`<div class="tbTiAddW"><button class="sqLaneBtn tbTiAdd">＋ ${en2?"Add a tier":"新增一列"}</button></div>`:""}<div class="tbTiPoolHd">${en2?"Unranked":"未排"} <span class="tbTiPoolN">${pool.length}</span></div><div class="tbTiZone tbTiPool" data-ti="">${pool.map(card).join("")}</div></div>`; }
     let bHTML="", lastLg="";
     // 聯賽完成度（使用者 2026-12-01「一隊六格 在賽區那邊標示完成度%」）：每隊六格＝五路＋主教練，格子裡至少一人確定（setE，跟打勾同一套）就算完成
