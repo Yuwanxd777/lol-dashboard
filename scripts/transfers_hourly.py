@@ -283,8 +283,29 @@ def _news_keys():
     return out
 
 
+# 複查員可能動到的檔：交辦准改的四個資料檔＋它可以自己重算的 transfers.js。_review_snapshot() 用它們判斷「這次複查有沒有留下任何東西」。
+REVIEW_TOUCH = ("transfers_ptt_src.json", "transfers_official_src.json", "transfers_sheep_src.json", "transfers_fa_manual.json", "transfers.js")
+
+
+def _review_snapshot():
+    """REVIEW_TOUCH 每個檔現在的內容雜湊（看內容不看時間：原樣重寫不算改）。檔案不存在＝None；
+    讀不到＝一個跟誰都不相等的值 ⇒ 前後兩份快照一定不同 ⇒ 當成「有改」，走原本的重抓發布（拿不準就照舊，不可以因此少發一次）。"""
+    import hashlib
+    out = {}
+    for fn in REVIEW_TOUCH:
+        try:
+            with open(os.path.join(ROOT, fn), "rb") as f:
+                out[fn] = hashlib.sha1(f.read()).hexdigest()
+        except FileNotFoundError:
+            out[fn] = None
+        except Exception:
+            out[fn] = object()
+    return out
+
+
 def do_review():
-    """回傳 True＝有叫 claude 複查（之後要重抓一次）。"""
+    """回傳 True＝複查之後要重抓一次、再發布一次。
+    有叫 claude 就回 True；例外（2026-12-03 #4144）：複查沒做成（離開碼非 0／逾時）而且 REVIEW_TOUCH 的檔一個字都沒被改 ⇒ 回 False。"""
     import json
     pend = _pending_ptt()
     keys = _news_keys()
@@ -312,6 +333,7 @@ def do_review():
     todo = "\n".join([f"- 還沒複查的 PTT 文 {len(pend)} 則：" + "；".join(f"{x['id']}《{x.get('title', '')[:30]}》" for x in pend)] if pend else [])
     todo += ("\n" if todo else "") + (f"- 上次複查之後新出現的消息 {len(fresh)} 則（只檢查顯示）：\n" + "\n".join("  " + v for v in fresh[:30]) if fresh else "")
     prompt = REVIEW_BRIEF.replace("{todo}", todo).replace("{now}", f"{datetime.datetime.now():%Y-%m-%d %H:%M}")
+    snap = _review_snapshot()
     log(f"  複查：PTT 待複查 {len(pend)} 則、新消息 {len(fresh)} 則 → 叫 claude")
     try:
         r = subprocess.run([exe, "-p", prompt] + perm + ["--add-dir", ROOT], cwd=ROOT, env=ENV, capture_output=True, text=True,
@@ -329,6 +351,14 @@ def do_review():
         raise SystemExit(1)
     if ok:
         save()
+    elif _review_snapshot() == snap:
+        # 2026-12-03 07:15／07:45 兩班：「複查結束 → 1｜You've hit your 5-hour limit」（claude 三秒就回來，什麼都沒做）。原本照樣回 True ⇒
+        # 重抓→匯出→commit（複查後）→守門→push→部署又整套做一次，那兩個「複查後」commit 的內容只有 transfers.js 的抓取時間那一行。
+        # 沒做成＋沒留下任何改動 ⇒ 第二次發布沒有東西可發，省掉；state 沒存，「這一輪要看的」下一班會原封不動再交辦一次。
+        # 沒做成但資料檔有被改（做到一半逾時、額度中途用完）⇒ 照舊回 True，把改到一半的部分重抓發布（跟修之前一樣）。
+        # 改這段跑 transfers_hourly_review_test.py。
+        log("  複查沒做成，資料檔也沒有被改 ⇒ 不重抓、不再發布一次（這一輪要看的留到下一班重試）")
+        return False
     return True
 
 
