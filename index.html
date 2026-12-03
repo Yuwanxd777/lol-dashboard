@@ -1070,7 +1070,8 @@
   .tbTiLbT{min-width:1ch;max-width:100%;text-align:center;font-weight:900;line-height:1.15;overflow-wrap:anywhere;outline:0;border-radius:4px}
   .tbTiLbT:focus{box-shadow:0 0 0 2px rgba(16,20,29,.55)}
   .tbTiDel{position:absolute;left:3px;top:3px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:rgba(16,20,29,.3);color:#10141d;font-size:17px;font-weight:900;line-height:22px;text-align:center;cursor:pointer;opacity:0}
-  .tbTiRow:hover .tbTiDel{opacity:.6}.tbTiRow .tbTiDel:hover{opacity:1;background:rgba(16,20,29,.6);color:#fff}
+  /* 刪除鈕只在滑到左邊那塊色塊（列名）上才出現，滑到同一列的隊伍卡片上不出現（使用者 2026-12-03「移動到Tier色塊的部分才顯示刪除鈕」；原本是整列 hover） */
+  .tbTiLb:hover .tbTiDel{opacity:.6}.tbTiLb .tbTiDel:hover{opacity:1;background:rgba(16,20,29,.6);color:#fff}
   .tbTiAddW{margin:8px 0 0}.tbTiAddW .tbTiAdd{font-size:15px;padding:6px 16px}
   .tbTiZone{display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px;padding:10px;min-height:104px;box-sizing:border-box}   /* 空的列矮一點：一開始每列全空，下面的未排區才不會被推到畫面外 */
   .tbTiZone.tbTiOver{background:rgba(255,255,255,.07)}
