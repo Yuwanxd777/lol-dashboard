@@ -660,19 +660,34 @@ def _cargo_cached(B):
     except Exception:
         cache = {}
     now = time.time(); stat = {"hit": 0, "miss": 0}
+    full = {}   # 查詢鍵 → (表, limit, where 開頭)：回傳列數＝limit ⇒ 很可能被截斷（#4159）
     cache = {k: v for k, v in cache.items() if now - v[0] < 6 * 3600}   # 過期的整個丟掉，檔案不會一直長
 
     def ttl(params):
         return 5 * 60 if cc_is_live(params.get("tables")) else 6 * 3600
+
+    def note_full(k, params, r):
+        """回傳列數到了 limit 就記下來（命中快取的也算：快取裡那份一樣是截斷的）。
+        2026-12-03 #4158 陣容表 build ④ 的 RosterChanges 回滿 5000 列、靜靜截掉 687 列，是靠臨時腳本翻快取才看到的
+        ⇒ 改成每班固定印一個數字。呼叫端有「回滿就拆半重問」的（player_roles、rc_by_teams），拆之前那一把也會算進來，
+        所以 K>0 不一定是掉資料，要看下面列出的是哪幾個查詢、呼叫端有沒有自己補。"""
+        try:
+            lim = int(str(params.get("limit") or "").strip())
+        except ValueError:
+            return
+        if lim > 0 and isinstance(r, list) and len(r) >= lim:
+            full[k] = (str(params.get("tables") or ""), lim, " ".join(str(params.get("where") or "").split())[:70])
 
     def cargo(params):
         k = json.dumps(params, sort_keys=True, ensure_ascii=False)
         v = cache.get(k)
         if v and time.time() - v[0] < ttl(params) and os.environ.get("TR_NOCACHE") != "1":
             stat["hit"] += 1
+            note_full(k, params, v[1])
             return json.loads(json.dumps(v[1]))   # 深拷貝：呼叫端會改回傳的列
         r = raw_cargo(params)
         stat["miss"] += 1
+        note_full(k, params, r)
         cache[k] = [time.time(), r]
         return r
 
@@ -684,7 +699,9 @@ def _cargo_cached(B):
             os.replace(tmp, CC_PATH)
         except Exception as e:
             print(f"Cargo 快取寫入失敗（略過）：{type(e).__name__}")
-        print(f"Cargo 快取：命中 {stat['hit']}、實際查詢 {stat['miss']}")
+        for tb, lim, wh in sorted(full.values()):
+            print(f"  回滿上限的查詢：{tb}｜limit {lim}｜{wh}")
+        print(f"Cargo 快取：命中 {stat['hit']}、實際查詢 {stat['miss']}、回滿上限 {len(full)} 個")   # 這行要留在最後：transfers_hourly 的日誌取尾巴
     B.cargo = cargo
     return save
 
