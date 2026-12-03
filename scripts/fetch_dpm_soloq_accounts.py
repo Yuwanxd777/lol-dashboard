@@ -438,6 +438,98 @@ JS_MANY = """async(us)=>Promise.all(us.map(async u=>{ try{ const r=await fetch(u
 _VARIANTS = lambda pl: [v for v in dict.fromkeys([pl, pl[:1].upper() + pl[1:], pl.title(), pl.upper(), pl.lower()]) if v]
 _OK = lambda j: [a for a in ((j or {}).get("players") or []) if a.get("puuid") and a.get("gameName") and a.get("tagLine")]
 
+# ── 2026-12-03 #4148：查無名單的負快取＋輪替 ─────────────────────────────────
+# 病（LOG #4147）：「探索新增」名單 11-15 22:00 起 41 → 60 位，幾乎全是 dpm 查無的二級聯賽／國家隊選手，每位每班問 5 個
+#   大小寫變體 ≈ 300 個問不到東西的請求 ⇒ dpm 限流（封鎖約 9～10 分鐘）⇒ 歸屬複查、⑤b 盤查、⑤d fetch_soloq_update
+#   （每班白等 360 秒）全部撞牆。60 班留底：之前 ⑤d 被擋 4／24 班、之後 29／36 班。
+# 改法：探索名單（＝完全沒有帳號的人，跳過不問的結果跟查無一模一樣）裡，連續 MISS_STREAK 班「每個變體都乾淨回 200／404
+#   而查無」的名字進負快取；之後每班只輪到 1／MISS_ROT 重問（crc32(名字)+時段 均勻分散，不會同一班全部回來），
+#   其餘這班不問。代價：dpm 新收錄這種邊緣選手，最慢晚 MISS_ROT 班（3 天）才抓到。
+# 保險：①限流／伺服器錯誤／evaluate 例外造成的查無**不算數**（_CLEAN_MISS 只收每個變體都拿到 200／404 的）；
+#   ②同一個時段（12 小時）重跑不重複加次數；③快取檔不在／壞掉／--no-miss-cache ⇒ 全部照舊問；④有帳號的人、
+#   S17 名單補查的人永遠照問；⑤只有 --apply 才寫快取。沙盒 scripts/fetch_dpm_miss_cache_test.py。
+import zlib
+MISS_CACHE = os.path.join(ROOT, "csv_cache", "dpm_pros_miss.json")
+MISS_STREAK = 3        # 連續幾班乾淨查無才開始輪替
+MISS_ROT = 6           # 進輪替後每幾班重問一次（一天兩班 ⇒ 3 天）
+MISS_SLOT_SEC = 43200  # 時段長度：12 小時（UTC 整點切，本地 08:00／20:00 ⇒ 10:00 與 22:00 兩班各落在一格）
+_CLEAN_MISS = set()    # 這次執行裡「每個變體都乾淨查無」的名字（fetch_pros_rest 記）
+
+
+def miss_slot(now=None):
+    return int((time.time() if now is None else now) // MISS_SLOT_SEC)
+
+
+def load_miss_cache(path=None):
+    """讀不到／不是 {名字: {…}} ⇒ 空字典＝全部照舊問。path=None 才讀模組常數（測試好接管）。"""
+    path = MISS_CACHE if path is None else path
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    return {k: v for k, v in d.items() if isinstance(v, dict)}
+
+
+def save_miss_cache(cache, path=None):
+    path = MISS_CACHE if path is None else path
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+
+
+def _streak(e):
+    try:
+        return int((e or {}).get("streak") or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
+def miss_plan(cache, explore, slot, exempt=()):
+    """回 (這班跳過不問的名字 set, 這班輪到重問的名字 list)。沒達門檻／exempt 的兩邊都不在＝照舊問。"""
+    skip, due = set(), []
+    for n in dict.fromkeys(explore):
+        if n in exempt or _streak(cache.get(n)) < MISS_STREAK:
+            continue
+        if (zlib.crc32(n.encode("utf-8")) + slot) % MISS_ROT == 0:
+            due.append(n)
+        else:
+            skip.add(n)
+    return skip, due
+
+
+def miss_update(cache, explore, clean, hit, skip, slot, today):
+    """算新的快取內容（不寫檔）。只留還在探索名單裡的名字：
+    跳過的原樣留；dpm 有回選手的（hit）拿掉；乾淨查無的次數 +1（同一時段只加一次）；問了但不乾淨的（限流…）原樣留。"""
+    new = {}
+    for n in dict.fromkeys(explore):
+        e = cache.get(n)
+        e = dict(e) if isinstance(e, dict) else {}
+        if n in skip:
+            if e:
+                new[n] = e
+            continue
+        if n in hit:
+            continue
+        if n in clean:
+            if e.get("slot") != slot:
+                e["streak"] = _streak(e) + 1
+            e["slot"] = slot
+            e.setdefault("since", today)
+            e["last"] = today
+            new[n] = e
+        elif e:
+            new[n] = e
+    return new
+
+
+def query_names(roster, skip=()):
+    """這班真的要去問 /v1/pros 的名字（名單順序不變，只拿掉負快取說這班不問的）。"""
+    return [pl for pl, _ in roster if pl not in skip]
+
 
 def fetch_pro_seq(pg, pl):
     """舊路徑：逐個名字變體查，第一個有結果的就用。"""
@@ -508,10 +600,13 @@ def fetch_pros_rest(pg, names, st_by=None):
     evaluate 例外 → 那一塊還沒定案的名字全退回，但不減半。"""
     out = {}
     pairs = []
+    _want, _got = {}, {}     # #4148：每個名字該問幾個變體／實際拿到的狀態（全是 200／404 才算乾淨查無）
     for n in names:
         vs = _VARIANTS(n)
         st = (st_by or {}).get(n)
-        pairs += [(n, v) for v in (vs[1:] if st in (200, 404) else vs)]
+        _mine = [(n, v) for v in (vs[1:] if st in (200, 404) else vs)]
+        _want[n] = len(_mine)
+        pairs += _mine
     k = 0
     while k < len(pairs):
         chunk = pairs[k:k + max(1, _BS[0])]
@@ -532,6 +627,8 @@ def fetch_pros_rest(pg, names, st_by=None):
                 if n not in out:
                     out[n] = fetch_pro_seq(pg, n)
             continue
+        for (n, _), r in zip(chunk, res):
+            _got.setdefault(n, []).append((r or {}).get("st"))
         badn = {n for (n, _), r in zip(chunk, res) if _BAD((r or {}).get("st"))}
         if badn:
             _BS[0] = max(3, _BS[0] // 2)
@@ -550,6 +647,9 @@ def fetch_pros_rest(pg, names, st_by=None):
             if plist:
                 out[n] = plist
     for n in names:
+        # #4148：沒走逐一退路（走了 out 裡就有）、該問的變體全問到、狀態全是 200／404 ⇒ 乾淨查無
+        if n not in out and len(_got.get(n, [])) == _want.get(n, -1) and all(s in (200, 404) for s in _got.get(n, [])):
+            _CLEAN_MISS.add(n)
         out.setdefault(n, [])
     return out
 
@@ -737,6 +837,16 @@ def main():
         print(f"S17 名單補查 {len(s17_new)} 位：{[t + '|' + p for p, t in s17_new]}", flush=True)
     print(f"探索新增 {len(new_players)} 位無帳號的出場選手：{[t + '|' + p for p, t in new_players][:30]}{'…' if len(new_players) > 30 else ''}", flush=True)
 
+    # #4148 查無負快取＋輪替：探索名單裡連續查無的名字，這班只輪到一部分重問（說明在 MISS_CACHE 那段）
+    _mc_on = "--no-miss-cache" not in sys.argv
+    _explore = [pl for pl, _ in new_players]
+    _slot = miss_slot()
+    _miss_cache = load_miss_cache() if _mc_on else {}
+    _skip, _due = miss_plan(_miss_cache, _explore, _slot, exempt={pl for pl, _ in s17_new})
+    if _skip or _due:
+        print(f"查無負快取：探索名單 {len(_explore)} 位裡 {len(_skip) + len(_due)} 位已連續 ≥{MISS_STREAK} 班乾淨查無 ⇒ "
+              f"這班輪到 {len(_due)} 位重問、跳過 {len(_skip)} 位（每位約 {MISS_ROT // 2} 天重問一次；--no-miss-cache 全問）", flush=True)
+
     try:
         from playwright.sync_api import sync_playwright
     except Exception:
@@ -797,9 +907,9 @@ def main():
         n_hit = n_miss = 0
         # 先整批查完（dpm /v1/pros 區分大小寫：比賽數據常是小寫(ceo/xyno)但 dpm 顯示名是 Ceo/Xyno
         # → 第一個變體查無時 fetch_pros_batch 會退回逐變體路徑）
-        _names_all = [pl for pl, _ in roster]
+        _names_all = query_names(roster, _skip)     # #4148：負快取說這班不問的名字不送（結果等同查無）
         _plist_by = {}
-        _stat_reset(); _tq0 = time.time()
+        _stat_reset(); _CLEAN_MISS.clear(); _tq0 = time.time()
         for _chunk in _iter_batches(_names_all):
             _plist_by.update(fetch_pros_batch(pg, _chunk))
         print("  " + _stat_line(time.time() - _tq0), flush=True)     # #115：逐批分項（限流那一批只重查出事的名字）
@@ -833,7 +943,19 @@ def main():
                 print(f"  ...{i}/{len(roster)}（命中 {n_hit}）", flush=True)
     except BaseException:
         _shutdown(); raise
-    print(f"dpm /v1/pros：命中 {n_hit} 位、查無 {n_miss} 位", flush=True)
+    _mc_note = f"（其中 {len(_skip)} 位是查無負快取跳過、這班沒問）" if _skip else ""
+    print(f"dpm /v1/pros：命中 {n_hit} 位、查無 {n_miss} 位{_mc_note}", flush=True)
+    if _mc_on:
+        try:
+            _mc_new = miss_update(_miss_cache, _explore, set(_CLEAN_MISS), {n for n in _explore if _plist_by.get(n)},
+                                  _skip, _slot, TODAY)
+            if apply:
+                save_miss_cache(_mc_new)
+            print(f"  查無負快取{'已更新' if apply else '（乾跑不寫）'}：記 {len(_mc_new)} 位、達門檻 "
+                  f"{sum(1 for _e9 in _mc_new.values() if _streak(_e9) >= MISS_STREAK)} 位；這班探索名單乾淨查無 "
+                  f"{len(_CLEAN_MISS & set(_explore))} 位", flush=True)
+        except Exception as _e:
+            print(f"（查無負快取寫入失敗，不影響帳號檔：{_e}）", flush=True)
 
     # 重建：dpm 為主隊→整換 dpm；其餘→union（保留現有再補 dpm）
     new_acc = []
