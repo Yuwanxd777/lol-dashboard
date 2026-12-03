@@ -1081,10 +1081,10 @@
      ②「Tier隊伍框的選手ID拿掉 滑動到選手評分的地方才顯示選手+各自分數」③「隊伍框去除聯賽標示以及綠勾 然後底下的數據全部移動到隊徽右側」
      ⇒ 現在＝348×150 的橫卡：左邊隊徽 128px（原檔就是 128×128，再放大會糊）、右邊由上到下隊名／轉會／選手／S16。聯賽只剩卡片左緣那條聯賽色。
      未排區的卡片整張縮成 0.7 倍（60 隊原尺寸要 10 排）；排進列裡就是原尺寸 */
-  .tbTiCard{width:456px;box-sizing:border-box;background:#1b2338;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--lgc);border-radius:10px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
-  /* 456＝2560 寬一排還排得下 5 張的上限（1920 寬一排 3 張）：上方那一行要放隊名＋三個項目，再窄字就得縮（使用者要 2K 下看得清楚）。
-     英文版標籤（Transfer／Players）比中文寬 50px ⇒ 卡片不能再寬，改把那一行的字與間距各縮一級 */
-  .tbTiEn .tbTiHd1{gap:9px}.tbTiEn .tbTiHd{zoom:.92}.tbTiEn .tbTiSt{gap:9px;font-size:16px}.tbTiEn .tbTiS>i{font-size:11.5px}
+  .tbTiCard{width:410px;box-sizing:border-box;background:#1b2338;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--lgc);border-radius:10px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
+  /* 卡片寬度＝內容需要多寬就多寬、每張一樣寬（使用者 2026-12-03「卡片寬度一致就好 右邊不要留這麼空 然後上面那排字 大小一樣即可」）：
+     上方那一行隊名／標籤／數字同一個字級（只靠粗細與顏色分），寬度取 60 隊裡那一行最長的；英文版標籤比較長 ⇒ 卡片寬一點 */
+  .tbTiEn .tbTiCard{width:458px}
   .tbTiPool .tbTiCard{zoom:.7}
   .tbTiCard:hover{border-top-color:rgba(255,255,255,.28);border-right-color:rgba(255,255,255,.28);border-bottom-color:rgba(255,255,255,.28)}
   .tbTiCard.tbTiDrag{opacity:.35}
@@ -1093,16 +1093,16 @@
   .tbTiTop{display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:14px;align-items:center}
   .tbTiLogo{width:128px;height:128px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;overflow:hidden}
   /* 上方一行：隊名＋三個項目（標籤小字＋數字），全部共用基線，墨水中心由 tiLv() 對齊（使用者 2026-12-03「每個項目的標籤名跟數據要水平」）；右邊留給眼睛 */
-  .tbTiHd1{display:flex;align-items:baseline;gap:12px;padding-right:30px;margin-bottom:8px;white-space:nowrap;line-height:1.25}
+  .tbTiHd1{display:flex;align-items:baseline;gap:10px;padding-right:28px;margin-bottom:8px;white-space:nowrap;line-height:1.25;font-size:15px;font-variant-numeric:tabular-nums}
   .tbTiHd{font-weight:900}
-  .tbTiSt{display:flex;align-items:baseline;gap:12px;font-size:17px;font-variant-numeric:tabular-nums}
+  .tbTiSt{display:flex;align-items:baseline;gap:10px}
   .tbTiS{display:inline-flex;align-items:baseline;gap:4px}
-  .tbTiS>i{font-style:normal;font-size:13px;color:var(--tx2)}
+  .tbTiS>i{font-style:normal;color:var(--tx2)}
   .tbTiS b{font-weight:800}
   /* 右邊五路先發：路線圖＋名字，五列平均分在隊徽的高度裡 */
-  .tbTiRo{display:flex;flex-direction:column;justify-content:space-between;height:128px;padding:3px 0;box-sizing:border-box;min-width:0}
-  .tbTiP{display:flex;align-items:center;gap:9px;font-size:19px;line-height:1;white-space:nowrap}
-  .tbTiP img{width:20px;height:20px;object-fit:contain;flex:none}
+  .tbTiRo{display:flex;flex-direction:column;justify-content:space-between;height:128px;padding:2px 0;box-sizing:border-box;min-width:0}
+  .tbTiP{display:flex;align-items:center;gap:9px;font-size:21px;line-height:1;white-space:nowrap}
+  .tbTiP img{width:21px;height:21px;object-fit:contain;flex:none}
   .tbTiP b{font-weight:700}
   /* 卡片右上的眼睛：點了開明細小框（三段並排）。圖示用跟 .tbEye 同一套線條 */
   .tbTiCard{position:relative}
@@ -15474,9 +15474,9 @@ function render(){
       const tiPick=L0=>{ const L=L0.filter(e=>!lxOut(e)), c=e=>tbCls(e).split(" ")[0], inn=L.filter(e=>/^(tbNew|tbRs|tbStay|tbPm)$/.test(c(e))); if(inn.length)return inn[0];
         const ru=L.filter(e=>c(e)==="tbY").sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))); return ru[0]||L.find(e=>/^tbExp(?: |$)/.test(tbCls(e))&&!/tbGone/.test(tbCls(e)))||L.find(e=>c(e)==="tbOut")||null; };
       const card=t=>{ const rt=rateOf(t), v=rt&&rt.items.length?rt.sum:null, rk=rkS(t), lc=LGC[t.lg]||"var(--gold)";
-        const nm=rowNm(t), nfs=nm.length<=4?24:nm.length<=5?21:18;   // 隊名字級照字數縮：上方那一行還要放三個項目
+        const nm=rowNm(t);
         const ro=["TOP","JNG","MID","BOT","SUP"].map(r=>{ const e=tiPick((t.r||{})[r]||[]); return `<div class="tbTiP">${POS_IMG[r]?`<img src="${POS_IMG[r]}" alt="" title="${BLN[r]}">`:""}${e?`<b class="tbN ${tbCls(e)}">${esc(pn(e.n))}</b>`:`<b class="tbMuted">–</b>`}</div>`; }).join("");
-        return `<div class="tbTiCard" draggable="true" data-tm="${esc(t.nm)}" style="--lgc:${lc}">${eyeT(t)}<div class="tbTiHd1"><b class="tbTiHd" style="font-size:${nfs}px">${esc(nm)}</b>`
+        return `<div class="tbTiCard" draggable="true" data-tm="${esc(t.nm)}" style="--lgc:${lc}">${eyeT(t)}<div class="tbTiHd1"><b class="tbTiHd">${esc(nm)}</b>`
           +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?"）":""}</b>`)}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu)}${stc(S16L,rk?`<b>${esc(rk)}</b>`:mu)}</div></div>`
           +`<div class="tbTiTop"><div class="tbTiLogo">${teamLogoHTML(tAb(t.nm),128,false,t.nm)||teamLogoHTML(tAb(t.tm),128,false,t.tm)||esc(nm)}</div><div class="tbTiRo">${ro}</div></div></div>`; };
       const rows=TS.map((x,i)=>{ const L=x.L.filter(n=>byNm.has(n)&&!used.has(n)&&used.add(n));
@@ -15648,7 +15648,7 @@ function render(){
           if(TI){   // 戰隊 Tier 表：只截各列（未排的不進圖、刪除鈕拿掉）；寬度從窄往寬試、挑第一個「高度不超過寬度」的（最接近正方形），整張等比縮放置中進 2000×2000
             const src=main.querySelector(".tbTiRows"); if(src){ const h=mkHost(1200,""); h.dataset.noic="1"; h.querySelector(".trShHdRow b").textContent=en2?"2027 Season Team Tier List":"S17 戰隊 Tier 表";
               const c=src.cloneNode(true); c.querySelectorAll(".tbTiCard").forEach(x=>{ x.classList.remove("tbTiIns","tbTiDrag"); x.removeAttribute("draggable"); }); c.querySelectorAll(".tbTiOver").forEach(x=>x.classList.remove("tbTiOver")); c.querySelectorAll(".tbTiDel,.tbTiEye").forEach(x=>x.remove()); c.querySelectorAll("[contenteditable]").forEach(x=>x.removeAttribute("contenteditable")); c.querySelectorAll(".tbTiLb").forEach(x=>x.removeAttribute("title")); h.appendChild(c);
-              for(let n=2;n<=16;n++){ h.style.width=(44+96+2+20+n*466-10)+"px";   /* 卡片 348（英文版 380）＋間距 10 */ if(h.offsetHeight<=h.offsetWidth)break; }
+              for(let n=2;n<=16;n++){ h.style.width=(44+96+2+20+n*(en2?468:420)-10)+"px";   /* 卡片 348（英文版 380）＋間距 10 */ if(h.offsetHeight<=h.offsetWidth)break; }
               await out(h,"S17_LoL_Tier",null); } }
           else{
           // ── 整批截圖共用同一套版面（使用者 2026-11-21「截圖的邊框位置 以及每一欄的寬度應該要是一致的」）──
