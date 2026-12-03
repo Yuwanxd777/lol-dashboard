@@ -1081,10 +1081,10 @@
      ②「Tier隊伍框的選手ID拿掉 滑動到選手評分的地方才顯示選手+各自分數」③「隊伍框去除聯賽標示以及綠勾 然後底下的數據全部移動到隊徽右側」
      ⇒ 現在＝348×150 的橫卡：左邊隊徽 128px（原檔就是 128×128，再放大會糊）、右邊由上到下隊名／轉會／選手／S16。聯賽只剩卡片左緣那條聯賽色。
      未排區的卡片整張縮成 0.7 倍（60 隊原尺寸要 10 排）；排進列裡就是原尺寸 */
-  .tbTiCard{width:380px;box-sizing:border-box;background:#1b2338;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--lgc);border-radius:10px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
+  .tbTiCard{width:352px;box-sizing:border-box;background:#1b2338;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--lgc);border-radius:10px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
   /* 卡片寬度＝內容需要多寬就多寬、每張一樣寬（使用者 2026-12-03「卡片寬度一致就好 右邊不要留這麼空 然後上面那排字 大小一樣即可」）：
      上方那一行隊名／標籤／數字同一個字級（只靠粗細與顏色分），寬度取 60 隊裡那一行最長的；英文版標籤比較長 ⇒ 卡片寬一點 */
-  .tbTiEn .tbTiCard{width:430px}
+  .tbTiEn .tbTiCard{width:400px}
   .tbTiPool .tbTiCard{zoom:.7}
   .tbTiCard:hover{border-top-color:rgba(255,255,255,.28);border-right-color:rgba(255,255,255,.28);border-bottom-color:rgba(255,255,255,.28)}
   .tbTiCard.tbTiDrag{opacity:.35}
@@ -15480,7 +15480,7 @@ function render(){
         const nm=rowNm(t);
         const ro=["TOP","JNG","MID","BOT","SUP"].map(r=>{ const e=tiPick((t.r||{})[r]||[]); return `<div class="tbTiP">${POS_IMG[r]?`<img src="${POS_IMG[r]}" alt="" title="${BLN[r]}">`:""}${e?`<b class="tbN ${tbCls(e)}">${esc(pn(e.n))}</b>`:`<b class="tbMuted">–</b>`}</div>`; }).join("");
         return `<div class="tbTiCard" draggable="true" data-tm="${esc(t.nm)}" style="--lgc:${lc}">${eyeT(t)}<div class="tbTiHd1"><b class="tbTiHd">${esc(nm)}</b>`
-          +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?"）":""}</b>`)}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu)}${stc(S16L,rk?`<b>${esc(rk)}</b>`:mu)}</div></div>`
+          +`<div class="tbTiSt">${stc(en2?"Transfer":"轉會",v==null?mu:`<b class="${rcls(rt.lo,rt.hi)}">${rtxI(rt.lo,rt.hi)}</b>`)}${stc(en2?"Players":"選手",rt&&rt.plN?`<b>${Math.round(rt.pl)}</b>`:mu)}${stc(S16L,rk?`<b>${esc(rk)}</b>`:mu)}</div></div>`
           +`<div class="tbTiTop"><div class="tbTiLogo">${teamLogoHTML(tAb(t.nm),128,false,t.nm)||teamLogoHTML(tAb(t.tm),128,false,t.tm)||esc(nm)}</div><div class="tbTiRo">${ro}</div></div></div>`; };
       const rows=TS.map((x,i)=>{ const L=x.L.filter(n=>byNm.has(n)&&!used.has(n)&&used.add(n));
         return `<div class="tbTiRow${i===TS.length-1?" tbTiLast":""}"><div class="tbTiLb" style="background:${tiCol(i,TS.length)}" title="${en2?"Click to rename":"點一下改名"}"><span class="tbTiLbT" contenteditable="true" spellcheck="false" style="font-size:${tiFs(x.n)}px">${esc(x.n)}</span>${TS.length>1?`<button class="tbTiDel" title="${en2?"Remove this tier":"刪除這一列"}">×</button>`:""}</div><div class="tbTiZone" data-ti="${i}">${L.map(n=>card(byNm.get(n))).join("")}</div></div>`; }).join("");
@@ -15651,7 +15651,7 @@ function render(){
           if(TI){   // 戰隊 Tier 表：只截各列（未排的不進圖、刪除鈕拿掉）；寬度從窄往寬試、挑第一個「高度不超過寬度」的（最接近正方形），整張等比縮放置中進 2000×2000
             const src=main.querySelector(".tbTiRows"); if(src){ const h=mkHost(1200,""); h.dataset.noic="1"; h.querySelector(".trShHdRow b").textContent=en2?"2027 Season Team Tier List":"S17 戰隊 Tier 表";
               const c=src.cloneNode(true); c.querySelectorAll(".tbTiCard").forEach(x=>{ x.classList.remove("tbTiIns","tbTiDrag"); x.removeAttribute("draggable"); }); c.querySelectorAll(".tbTiOver").forEach(x=>x.classList.remove("tbTiOver")); c.querySelectorAll(".tbTiDel,.tbTiEye").forEach(x=>x.remove()); c.querySelectorAll("[contenteditable]").forEach(x=>x.removeAttribute("contenteditable")); c.querySelectorAll(".tbTiLb").forEach(x=>x.removeAttribute("title")); h.appendChild(c);
-              for(let n=2;n<=16;n++){ h.style.width=(44+96+2+20+n*(en2?440:390)-10)+"px";   /* 卡片 348（英文版 380）＋間距 10 */ if(h.offsetHeight<=h.offsetWidth)break; }
+              for(let n=2;n<=16;n++){ h.style.width=(44+96+2+20+n*(en2?410:362)-10)+"px";   /* 卡片 348（英文版 380）＋間距 10 */ if(h.offsetHeight<=h.offsetWidth)break; }
               await out(h,"S17_LoL_Tier",null); } }
           else{
           // ── 整批截圖共用同一套版面（使用者 2026-11-21「截圖的邊框位置 以及每一欄的寬度應該要是一致的」）──
