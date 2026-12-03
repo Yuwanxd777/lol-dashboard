@@ -673,6 +673,12 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 for sub_ in ([e for e in cell if e.get("sr") == "HC"], [e for e in cell if e.get("sr") != "HC"]):
                     sr_of_ = {(e["p"] or e["n"]): (e.get("sr") or "C") for e in sub_}
                     sub_, mv_ = _lane_rules(sub_)
+                    # 2026-12-03 使用者「但現在後勤區的藍字也直接不顯示 放到FA區」：後勤那一組，藍字（合約到期／無紀錄、沒有續約、新加入、升任、
+                    #   傳聞去向）的人不管同組有沒有新人，一律移出格子（上一位）、只列自由人。主教練那一組不套（使用者只講後勤）
+                    if sub_ and sub_[0].get("sr") != "HC":
+                        blue_ = [e for e in sub_ if not any(k_ in e for k_ in ("new", "rs", "tip", "pm", "lx", "r", "gone", "ro")) and (not e.get("c") or e["c"] < today)]
+                        mv_ = mv_ + [e["p"] or e["n"] for e in blue_]
+                        sub_ = [e for e in sub_ if e not in blue_]
                     for p_ in mv_:
                         msr[key(p_)] = sr_of_.get(p_, "C")   # 上一位要知道他原本是主教練還是後勤（前端分兩欄）
                         staff_moved.add((key(p_), tm))        # 被規則移出格子的教練 ⇒ 比照選手列進自由人
