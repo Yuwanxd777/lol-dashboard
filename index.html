@@ -3889,7 +3889,7 @@ if(window.PROMO_ABBR)Object.entries(PROMO_ABBR).forEach(([n,s])=>{PROMO_TABBR[no
 // 結果快取（2026-10-23 效能體檢：預測頁首次 820ms，abbrOf＋normT 佔 350ms＝同一批隊名被換算幾十萬次）；
 //   縮寫表一變就清：TABBR 重建（initData）、USER_TABBR 手動改（兩處）都呼叫 abbrReset()
 let _ABC=new Map(); const abbrReset=()=>{ _ABC=new Map(); };
-const abbrOf=t=>{ let v=_ABC.get(t); if(v!==undefined)return v; const k=normT(t); v=(USER_TABBR[k]||TABBR[k]||STATIC_TABBR[k]||PROMO_TABBR[k]||WIKI_TABBR[k]||(window.LP_TABBR||{})[k]||"").toUpperCase().replace(/\./g,""); _ABC.set(t,v); return v; }; // 最後兜底＝Leaguepedia 全名→Short（team_abbr_wiki.js，歷史次級隊）
+const abbrOf=t=>{ let v=_ABC.get(t); if(v!==undefined)return v; const k=normT(t); v=(USER_TABBR[k]||TABBR[k]||STATIC_TABBR[k]||PROMO_TABBR[k]||WIKI_TABBR[k]||(window.LP_TABBR||{})[k]||"").toUpperCase().replace(/\./g,""); if(!v){ const m=/^(.+?)\s+academy$/.exec(k), p=m?teamFix(abbrOf(m[1])):""; if(p)v=p+"A"; }   /* 使用者 2026-12-04「未來所有 Academy 都縮寫成A」：各表都查不到的「X Academy」＝母隊縮寫＋A（SRA、C9A…）；表裡已經有縮寫的照舊 */ _ABC.set(t,v); return v; }; // 最後兜底＝Leaguepedia 全名→Short（team_abbr_wiki.js，歷史次級隊）
 const TEAM_ALIAS={GENG:"GEN",TLAW:"TL",AGAL:"AL",DNF:"DNS",KRX:"DRX"}; const teamFix=t=>TEAM_ALIAS[t]||t; // 全域縮寫統一(GENG→GEN；TLAW=Team Liquid 積分標籤→TL；AGAL=Anyone's Legend 更名(AG.AL)→AL；DNF→DNS＝DN Freecs 比賽改名 DNS；KRX→DRX＝積分帳號別名，主資料用 DRX)
 // 積分鍵解析（鐵則：拿「比賽資料的隊名/選手名」去查積分資料，一律經 sqKey，不可直接組字串）
 // SOLOQ_MATCH_IDX.players / SOLOQ_RECENT.players / __SQCACHE 的鍵＝積分帳號檔的「隊縮寫|選手名」，與比賽資料端有兩種落差：
