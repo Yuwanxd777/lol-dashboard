@@ -1076,8 +1076,9 @@
   .tbTiAddW{margin:8px 0 0}.tbTiAddW .tbTiAdd{font-size:15px;padding:6px 16px}
   .tbTiZone{display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px;padding:10px;min-height:104px;box-sizing:border-box}   /* 空的列矮一點：一開始每列全空，下面的未排區才不會被推到畫面外 */
   .tbTiZone.tbTiOver{background:rgba(255,255,255,.07)}
-  .tbTiPoolHd{margin:18px 2px 6px;font-size:16px;font-weight:800;color:var(--tx2)}
-  .tbTiPool{border:1px dashed var(--line);border-radius:10px}
+  /* 「未排 N」放在未排框裡的右下角（使用者 2026-12-04「未排 56 移動到右下框內」）；框底多留一條給它，卡片不會壓到字 */
+  .tbTiPoolHd{position:absolute;right:12px;bottom:8px;font-size:16px;font-weight:800;color:var(--tx2);pointer-events:none}
+  .tbTiPool{position:relative;margin-top:18px;padding-bottom:36px;border:1px dashed var(--line);border-radius:10px}
   /* 卡片（使用者 2026-12-03，同一天改了三次）：①「隊徽要非常大 2K解析度下觀眾能看得很明顯 其餘的數據也要大一點 整體呈現5:4 左右的長寬」
      ②「Tier隊伍框的選手ID拿掉 滑動到選手評分的地方才顯示選手+各自分數」③「隊伍框去除聯賽標示以及綠勾 然後底下的數據全部移動到隊徽右側」
      ⇒ 現在＝348×150 的橫卡：左邊隊徽 128px（原檔就是 128×128，再放大會糊）、右邊由上到下隊名／轉會／選手／S16。聯賽只剩卡片左緣那條聯賽色。
@@ -15509,7 +15510,7 @@ function render(){
       const s16K=t=>{ const rk=String(t.rk||""), m=/^([WPIR])(.+)$/.exec(rk), n=v=>parseInt(String(v),10)||99; return t.nt?[5,0]:/^W/.test(rk)?[0,n(m[2])]:t.dc?[1,n(t.dc)]:/^U/.test(rk)?[3,0]:m?[2,n(m[2])]:s2Of(t)?[2,s2Of(t)]:[4,0]; };
       // 2026-12-03 使用者「未排 如果選多個賽區 那還是要先依照賽區排」⇒ 先照賽區（篩選列的順序），同一賽區裡才照 S16 成績；只看一個賽區時等於純照 S16
       const pool=teams.filter(t=>!used.has(t.nm)).map((t,i)=>[t,i,s16K(t)]).sort((a,b)=>lgI[a[0].lg]-lgI[b[0].lg]||a[2][0]-b[2][0]||a[2][1]-b[2][1]||a[1]-b[1]).map(x=>x[0]);
-      tiHTML=`<div class="card tbTiWrap${en2?" tbTiEn":""}"><div class="tbTiRows${en2?" tbTiEn":""}">${rows}</div>${TS.length<TI_MAX?`<div class="tbTiAddW"><button class="sqLaneBtn tbTiAdd">＋ ${en2?"Add a tier":"新增一列"}</button></div>`:""}<div class="tbTiPoolHd">${en2?"Unranked":"未排"} <span class="tbTiPoolN">${pool.length}</span></div><div class="tbTiZone tbTiPool" data-ti="">${pool.map(card).join("")}</div></div>`; }
+      tiHTML=`<div class="card tbTiWrap${en2?" tbTiEn":""}"><div class="tbTiRows${en2?" tbTiEn":""}">${rows}</div>${TS.length<TI_MAX?`<div class="tbTiAddW"><button class="sqLaneBtn tbTiAdd">＋ ${en2?"Add a tier":"新增一列"}</button></div>`:""}<div class="tbTiZone tbTiPool" data-ti="">${pool.map(card).join("")}<div class="tbTiPoolHd">${en2?"Unranked":"未排"} <span class="tbTiPoolN">${pool.length}</span></div></div></div>`; }
     let bHTML="", lastLg="";
     // 聯賽完成度（使用者 2026-12-01「一隊六格 在賽區那邊標示完成度%」）：每隊六格＝五路＋主教練，格子裡至少一人確定（setE，跟打勾同一套）就算完成
     const lgPct=lg=>{ const T=vRows.filter(x=>x.lg===lg&&!x.fa); let ok=0; T.forEach(t=>["TOP","JNG","MID","BOT","SUP","HC"].forEach(c=>{ if(colE(t,c).some(setE))ok++; })); const all=T.length*6; return all?`<span class="tbLgPct" title="${en2?`Confirmed slots (5 roles + head coach per team): ${ok}/${all}`:`已確定的格數（每隊五路＋主教練共六格）：${ok}/${all}`}">${en2?"Done ":"完成度 "}${Math.round(ok*100/all)}%</span>`:""; };
