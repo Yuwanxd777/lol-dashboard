@@ -3825,7 +3825,9 @@ const STATIC_TABBR={
 // 使用者 2026-12-04「縮寫為 SRA」：Leaguepedia 隊伍表還沒收這支二隊，轉會消息原本整串全名（APA 加入 SR 二隊）
 "shopify rebellion academy":"SRA",
 // 使用者 2026-12-04「DKA 就是DKA 二隊是DKC」：Leaguepedia 寫 DK.Y，照 Academy＝母隊＋A
-"dplus kia academy":"DKA"};
+"dplus kia academy":"DKA",
+// 母隊＋A 的例外：Team Secret（舊歐洲隊）被收斂成 TSW（Team Secret Whales），套規則會變 TSWA ⇒ 照舊 TSA
+"team secret academy":"TSA"};
 let TABBR={}, CABBR={};
 // Leaguepedia(WIKI) 慣用縮寫（歷年主要戰隊，使用者可在資料庫分頁覆寫）
 const WIKI_TABBR={
@@ -3891,7 +3893,14 @@ if(window.PROMO_ABBR)Object.entries(PROMO_ABBR).forEach(([n,s])=>{PROMO_TABBR[no
 // 結果快取（2026-10-23 效能體檢：預測頁首次 820ms，abbrOf＋normT 佔 350ms＝同一批隊名被換算幾十萬次）；
 //   縮寫表一變就清：TABBR 重建（initData）、USER_TABBR 手動改（兩處）都呼叫 abbrReset()
 let _ABC=new Map(); const abbrReset=()=>{ _ABC=new Map(); };
-const abbrOf=t=>{ let v=_ABC.get(t); if(v!==undefined)return v; const k=normT(t); v=(USER_TABBR[k]||TABBR[k]||STATIC_TABBR[k]||PROMO_TABBR[k]||WIKI_TABBR[k]||(window.LP_TABBR||{})[k]||"").toUpperCase().replace(/\./g,""); if(!v){ const m=/^(.+?)\s+academy$/.exec(k), p=m?teamFix(abbrOf(m[1])):""; if(p)v=p+"A"; }   /* 使用者 2026-12-04「未來所有 Academy 都縮寫成A」：各表都查不到的「X Academy」＝母隊縮寫＋A（SRA、C9A…）；表裡已經有縮寫的照舊 */ _ABC.set(t,v); return v; }; // 最後兜底＝Leaguepedia 全名→Short（team_abbr_wiki.js，歷史次級隊）
+const ACAD_OLD={};   // Academy 改縮寫前的舊縮寫：新縮寫→舊縮寫，隊徽檔還是用舊縮寫命名的（MSFA、PNGA、HRTS…）
+let _LPAB=null; const lpAbUsed=ab=>{ if(!_LPAB){ _LPAB=new Set(); Object.values(window.LP_TABBR||{}).forEach(x=>_LPAB.add(String(x).toUpperCase().replace(/\./g,""))); Object.values(WIKI_TABBR).forEach(x=>_LPAB.add(String(x).toUpperCase())); } return _LPAB.has(ab); };
+const abbrOf=t=>{ let v=_ABC.get(t); if(v!==undefined)return v; const k=normT(t); v=(USER_TABBR[k]||TABBR[k]||STATIC_TABBR[k]||PROMO_TABBR[k]||WIKI_TABBR[k]||(window.LP_TABBR||{})[k]||"").toUpperCase().replace(/\./g,"");
+  // 「X Academy」一律＝母隊縮寫＋A（使用者 2026-12-04「縮寫為 SRA」「未來所有 Academy 都縮寫成A」「都修」：連 Leaguepedia 既有的 LLLA／100A／DKY 也改）。
+  //   資料分頁（USER_TABBR／TABBR）與 STATIC_TABBR 明寫的優先；新縮寫已經是別隊的縮寫（MFA＝Maturalni Forsaken Academy）就維持原本的，免得兩隊被當成同一隊
+  const m=/^(.+?)\s+academy$/.exec(k);
+  if(m&&!USER_TABBR[k]&&!TABBR[k]&&!STATIC_TABBR[k]){ _ABC.set(t,v); const p=teamFix(abbrOf(m[1])), nv=p?p+"A":""; if(nv&&nv!==v&&(!v||!lpAbUsed(nv))){ if(v)ACAD_OLD[nv]=v; v=nv; } }
+  _ABC.set(t,v); return v; }; // 最後兜底＝Leaguepedia 全名→Short（team_abbr_wiki.js，歷史次級隊）
 const TEAM_ALIAS={GENG:"GEN",TLAW:"TL",AGAL:"AL",DNF:"DNS",KRX:"DRX"}; const teamFix=t=>TEAM_ALIAS[t]||t; // 全域縮寫統一(GENG→GEN；TLAW=Team Liquid 積分標籤→TL；AGAL=Anyone's Legend 更名(AG.AL)→AL；DNF→DNS＝DN Freecs 比賽改名 DNS；KRX→DRX＝積分帳號別名，主資料用 DRX)
 // 積分鍵解析（鐵則：拿「比賽資料的隊名/選手名」去查積分資料，一律經 sqKey，不可直接組字串）
 // SOLOQ_MATCH_IDX.players / SOLOQ_RECENT.players / __SQCACHE 的鍵＝積分帳號檔的「隊縮寫|選手名」，與比賽資料端有兩種落差：
@@ -4312,6 +4321,7 @@ const lgChip=l=>{if(!l)return `<span class="meta">—</span>`;const c=LGC[l]||"#
 // 隊徽（img/teams/{縮寫}.webp＝scripts/fetch_team_logos.py 從 dpm 抓；GEN 的源檔叫 GENG，抓取端已對應）。
 // 2026 用到的 64 個縮寫中 61 個有檔，缺 JPN／SEN／VIE（國家隊，dpm 沒有）→ onerror 自動退回文字縮寫。
 const teamLogoHTML=(ab,size,noText,nm)=>{ ab=teamFix(String(ab||"")); if(!ab)return "";
+  const abF=(window.IMG_HAVE&&window.IMG_HAVE.teams&&!window.IMG_HAVE.teams[ab]&&ACAD_OLD[ab])?ACAD_OLD[ab]:ab;   // Academy 改了縮寫、隊徽檔還是舊縮寫（見 ACAD_OLD）
   // nm＝完整隊名（使用者 2026-11-01：「2023 的 MAD 是歐洲 MAD Lions 不是台港澳 MAD Team」「相似問題都處理」）：
   //   同縮寫不同隊時 IMG_HAVE.alias[隊名]＝它自己的檔（{縮寫}~{隊名}.webp），"-"＝沒有隊徽（只顯示縮寫，不借別隊的）。
   //   檔與對照表都由 scripts/fetch_team_logos_wiki.py 產。有隊名的呼叫點一律要帶 nm。
@@ -4331,7 +4341,7 @@ const teamLogoHTML=(ab,size,noText,nm)=>{ ab=teamFix(String(ab||"")); if(!ab)ret
   if(H&&H.teams&&H.flags){
     const al=nm&&H.alias?H.alias[nm]:null; if(al==="-")return noText?"":esc(ab);
     if(al)return `<img src="img/teams/${encodeURIComponent(al)}.webp" alt="${esc(ab)}" title="${esc(ab)}" style="${st}" onerror="${fin}">`;
-    const src=H.teams[ab]?`img/teams/${encodeURIComponent(ab)}.webp`:(H.flags[ab]?`img/flags/${encodeURIComponent(ab)}.png`:"");
+    const src=H.teams[abF]?`img/teams/${encodeURIComponent(abF)}.webp`:(H.flags[ab]?`img/flags/${encodeURIComponent(ab)}.png`:"");
     if(!src)return noText?"":esc(ab);
     return `<img src="${src}" alt="${esc(ab)}" title="${esc(ab)}" style="${st}" onerror="${fin}">`;
   }
