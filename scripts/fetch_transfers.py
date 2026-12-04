@@ -955,10 +955,19 @@ def _main():
         hit = [c for c in cl if re.search(r"(?<![A-Za-z0-9])" + re.escape(nm_) + r"(?![A-Za-z0-9])", c)]
         return ("; ".join(hit) + ".") if hit and len(hit) < len(cl) else en0
 
+    # rest＝報導說這個人要休息／拒絕所有邀約 ⇒ 他在這則之前的「加入某隊」傳聞全部作廢，陣容表不再畫黃字
+    #   （使用者 2026-12-05「11/30 傳出 JKL 要休息 都三天後了 他為何還在 BLG 傳聞中」：11/30 尧阿尧說他拒絕所有邀約先休息，只記成 out，11/22～11/29 傳他去 BLG／AL／JDG 的 mv 照樣留著）
+    rest_d = {}
+    for x in ptt_raw:
+        if not x.get("hide") and not x.get("fake"):
+            for nm_ in x.get("rest") or []:
+                rest_d[nm_.lower()] = max(rest_d.get(nm_.lower(), ""), x["d"])
     for x in ptt_raw:
         # 已標 fake（被推翻／闢謠）的傳聞不進陣容表，只在消息頁留「謠言」紀錄
         #   （使用者 2026-12-02「可以推翻」：聽說 WarHorse → Fnatic，之後 Fnatic 主教練另傳 Memento、TSW 官方說他離隊休息；原本 fake 只改消息頁狀態，黃字還留在 Fnatic 主教練格）
         for nm_, lane_, to_, fr_, *tp_ in ([] if x.get("fake") else x.get("mv") or []):
+            if (x.get("st") or "rumor") == "rumor" and x["d"] < rest_d.get(nm_.lower(), ""):
+                continue
             pg_ = pgmap.get(nm_.lower(), nm_)
             # 小框的說明：mv 第五格有寫就用那句（一篇講很多人的消息，每個人只放跟他有關的那一句——使用者 2026-11-20 手機檢視「2 處理」）；
             #   沒寫就從重寫過的句子裡挑有提到他的分句（用「；」分），都沒有才放整句
