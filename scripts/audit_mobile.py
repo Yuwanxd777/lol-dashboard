@@ -34,6 +34,7 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="repla
 ROOT = os.environ.get("AM_ROOT") or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PORT = int(os.environ.get("AM_PORT") or 8779)
 LANGS = tuple(x for x in (os.environ.get("AM_LANGS") or "zh,en").split(",") if x)
+TOC = {}   # #4240：各語言預測目錄按鈕數，main() 比對兩語言是否一致
 SLOW = ("圖鑑", "積分", "預測", "模擬BP")
 _ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MOBILE_W = int(_ARGS[0]) if _ARGS else 390   # 可帶寬度：python scripts/audit_mobile.py 360
@@ -334,15 +335,30 @@ def sweep(br, lang, found, bad):
     click_tab(pg, "預測")
     pg.wait_for_timeout(3000)
     n = pg.evaluate("() => document.querySelectorAll('.pdToc button').length")
-    moved = 0
+    # #4240：舊判定「點了 scrollY 有沒有變」是量法假陽性——目標卡本來就在定位點（冠軍之路卡緊貼模型卡）時
+    # dy=0 但按鈕是好的（zh／en 都會報、而且跟前一顆點到哪有關）。改問「點完之後目標卡有沒有停在定位點」：
+    # 卡頂落在 sticky 目錄列底（-6px）到 scroll-margin-top（+12px）之間；或頁面已捲到底、卡在目錄列下方的畫面內。
+    # 目標卡 id 不存在（no target）＝按鈕點了沒反應。
+    moved, miss = 0, []
     for i in range(n):
-        y0 = pg.evaluate("() => scrollY")
         pg.evaluate("(i) => document.querySelectorAll('.pdToc button')[i].click()", i)
         pg.wait_for_timeout(1000)
-        moved += abs(pg.evaluate("() => scrollY") - y0) > 5
-    print("   %s／桌機 預測目錄 %d 顆，點了有捲動 %d 顆" % (lang, n, moved))
+        r = pg.evaluate("""(i) => { const b = document.querySelectorAll('.pdToc button')[i];
+            const m = /pdTocGo\\((\\d+)\\)/.exec(b.getAttribute('onclick') || ''); const e = m && document.getElementById('pdT' + m[1]);
+            if (!e) return {ok: false, why: (b.textContent || '').trim() + ' 找不到目標卡 pdT' + (m ? m[1] : '?') + '（點了沒反應）'};
+            const top = e.getBoundingClientRect().top, smt = parseFloat(getComputedStyle(e).scrollMarginTop) || 0;
+            const tb = document.querySelector('.pdToc').getBoundingClientRect().bottom;
+            const atEnd = scrollY >= document.documentElement.scrollHeight - innerHeight - 2;
+            return {ok: (top >= tb - 6 && top <= smt + 12) || (atEnd && top >= tb - 6 && top < innerHeight),
+                    why: (b.textContent || '').trim() + ' top=' + Math.round(top) + ' 目錄列底=' + Math.round(tb) + ' 定位點=' + Math.round(smt)}; }""", i)
+        if r["ok"]:
+            moved += 1
+        else:
+            miss.append(r["why"])
+    print("   %s／桌機 預測目錄 %d 顆，點了停在目標卡 %d 顆%s" % (lang, n, moved, ("（沒到：%s）" % "；".join(miss)) if miss else ""))
+    TOC[lang] = n
     if not n or moved < n:
-        found.append("%s／預測目錄：%d 顆按鈕只有 %d 顆會捲動" % (lang, n, moved))
+        found.append("%s／預測目錄：%d 顆按鈕只有 %d 顆會停到目標卡（%s）" % (lang, n, moved, "；".join(miss)))
     for e in errs:
         found.append("%s／桌機控件：%s" % (lang, e))
     ctx.close()
@@ -367,6 +383,10 @@ def main():
             br.close()
     finally:
         srv.terminate()
+    # #4240：目錄是依「標籤文字」分組，某語言兩類標籤撞名（en 冠軍之路卡與英雄題都叫 Champion）就會併成一顆、
+    # 另一類在那個語言沒有入口；兩語言的分組數應該一樣。
+    if len(TOC) == 2 and len(set(TOC.values())) > 1:
+        found.append("預測目錄分組數兩語言不同（%s）：有標籤在某語言撞名併組" % "／".join("%s %d 顆" % kv for kv in sorted(TOC.items())))
     print("═══ 手機掃描：發現 %d 筆" % len(found))
     for f in found:
         print(" ·", f)
