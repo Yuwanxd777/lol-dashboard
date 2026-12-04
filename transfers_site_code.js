@@ -128,7 +128,13 @@ function render(){
     const safeU=u=>{ const z=String(u||"").trim(); return /^https?:\/\//i.test(z)?z:"#"; };
     // 時區（使用者 2026-11-24「可以依照使用者IP去調整顯示時間嗎」）：資料裡的時間都是台灣時間（UTC+8）⇒ 顯示時換成看的人裝置的時區
     //   用瀏覽器時區不用 IP：靜態網站拿不到 IP、IP 查時區要打外部服務還會被 VPN 騙；裝置時區就是對方手錶上的時間。只換有時分的字串，純日期不動
-    const lt=s=>{ const m=/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)/.exec(String(s||"")); if(!m)return String(s||""); const z=new Date(Date.parse(`${m[1]}T${m[2]}:00+08:00`)); if(isNaN(z))return String(s);
+    // 效能（使用者 2026-12-05「全面檢視效能」）：每次切篩選都會整段重算消息，lt／日期差／正則是熱點 ⇒ 純函式的結果跨重畫快取（_trLtC／_trDayC／_trReC，以字串為鍵）
+    const LTC=window._trLtC||(window._trLtC=new Map()), DAYC=window._trDayC||(window._trDayC=new Map()), REC=window._trReC||(window._trReC=new Map());
+    const dDay=s=>{ const k=String(s).slice(0,10); let v=DAYC.get(k); if(v===undefined){ v=new Date(k)-0; DAYC.set(k,v); } return v; };   // 跟原本 new Date(String(x).slice(0,10)) 同一個值（壞日期＝NaN，比較結果照舊）
+    const ddC=(a,b)=>Math.abs((dDay(a)-dDay(b))/864e5);
+    const wRe=(n,fl,az)=>{ const k=fl+"|"+(az?1:0)+"|"+n; let r=REC.get(k); if(!r){ r=new RegExp((az?"(?<![a-z0-9])":"(?<![A-Za-z0-9])")+String(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+(az?"(?![a-z0-9])":"(?![A-Za-z0-9])"),fl); REC.set(k,r); } return r; };   // 整字比對的正則（不分大小寫用 fl="i"）
+    const lt=s=>{ const k=String(s||""); let v=LTC.get(k); if(v===undefined){ v=lt0(s); LTC.set(k,v); } return v; };
+    const lt0=s=>{ const m=/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)/.exec(String(s||"")); if(!m)return String(s||""); const z=new Date(Date.parse(`${m[1]}T${m[2]}:00+08:00`)); if(isNaN(z))return String(s);
       const p=n=>String(n).padStart(2,"0"); return `${z.getFullYear()}-${p(z.getMonth()+1)}-${p(z.getDate())} ${p(z.getHours())}:${p(z.getMinutes())}`; };
     const TZM=-new Date().getTimezoneOffset(), tzL=TZM===480?"":` (UTC${TZM<0?"−":"+"}${Math.floor(Math.abs(TZM)/60)}${Math.abs(TZM)%60?":"+String(Math.abs(TZM)%60).padStart(2,"0"):""})`;   // 不在台灣時區才在更新時間後面標時區
     window._trLt=s=>lt(s)+(/\d\d:\d\d/.test(String(s||""))?tzL:"");   // 轉會網站頁首的「截至」也用（scripts/export_transfer_site.py）
@@ -146,7 +152,7 @@ function render(){
     const LG2RG={LCK:"韓國",LPL:"中國",LEC:"歐洲",LCS:"北美",CBLOL:"巴西",LCP:"亞太"};
     const ab0=n=>/^Kiwoom DRX$/i.test(String(n||""))?"KRX":(teamFix(String(tAb(n)||""))||n);
     const BTM=(D.board||[]).map(t=>({nm:t.nm,rg:LG2RG[t.lg]||"",al:[...new Set([t.nm,ab0(t.nm),t.tm].filter(Boolean))]}));
-    const autoTags=s=>BTM.filter(b=>b.al.some(a=>new RegExp("(?<![A-Za-z0-9])"+a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Za-z0-9])","i").test(s))).map(b=>[b.rg,b.nm]);
+    const autoTags=s=>BTM.filter(b=>b.al.some(a=>wRe(a,"i").test(s))).map(b=>[b.rg,b.nm]);
     const autoKind=s=>{ const j=/加入|joins?\b|rejoin|welcome|簽下|加盟|回歸|上調|擔任/i.test(s), l=/離隊|thank ?you|farewell|解散|自由市場|退出/i.test(s); return j&&l?"both":j?"join":l?"leave":"other"; };
     const SRCN={sheep:"SE",ptt:"PTT",kr:en2?"Korean media":"韓網",man:en2?"Announcement":"公告",heard:en2?"Heard":"聽說"};   /* 聽說＝使用者口頭給的消息、沒有連結（使用者 2026-11-22「我忘記連結的 就寫來源是我聽說的」） */   // 來源的「官方」跟狀態的「官方」同名會混淆 ⇒ 來源叫官方公告
     // 傳聞後續（使用者 2026-11-20「如果傳聞被推翻就變成謠言，用紅色」「如果被證實就是證實，綠色」）：
@@ -161,7 +167,8 @@ function render(){
     const sheepMv=x=>{ const ins=(x.tags||[]).filter(t=>t[2]==="in").map(t=>t[1]); if(ins.length!==1)return [];
       return [...String(x.zh||x.en||"").matchAll(/‹[^|›]+\|([^›]+)›/g)].map(m=>[m[1],ins[0]]); };
     // 離隊／續約傳聞的對照：wiki 官方離隊（誰＋哪隊）、Sheep 傳聞是續約（寫續約／留隊、只標一隊）
-    const namesOf=x=>[...new Set([...String((x.zh||"")+" "+(x.en||"")).matchAll(/‹[^|›]+\|([^›]+)›/g)].map(m=>nk(m[1])))];
+    const NMC=window._trNmC||(window._trNmC=new Map());
+    const namesOf=x=>{ const k=String((x.zh||"")+" "+(x.en||"")); let v=NMC.get(k); if(!v){ v=[...new Set([...k.matchAll(/‹[^|›]+\|([^›]+)›/g)].map(m=>nk(m[1])))]; NMC.set(k,v); } return v.slice(); };
     const LEFT=new Set(); (D.wiki||[]).forEach(x=>{ if(/leave|both/.test(x.kind||""))String(x.zh||"").split(/(?<=。)\s*/).filter(z=>/離隊|分道揚鑣/.test(z)).forEach(z=>namesOf({zh:z}).forEach(n=>LEFT.add(n+">"+x.team))); });
     const sheepV=x=>{ const tg=x.tags||[], ns=namesOf(x), zh=String(x.zh||"");
       const noRs=/不[^，。；]{0,45}續約|不續約|不會留|不留/.test(zh);   // 「決定不和 Wunder 續約」是離隊傳聞，不是續約傳聞（原本被當成續約 ⇒ 官方離隊後也對不上，一直停在傳聞）
@@ -225,11 +232,11 @@ function render(){
     const all0=[...(D.wiki||[]).flatMap(wSplit).map(x=>({...x,s:"wiki"})),...(D.sheep||[]).flatMap(xParts).map(x=>({...x,s:"sheep",tags:x.tags||[],rg:"",kind:x.kind||"other",team:(x.tags||[]).map(t=>t[1]).join(" "),
         _v:x.st==="rumor"?sheepV(x):""})),
       ...(()=>{ const rgOf=n=>(BTM.find(b=>b.nm===n)||{}).rg||"", er=n=>String(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),
-          has=(n,s)=>new RegExp("(?<![A-Za-z0-9])"+er(n)+"(?![A-Za-z0-9])","i").test(s||"");
+          has=(n,s)=>wRe(n,"i").test(s||"");
         // 去重（使用者 2026-11-20「這跟官方重複了」）：PTT／韓網跟 Sheep／wiki 三天內同一件事就不列——
         //   同一人＋同一個新隊；或隊伍組合相同、且標題裡的英文字（選手名）在對方內文也有（沒有英文字就只看隊伍）
         const SW=[...(D.wiki||[]).map(x=>({d:x.d,t:(x.en||"")+" "+(x.zh||""),tm:[x.team],st:"official"})),...(D.sheep||[]).map(x=>({d:x.d,t:(x.en||"")+" "+(x.zh||""),tm:(x.tags||[]).map(t=>t[1]),st:x.st||"rumor"}))];   // 只跟同狀態的比（傳聞後來官方公布＝證實，不是重複）
-        const dd=(a,b)=>Math.abs((new Date(String(a).slice(0,10))-new Date(String(b).slice(0,10)))/864e5);
+        const dd=ddC;
         const dupMv=(d,n,to,st)=>SW.some(y=>y.st===st&&dd(d,y.d)<=3&&y.tm.includes(to)&&has(n,y.t));
         const dupTm=(d,tags,zh,manual,st)=>{ const ts=[...new Set(tags.map(t=>t[1]).filter(Boolean))]; if(!ts.length)return false;
           const ab=new Set(ts.map(n=>ab0(n).toLowerCase())), ws=[...new Set((zh.match(/[A-Za-z][A-Za-z0-9]{2,}/g)||[]))].filter(w=>!ab.has(w.toLowerCase())&&!/^(thank|you|welcome|joins?|official|fb|yt|lck|lpl|lec|lcs|cblol|lcp)$/i.test(w));
@@ -266,7 +273,7 @@ function render(){
     // 消息頁全面清理（使用者 2026-11-20「把重複的消息或不正確顯示的消息都處理」）：
     //   ① wiki 的「合約在 GCD 更新」是資料庫同步、不是消息 ⇒ 那幾句拿掉，整則只剩它就不列
     //   ② wiki 與 Sheep 官方講同一件事（同隊、方向不衝突、三天內、人名重疊 ≥ 75%）⇒ 留人名較多的那則，一樣多留 Sheep（有前因後果）
-    const all=(()=>{ const dd2=(a,b)=>Math.abs((new Date(String(a).slice(0,10))-new Date(String(b).slice(0,10)))/864e5);
+    const all=(()=>{ const dd2=ddC;
       //   ①b wiki 的「合約從 GCD 移除」跟同一個人三天內的 wiki「加入」是同一件事（使用者 2026-11-25 貼 Thanatos 兩列「這是同一則吧」：C9 的 GCD 移除＋BFX 的加入）
       //      ⇒ 移除那句不列，只留加入那一則；句子裡的人沒有全部都有加入消息的（只是被移出資料庫、還沒有新東家）照列
       const sents=t=>String(t||"").split(/(?<=[。.])\s+/), pgs=t=>[...String(t||"").matchAll(/‹([^|›]+)\|[^›]+›/g)].map(m=>{ let p=m[1]; try{ p=decodeURIComponent(p); }catch(_){} return p.replace(/_/g," ").toLowerCase(); });
@@ -464,8 +471,9 @@ function render(){
     //   例：Dhokla 離開 LYON（官方）＋ Dhokla 將加入 OpTic（傳聞）；Yeon 離開 TL ＋ CoreJJ、Yeon 加入 C9。
     //   以當地日期為準、不分來源；併進較新的那列（狀態沿用較新那則），內文照時間先後分行、連結全列、原隊／新隊取聯集
     //   內文只寫名字、沒標連結的也算（「Isles 將與 Dhokla 一起加入 OPT」）
-    { const gNm=g=>new Set(g._items.flatMap(namesOf)), gTx=g=>g._items.map(i=>String((i.zh||"")+" "+(i.en||"")).replace(/§[A-Z]+§/g,"").replace(/‹[^|›]+\|([^›]+)›/g,"$1")).join(" ").toLowerCase(),
-        inTx=(ns,tx)=>[...ns].some(n=>n.length>=3&&new RegExp("(?<![a-z0-9])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])").test(tx)), gone=new Set();
+    { const gM=new WeakMap(), gC=(g,k,f)=>{ let o=gM.get(g._items); if(!o)gM.set(g._items,o={}); return k in o?o[k]:(o[k]=f()); };
+      const gNm=g=>gC(g,"nm",()=>new Set(g._items.flatMap(i=>namesOf(i)))), gTx=g=>gC(g,"tx",()=>g._items.map(i=>String((i.zh||"")+" "+(i.en||"")).replace(/§[A-Z]+§/g,"").replace(/‹[^|›]+\|([^›]+)›/g,"$1")).join(" ").toLowerCase()),
+        inTx=(ns,tx)=>[...ns].some(n=>n.length>=3&&wRe(n,"",1).test(tx)), gone=new Set();
       groups.forEach((a,i)=>{ if(gone.has(a))return; const da=lt(a.d).slice(0,10);
         for(let j=i+1;j<groups.length;j++){ const b=groups[j]; if(gone.has(b)||lt(b.d).slice(0,10)!==da)continue;
           // 特意拆開的列（_sp／parts：一則爆料按隊拆成好幾列）不併回去；一列講到 4 人以上的名單型消息也不併，免得整天串成一大列
@@ -473,7 +481,7 @@ function render(){
           if(spl(a)||spl(b))continue;
           // 人數要連「只標了路線、沒有連結」的名字一起算（2026-12-03：OPT 陣容那則只有 Dhokla／KryRa／Toasty 有連結，Zven、Isles 只有 §路線§ ⇒ 算成 3 人就過了，
           //   再因為 DSG 陣容那則句子裡有 KryRa 被併成一列，隊伍欄變成「NRG → OPT,DSG」）
-          const gPn=g=>new Set(g._items.flatMap(i=>[...namesOf(i),...[...String(i.zh||"").matchAll(/§[A-Z]+§(?!‹)([A-Za-z0-9][A-Za-z0-9 .'-]*)/g)].map(m=>nk(m[1].trim()))])).size;
+          const gPn=g=>gC(g,"pn",()=>new Set(g._items.flatMap(i=>[...namesOf(i),...[...String(i.zh||"").matchAll(/§[A-Z]+§(?!‹)([A-Za-z0-9][A-Za-z0-9 .'-]*)/g)].map(m=>nk(m[1].trim()))])).size);
           const na=gNm(a), nb=gNm(b); if(gPn(a)>3||gPn(b)>3)continue; if(![...nb].some(n=>na.has(n))&&!inTx(na,gTx(b))&&!inTx(nb,gTx(a)))continue;
           a._items=[...b._items,...a._items].sort((p,q)=>tsOf(p)-tsOf(q)); a._sd=1;
           if(a.s!=="wiki"&&b.s!=="wiki"){ a.tags=[...new Map([...(b.tags||[]),...(a.tags||[])].map(t=>[t[1]+"|"+(t[2]||""),t])).values()];
@@ -491,7 +499,7 @@ function render(){
     //   wiki 三天內同隊、方向相符、講到同一個人的那則 ⇒ 用它附的官方連結（有 X／FB／IG 就只留這幾個）；wiki 還沒收的照舊放 Sheep
     const SOC=/(^|\/\/)([a-z]+\.)?(x|twitter|facebook|fb|instagram)\.com\//i;
     const offOf=x=>{ if(x.s!=="sheep"||(x.st||"rumor")!=="official")return null; const ns=namesOf(x); if(!ns.length)return null;
-      const dd=(a,b)=>Math.abs((new Date(String(a).slice(0,10))-new Date(String(b).slice(0,10)))/864e5);
+      const dd=ddC;
       const L=[]; (D.wiki||[]).forEach(w=>{ if(dd(w.d,x.d)>3)return; const tg=(x.tags||[]).find(t=>sameTm(t[1],w.team)); if(!tg)return;
         if(tg[2]&&((w.kind==="join"&&tg[2]!=="in")||(w.kind==="leave"&&tg[2]!=="out")))return; if(!namesOf(w).some(n=>ns.includes(n)))return;
         (Array.isArray(w.srcs)&&w.srcs.length?w.srcs:w.src?[[w.src,w.srcNm]]:[]).forEach(s=>{ if(s&&s[0]&&!L.some(o=>o[0]===s[0]))L.push(s); }); });
@@ -1626,7 +1634,7 @@ function render(){
             const nx=[...chip.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()), pv=chip.previousSibling;
             const a=nx?inkB(chip,nx.textContent.trim().charAt(0),false):0, b=(pv&&pv.nodeType===3&&pv.textContent.trim())?inkB(chip.parentElement,pv.textContent.trim().slice(-1),true):0;
             img.style.margin=`${(S-E)/2}px ${-pR-a}px ${(S-E)/2}px ${-pL-b}px`; }catch(_){} } }); };   // --lgpad／--lgpadR＝圖檔左右看起來是空的那一截（手機版靠左對齊時扣掉）
-    const lgFitAll=root=>root.querySelectorAll(".tbTeam img,.trTeam img,.tpTm img,.rtHd img").forEach(lgFit);
+    const lgFitAll=root=>root.querySelectorAll(".tbTeam img:not(.tbFaIc),.trTeam img,.tpTm img,.rtHd img").forEach(lgFit);   // FA 徽章不量：大小邊距由 CSS !important 固定，量它只會逼排版（2026-12-05 效能）
     lgFitAll(main);
     // 手機卡片標題列：評分右邊的留空要跟隊徽左邊的留空一樣（使用者 2026-11-21）。評分靠右對齊時，最後一個字自己右側還有一截字內留白——
     //   數字約 0.3px、中文字（第三賽段成績的「名」）約 1.3px、全形「）」約半個字——三種模式看起來就不一樣寬。
