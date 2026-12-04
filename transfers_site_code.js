@@ -1780,13 +1780,21 @@ function render(){
         const cand27=L=>{ const p=pick27(L); return p?[p,...L.filter(e=>e!==p&&!lxOut(e)&&!/tbGone|tbRet/.test(tbCls(e)))]:[null]; };
         const swSvg=`<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>`;
         const selC={}, sel={};   // selC＝每路可換的人（照頭像順序）；sel＝點過的路目前畫面上那位（沒點過的路照預設算法）
-        const y27A=LANE6.map(([r,ic])=>{ const cl=cand27(r==="HC"?cs:((t.r||{})[r]||[])); if(cl.length>1)selC[r]=cl; return cl.map((e,i)=>{ const h=tile27(r,ic,e); return cl.length<2?h
-          :h.replace('<div class="tbPh">',`<div class="tbPh${i?" tbPhHid":""}" data-sw="${r}">`).replace('<div class="tbPhI">',`<div class="tbPhI tbPhSwI" title="${en2?"Tap to switch":"點一下換人"}"><span class="tbPhSw">${swSvg}${i+1}/${cl.length}</span>`); }); });
+        // 教練格也能換到副教練（使用者 2026-12-04「陣容小框教練要可以切換到副教練那邊 類似替補選手那樣」）：主教練人選排前面，接著是教練欄其餘還在隊上的教練團（同陣容表教練欄的順序）；
+        //   換到副教練時評分那格改寫職稱，隊伍評分照舊算主教練（sel.HC 不設成副教練）
+        const coA=((t.r||{}).COACH||[]).filter(e=>e.sr!=="HC"&&!lxOut(e)&&!/tbGone|tbRet/.test(tbCls(e)));
+        const y27A=LANE6.map(([r,ic])=>{ let cl=cand27(r==="HC"?cs:((t.r||{})[r]||[])); if(r==="HC"&&coA.length)cl=[...cl,...coA];   /* 沒有主教練的隊第一格照舊是「–」 */ if(cl.length>1)selC[r]=cl; return cl.map((e,i)=>{ const h=tile27(r,ic,e); return cl.length<2?h
+          :h.replace('<div class="tbPh">',`<div class="tbPh${i?" tbPhHid":""}" data-sw="${r}">`).replace(/<div class="tbPhI( tbPhE)?">/,(m0,x0)=>`<div class="tbPhI${x0||""} tbPhSwI" title="${en2?"Tap to switch":"點一下換人"}"><span class="tbPhSw">${swSvg}${i+1}/${cl.length}</span>`); }); });   /* 空格（–）也要能點：沒有主教練、只有副教練的隊 */
         const y27=y27A.map(a=>a.join("")).join(""), y27v=y27A.map(a=>a[0]).join("");
         function tile27(r,ic,e){ const b=e?bioOf(pg0(e))||bioOf(e.n):null, L=r==="HC"?LC27:L27;
           const ck=e?String(pn(e.n)).toLowerCase():"", chs=e&&r!=="HC"&&RATE&&RATE.ch?(RATE.ch[ck]||((window.TR_CAREER||{})[ck]||{}).ch||[]):[];   /* 今年沒出賽的人＝生涯前三 */
           const chH=r==="HC"?"":`<div class="tbPhC">${chs.filter(id=>/^[A-Za-z0-9_]+$/.test(String(id))).map(id=>`<img src="img/champ/${esc(id)}.webp" alt="${esc(id)}" title="${esc(id)}" loading="lazy" onerror="this.onerror=null;this.src='https://ddragon.leagueoflegends.com/cdn/${typeof DDV!=="undefined"?DDV:"15.1.1"}/img/champion/${esc(id)}.png'">`).join("")||`<span class="tbMuted">–</span>`}</div>`;   // 教練不放；沒有今年出賽紀錄寫 –
-          return phH(e?{n:e.n,p:pg0(e)}:null,ic,e?tbCls(e):"",kvS([[L[0],ageOf(b&&b[0])],[L[1],ymOf(b&&(r==="HC"?(b[2]||b[1]):b[1]),en2)],[L[2],(z=>z&&typeof z==="object"?`${n1(z.v)} (${String(z.y).slice(-2)})`:n1(z))(sc27(e,r))   /* 年份寫兩位數、跟分數綁一起不換行（使用者 2026-11-24「手機…括號 這會導致換行 幫我改成 (25)這樣」） */]])+(e?chH:"")); }
+          if(r==="HC"&&e&&e.sr&&e.sr!=="HC"){ const RN=en2?{C:"Coach",SC:"Strategic Coach",PC:"Positional Coach",AN:"Analyst"}:{C:"教練",SC:"戰略教練",PC:"路線教練",AN:"分析師"};
+            return phH({n:e.n,p:pg0(e)},ic,tbCls(e),kvS([[L[0],ageOf(b&&b[0])],[L[1],ymOf(b&&(b[2]||b[1]),en2)],[en2?"Role":"職稱",RN[e.sr]||e.sr]])); }
+          // 名單沒登記、但在一級聯賽出過場的選手（pbio 第 5 格＝場數；LCK 一二軍名單共通）：一場算一週，未滿 4 週寫 1 個月（使用者 2026-12-04）
+          const gTx=g=>{ const mo=Math.max(1,Math.round(g*7/30.44)), y=Math.floor(mo/12), m=mo%12; return (en2?((y?y+"y":"")+(m||!y?(y?" ":"")+m+"m":"")):((y?y+" 年":"")+(m||!y?(y?" ":"")+m+" 月":""))).replace(/ /g," "); };
+          const exT=r!=="HC"&&b&&!b[1]&&b[4]>0?gTx(+b[4]):ymOf(b&&(r==="HC"?(b[2]||b[1]):b[1]),en2);
+          return phH(e?{n:e.n,p:pg0(e)}:null,ic,e?tbCls(e):"",kvS([[L[0],ageOf(b&&b[0])],[L[1],exT],[L[2],(z=>z&&typeof z==="object"?`${n1(z.v)} (${String(z.y).slice(-2)})`:n1(z))(sc27(e,r))   /* 年份寫兩位數、跟分數綁一起不換行（使用者 2026-11-24「手機…括號 這會導致換行 幫我改成 (25)這樣」） */]])+(e?chH:"")); }
         // 年份那列右邊：這一年六人的國旗、不重複、照出現順序（使用者 2026-11-23「陣容小框年份那列的右邊置右 擺上六人的國旗 不重複」）——直接從頭像上的國旗收集
         const flR=html=>{ const all=[...String(html).matchAll(/class="tbPhF(?: tbFlL)?" src="img\/flags\/([A-Z]{3})\.png"/g)].map(m=>m[1]), cnt=c=>all.filter(z=>z===c).length;
           const cs=[...new Set(all)].sort((a,b)=>cnt(b)-cnt(a)||all.indexOf(a)-all.indexOf(b));   /* 排序：人數多的在左（使用者 2026-11-23「國旗排序依照次數 左到右 再來才依照路線」），同人數照路線順序 */ return cs.length?`<span class="tbTmFl">${cs.map(c=>`<img${FL_L.has(c)?' class="tbFlL"':""} src="img/flags/${c}.png" alt="${c}" title="${c}" onerror="this.remove()">`).join("")}</span>`:""; };
@@ -1798,7 +1806,7 @@ function render(){
         document.body.appendChild(d); d.querySelector(".tbTipX").onclick=()=>d.remove(); d._row=row;
         d.querySelectorAll(".tbPhSwI").forEach(el=>el.onclick=ev=>{ ev.stopPropagation(); const ph=el.closest(".tbPh"), all=[...d.querySelectorAll(`.tbPh[data-sw="${ph.dataset.sw}"]`)], i=all.indexOf(ph);
           ph.classList.add("tbPhHid"); all[(i+1)%all.length].classList.remove("tbPhHid");
-          const r=ph.dataset.sw, j=(i+1)%all.length; if(selC[r]&&selC[r][j])sel[r]=selC[r][j];
+          const r=ph.dataset.sw, j=(i+1)%all.length, nx=selC[r]&&selC[r][j]; if(r==="HC"&&(!nx||nx.sr!=="HC"))delete sel.HC; else if(nx)sel[r]=nx;   // 換到副教練＝評分照預設主教練算
           const rt0=d.querySelector(".tbTmHd .tbTmRt"); if(rt0&&RATE)rt0.outerHTML=rtH(rateOf({...t,_sel:{...sel},_scM:null}));   // 評分跟著換（使用者 2026-11-24）：在複本上算，陣容表那欄不動
           const yr=d.querySelector(".tbTm27 .tbTmYrR"), old=yr&&yr.querySelector(".tbTmFl"); if(old)old.remove();
           if(yr)yr.insertAdjacentHTML("beforeend",flR([...d.querySelectorAll(".tbTm27 .tbTmG>.tbPh:not(.tbPhHid)")].map(x=>x.outerHTML).join(""))); });

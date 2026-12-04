@@ -625,15 +625,38 @@ def bios(cargo, pages):
             tgt = first if ro in ("Top", "Jungle", "Mid", "Bot", "Support") else (firstc if re.search(r"Coach|Analyst", ro) else None)
             if tgt is not None and (k not in tgt or d < tgt[k]):
                 tgt[k] = d
+    # 名單上沒有、但真的在一級聯賽出過場的選手（使用者 2026-12-04「沒有一級聯賽經歷的選手 如果他曾經在六大聯賽出場 但WIKI沒顯示 大概是LCK的一二級陣容規範
+    #   你就給這種選手一場算一週 未滿四週就都寫一個月」：LCK 一二軍名單共通，二軍上來打的場次不會進 TournamentPlayers）
+    #   ⇒ 出場紀錄（ScoreboardPlayers）×同一套一級聯賽、正賽，數場數 g；前端年資＝g 週（未滿 4 週寫 1 個月）
+    games = {}
+    try:
+        miss = sorted({str(y).lower() for y in pgs} - set(first))
+        for i in range(0, len(miss), 40):
+            for y in cargo({"tables": "ScoreboardPlayers=SP,Tournaments=T", "join_on": "SP.OverviewPage=T.OverviewPage",
+                            "fields": "SP.Link=p,COUNT(*)=n",
+                            "where": "SP.Link IN " + _in(miss[i:i + 40]) + " AND T.League IN " + lgs + ' AND T.TournamentLevel="Primary" AND T.IsQualifier=0',
+                            "group_by": "SP.Link", "limit": "500", "format": "json"}):
+                k = str(y.get("p") or "").lower()
+                k = alias.get(k, k)
+                try:
+                    games[k] = games.get(k, 0) + int(y.get("n") or 0)
+                except ValueError:
+                    pass
+    except Exception as e:
+        print(f"   一級聯賽出場數查詢失敗（略過）：{type(e).__name__} {str(e)[:80]}")
     for p in pages:
         o = out.setdefault(p.lower(), {})
         j = first.get(str(o.get("pg") or "").lower()) or first.get(p.lower())
         if j:
             o["j"] = j
+        else:
+            g = games.get(str(o.get("pg") or "").lower()) or games.get(p.lower())
+            if g:
+                o["g"] = g
         c = firstc.get(str(o.get("pg") or "").lower()) or firstc.get(p.lower())
         if c:
             o["c"] = c
-    return {k: {x: v for x, v in o.items() if x in ("b", "j", "c", "n")} for k, o in out.items()}
+    return {k: {x: v for x, v in o.items() if x in ("b", "j", "c", "n", "g")} for k, o in out.items()}
 
 
 def predecessors(cargo, teams):
@@ -815,12 +838,12 @@ def build(cargo, year, board, roles=None, alias=None):
         print(f"   效力區間查詢失敗（略過）：{type(e).__name__} {str(e)[:100]}")
     # ④ 生日與出道日（陣容對比 2027 那排的年齡、年資；使用者 2026-11-22「2027 底下列出 年齡 年資(職業時長)」）：每 7 天重查一次
     BI = C.setdefault("bio", {})
-    needb = sorted(p for p in pages | spages if (BI.get(p) or {}).get("t", "") < week or (BI.get(p) or {}).get("v") != 8)
+    needb = sorted(p for p in pages | spages if (BI.get(p) or {}).get("t", "") < week or (BI.get(p) or {}).get("v") != 9)
     if needb:
         try:
             got = bios(cargo, needb)
             for p in needb:
-                BI[p] = dict(got.get(p.lower()) or {}, t=today, v=8)   # v3＝教練年資含分析師；v4＝年資只算一級聯賽；v6＝多抓國籍；v8＝舊 ID 的紀錄也算（2026-11-24 Lxz）
+                BI[p] = dict(got.get(p.lower()) or {}, t=today, v=9)   # v3＝教練年資含分析師；v4＝年資只算一級聯賽；v6＝多抓國籍；v8＝舊 ID 的紀錄也算（2026-11-24 Lxz）；v9＝名單沒登記的出場數 g（2026-12-04）
             print(f"   隊伍小框：生日／出道日補查 {len(needb)} 人，有生日 {sum(1 for p in needb if BI[p].get('b'))} 人、有出道日 {sum(1 for p in needb if BI[p].get('j'))} 人")
         except Exception as e:
             print(f"   生日／出道日查詢失敗（略過）：{type(e).__name__} {str(e)[:100]}")
@@ -847,5 +870,5 @@ def build(cargo, year, board, roles=None, alias=None):
     pimg = {p: I[p]["u"] for p in sorted(pages) if I.get(p, {}).get("u")}
     pfc = {p: I[p]["f"] for p in sorted(pages) if I.get(p, {}).get("u") and I[p].get("f")}
     pph = heads(I, sorted(pages))
-    pbio = {p: [BI[p].get("b", ""), BI[p].get("j", ""), BI[p].get("c", ""), BI[p].get("n", "")] for p in sorted(pages | spages) if any((BI.get(p) or {}).get(x) for x in ("b", "j", "c", "n"))}   # 第 4 格＝國籍 IOC 碼   # [生日, 出道日, 第一次當教練]
+    pbio = {p: [BI[p].get("b", ""), BI[p].get("j", ""), BI[p].get("c", ""), BI[p].get("n", "")] + ([BI[p]["g"]] if BI[p].get("g") else []) for p in sorted(pages | spages) if any((BI.get(p) or {}).get(x) for x in ("b", "j", "c", "n", "g"))}   # 第 4 格＝國籍 IOC 碼   # [生日, 出道日, 第一次當教練]   # 第 5 格（有才寫）＝名單沒登記的一級聯賽出場數
     return s26, pimg, pfc, pph, pbio
