@@ -812,6 +812,10 @@ def _main():
         n_sec0 = sum(1 for x in wiki if not is_t1(x, keys))
         #   沒掛隊名的句子（「X retires.」）不走這條：退役另有一套（陣容表的退役名單 ⇒ 補一則「宣布退役」），放進來會重複（Hena、Bvoy 各多一列）
         wiki = [x for x in wiki if is_t1(x, keys) or (x["kind"] in ("join", "both") and any(p in gone for p, _ in PL_RE.findall(x["en"]))) or (x.get("team") and _pt1(x["en"]))]
+        # 非競技職稱（品牌大使／內容創作者／實況主）不算轉會：句子裡每個名字都掛這種職稱就整則不列
+        #   （使用者 2026-12-04：Vitality「Troubleinc（Ambassador）離隊」⇒「那要刪掉」）
+        _NONCOMP = re.compile(r"‹[^›]+›\s*\((?:[^()]*(?:,|/|\bto\b)\s*)?(?:Brand )?(?:Ambassador|Content Creator|Creator|Streamer)\)", re.I)
+        wiki = [x for x in wiki if not (PL_RE.search(x["en"]) and len(_NONCOMP.findall(x["en"])) >= len(PL_RE.findall(x["en"])))]
         # 次級隊的那則只留「從一級隊離開的人」加入那幾個名字（使用者 2026-11-26「有些次級聯賽的消息 記得幫我移除」：
         #   BNK FEARX Youth「Lancer、Ivory、Paduck、Berr 加入」只留 Paduck；次級隊自己的離隊句拿掉）；拆不開的整則不列
         _TK = re.compile(r"(?:§[A-Z]+§)?‹[^›]+›(?:\s*\([^)]*\)|（[^）]*）)?")
