@@ -5449,7 +5449,8 @@ function sortTeamsByLeague(teams){
 const F={split:"",league:"ALL",patch:"",d1:"",d2:"",minG:0}; // 篩選預設一律全部
 // 對打限定：雷達對比勾「僅限雙方對戰數據」時只統計 1、2 號同場對戰的場次
 let H2H=null; // Set(場次鍵) 或 null＝不限制
-const gkey=o=>o.date+"|"+o.game+"|"+o.raw[C.blue_teamname]+"|"+o.raw[C.red_teamname];
+// 場次鍵快取（2026-12-05 效能：轉會評分跑 31 輪 calcPlayers，每輪每場都在 passG 重組這串字，佔首次進轉會 ~30%）；場次物件換年份就是新的，WeakMap 自然換
+const _GKC=new WeakMap(), gkey=o=>{ let k=_GKC.get(o); if(k===undefined){ k=o.date+"|"+o.game+"|"+o.raw[C.blue_teamname]+"|"+o.raw[C.red_teamname]; _GKC.set(o,k); } return k; };
 // 賽季以「時間」判定：S2 第一場出現之前＝S1；MSI 最後一場之後＝S3；其間＝S2（國際賽事如 KeSPA/FST/EWC/WCS/ENC 自動歸入對應賽季）
 let _seasonBounds=null;
 function seasonBounds(){
@@ -17008,25 +17009,39 @@ function render(){
         const cAb=tAb(nmT(fin.w)), key=Object.keys(SIM.T).find(t=>tAb(t)===cAb); if(!key)return "";
         const ss=(_PL0.series||[]).filter(x=>tAb(nmT(x.w))===cAb||tAb(nmT(x.l))===cAb).map(x=>({x,cut:_serDt.get(x)||x.d})).sort((a,b)=>a.cut<b.cut?-1:1);
         const ck=`${cAb}|${_gLiveAll.length}|${_PL0.series.length}|${GAMES.length}`, C0=window._pdRoadC;
-        const P=C0&&C0.k===ck?C0.p:(window._pdRoadC={k:ck,p:ss.map(s=>{ const T=mkWorld(s.cut).SIM.T, v=T[key]?T[key].pch:0;
-          return {v,rk:1+Object.values(T).filter(y=>y.pch>v+1e-12).length}; })}).p;
+        // 效能（使用者 2026-12-05「全面檢視效能」）：原本第一次切進預測要同步跑完這 8 次模擬（3.4 秒整頁卡住）⇒
+        //   先畫出整頁（機率／排名寫 –），模擬改在背景一場一場跑（每場之間讓出執行緒），跑完把這張卡換成有數字的；
+        //   結果另存 localStorage（鍵＝資料量＋模型程式長度，資料或模型改了就重算），下次開站直接用。數字跟原本完全一樣（同一個 mkWorld、同一顆亂數種子）
+        const ck2=ck+"|"+String(mkWorld).length, ok=o=>o&&o.k===ck2&&Array.isArray(o.p)&&o.p.length===ss.length;
+        const P=ok(C0)?C0.p:(()=>{ try{ const o=JSON.parse(localStorage.getItem("pdRoadC")||"null"); if(ok(o)){ window._pdRoadC=o; return o.p; } }catch(_){} return null; })();
+        const one=s=>{ const T=mkWorld(s.cut).SIM.T, v=T[key]?T[key].pch:0; return {v,rk:1+Object.values(T).filter(y=>y.pch>v+1e-12).length}; };
+        if(!P&&window._pdRoadRun!==ck2){ window._pdRoadRun=ck2; const res=[], yr=curYear;
+          const step=()=>{ if(curYear!==yr){ window._pdRoadRun=""; return; } res.push(one(ss[res.length])); if(res.length<ss.length){ setTimeout(step,30); return; }
+            window._pdRoadRun=""; window._pdRoadC={k:ck2,p:res}; try{ localStorage.setItem("pdRoadC",JSON.stringify(window._pdRoadC)); }catch(_){}
+            // 換成有數字的那張：畫面上的、切走時存起來的畫面（VIEW_CACHE，節點還在但不在文件裡）、預測頁自己的 HTML 快取（_PDC）都換，切回來不用重畫
+            const fix=root=>root.querySelectorAll(".pdRoad[data-pend]").forEach(el=>{ el.outerHTML=build(res); });
+            fix(document); { const sl=VIEW_CACHE.slots["預測"]; if(sl&&sl.nodes)sl.nodes.forEach(n=>{ if(n.nodeType===1){ if(n.matches(".pdRoad[data-pend]")&&n.parentNode)n.outerHTML=build(res); else fix(n); } }); }
+            { const C2=window._PDC||{}; for(const k in C2)if(String(C2[k]).includes('pdRoad" data-pend')){ const t=document.createElement("div"); t.innerHTML=C2[k]; fix(t); C2[k]=t.innerHTML; } } };   // 不在預測頁：存著的舊畫面（還寫 –）作廢，下次切進來重畫（已有快取，不會再算）
+          setTimeout(step,60); }
+        const build=P=>{
         const ms=v=>Date.parse(String(v).replace(" ","T")+(String(v).length>10?"Z":""));
         const score=s=>{ const t0=_serDt.get(s.x); if(!t0)return null; const oAb=tAb(nmT(tAb(nmT(s.x.w))===cAb?s.x.l:s.x.w)); let a=0,b=0;
           _gLiveAll.forEach(o=>{ const B=tAb(bt(o)),Rd=tAb(rt(o)), d=String(o.dt||o.date); if(!((B===cAb&&Rd===oAb)||(B===oAb&&Rd===cAb)))return;
             if(d<t0||ms(d)-ms(t0)>12*3600e3)return; const bw=num(o.raw[C.result])===1; ((bw?B:Rd)===cAb)?a++:b++; }); return a+b?`${a}-${b}`:null; };
         const stg=x=>{ const t=x.tab||"", m=t.match(/Round\s*(\d+)/i); if(x.stage==="Play-In")return en2?"Play-In":"入圍賽";
           return m?(en2?`Swiss R${m[1]}`:`瑞士輪第 ${m[1]} 輪`):/quarter/i.test(t)?(en2?"Quarterfinal":"八強"):/semi/i.test(t)?(en2?"Semifinal":"四強"):/^finals?$/i.test(t)?(en2?"Final":"決賽"):esc(t); };
-        const p1=v=>(v*100).toFixed(1)+"%", mx=Math.max(...P.map(p=>p.v),.01);
-        const rows=ss.map((s,i)=>{ const win=tAb(nmT(s.x.w))===cAb, opp=win?s.x.l:s.x.w, sc=score(s), p=P[i];
+        const p1=v=>(v*100).toFixed(1)+"%", mx=P?Math.max(...P.map(p=>p.v),.01):1;
+        const rows=ss.map((s,i)=>{ const win=tAb(nmT(s.x.w))===cAb, opp=win?s.x.l:s.x.w, sc=score(s), p=P&&P[i];
           return `<div class="pdRdR"><span class="pdN">${+s.x.d.slice(5,7)}/${+s.x.d.slice(8,10)}</span><span>${stg(s.x)}</span>`
             +`<span class="pdRdO">${teamLogoHTML(tAb(nmT(opp)),22,true,opp)||tLogo(opp,22)}${esc(tAb(nmT(opp)))}</span>`
             +`<span class="pdRdW ${win?"w":"l"}">${win?(en2?"W":"勝"):(en2?"L":"敗")}${sc?` ${sc}`:""}</span>`
-            +`<span class="pdRdB"><i style="width:${(p.v/mx*100).toFixed(1)}%"></i></span><b>${p1(p.v)}</b>`
-            +`<span class="pdN">${p.rk===1?(en2?"favorite":"第一熱門"):(en2?`#${p.rk}`:`第 ${p.rk}`)}</span></div>`; }).join("");
-        const lo=P.reduce((m,p,i)=>p.v<P[m].v?i:m,0), d=s=>`${+s.x.d.slice(5,7)}/${+s.x.d.slice(8,10)}`;
-        const sum=en2?`Lowest ${p1(P[lo].v)} (${d(ss[lo])}) · before the final ${p1(P[P.length-1].v)}`:`最低 ${p1(P[lo].v)}（${d(ss[lo])}）・決賽前 ${p1(P[P.length-1].v)}`;
+            +`<span class="pdRdB"><i style="width:${p?(p.v/mx*100).toFixed(1):0}%"></i></span><b>${p?p1(p.v):"–"}</b>`
+            +`<span class="pdN">${!p?"–":p.rk===1?(en2?"favorite":"第一熱門"):(en2?`#${p.rk}`:`第 ${p.rk}`)}</span></div>`; }).join("");
+        const lo=P?P.reduce((m,p,i)=>p.v<P[m].v?i:m,0):0, d=s=>`${+s.x.d.slice(5,7)}/${+s.x.d.slice(8,10)}`;
+        const sum=!P?(en2?"Calculating":"計算中"):en2?`Lowest ${p1(P[lo].v)} (${d(ss[lo])}) · before the final ${p1(P[P.length-1].v)}`:`最低 ${p1(P[lo].v)}（${d(ss[lo])}）・決賽前 ${p1(P[P.length-1].v)}`;
         const hd=`<div class="pdRdR pdRdH"><span>${en2?"Date":"日期"}</span><span>${en2?"Stage":"階段"}</span><span>${en2?"Opponent":"對手"}</span><span>${en2?"Result":"結果"}</span><span style="grid-column:span 2">${en2?"Title odds before the match":"賽前奪冠機率"}</span><span>${en2?"Rank":"排名"}</span></div>`;
-        return `<div class="card pdQC pdK-m pdDRcard pdRoad"><div class="pdHd"><span class="pdTag">${en2?"Champion":"冠軍之路"}</span><span class="pdQ">${teamLogoHTML(cAb,26,true,key)||tLogo(key,26)} ${esc(cAb)} ${en2?"title odds before each match":"每場比賽前的模型奪冠機率"}</span><span class="pdPts">${sum}</span></div><div class="pdRdT">${hd}${rows}</div></div>`; })();
+        return `<div class="card pdQC pdK-m pdDRcard pdRoad"${P?"":" data-pend"}><div class="pdHd"><span class="pdTag">${en2?"Champion":"冠軍之路"}</span><span class="pdQ">${teamLogoHTML(cAb,26,true,key)||tLogo(key,26)} ${esc(cAb)} ${en2?"title odds before each match":"每場比賽前的模型奪冠機率"}</span><span class="pdPts">${sum}</span></div><div class="pdRdT">${hd}${rows}</div></div>`; };
+        return build(P); })();
       cards.push(card(en2?"Model":"模型",(en2?"Team strength and how far each team goes":"戰隊強度與預估能走多遠")+(LIVE?(en2?` (with ${ACT_N} finished series)`:`（含本屆已完成 ${ACT_N} 個系列）`):""),
         "",null,`<b>${en2?`Region strength (${curYear-2}-${curYear} cross-region games, ${MODEL.nH})`:`賽區強度（${curYear-2}～${curYear} 國際賽跨賽區 ${MODEL.nH} 局）`}</b><br>${regs.map(g=>`${g} ${Math.round(MODEL.R[g]*400/Math.LN10)>=0?"+":""}${Math.round(MODEL.R[g]*400/Math.LN10)}`).join("・")}<br>${en2?(KO_ON?"Sorted by title odds":"Sorted by top-8 odds")+"; title / top-4 / top-8 odds come from the Worlds simulation.":(KO_ON?"依冠軍機率排序":"依八強機率排序")+"；冠軍／四強／八強機率來自世界賽模擬。"}${SIM_PREV?(en2?"<br>▲▼ = rank change since the previous match day.":"<br>▲▼＝名次跟前一個比賽日比的升降。"):""}`,
         `<div class="pdCol pdMCol">${hdr}${ts.slice(0,third).map(row).join("")}</div><div class="pdCol pdMCol">${hdr}${ts.slice(third,third*2).map(row).join("")}</div><div class="pdCol pdMCol">${hdr}${ts.slice(third*2).map(row).join("")}</div>`,true)+ROAD+DRW); }   // 籤運獨立一張卡、接在模型卡下面（使用者 2026-11-01）；併進同一格 ⇒ 後面各題的 Q 編號不變
