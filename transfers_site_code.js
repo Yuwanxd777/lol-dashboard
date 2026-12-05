@@ -661,7 +661,11 @@ function render(){
           const UPZ={"director of esports":"電競總監","esports director":"電競總監","director":"總監","general manager":"總經理","manager":"經理","team manager":"領隊","ceo":"執行長","owner":"老闆"};
           if(o.up)kv.push([en2?"Promoted to":"升任",esc(en2?o.up:(UPZ[String(o.up).toLowerCase()]||o.up))]);
           else if(!o.ret)kv.push(...goKv(o.n,t.nm));
-          return `<div class="tpP tpPvC"><div class="tpName"><b><a class="tpA" href="https://lol.fandom.com/wiki/${encodeURIComponent(wkPg(o.n))}" target="_blank" rel="noopener">${esc(pn(o.n))}</a></b>${(r==="STF"||r==="HC"||r==="CO")&&o.sr&&SRN[o.sr]?`<span class="tpSr">${SRN[o.sr]}</span>`:""}${o.ret?pill("tpX",en2?"Retired":"退役"):o.up?pill("tpV",en2?"Promoted":"升職"):live?pill("tpG",en2?"Possible move":"可能轉會"):o.still?pill("tpB",en2?"Contract expired":"合約到期"):pill("tpX",en2?"Left":"離隊")}</div>`
+          // 二隊上來代打、在這隊沒有效力紀錄的（T1 Painter；使用者 2026-12-06「為何只有ID沒細項」）：o.sb＝[一級聯賽場數, 第一場, 最後一場]、o.nt＝現在所屬隊 ⇒ 標「輪替」（同日使用者「不要叫代打 改稱輪替」）
+          const sub=!!(o.sb&&!o.s&&!o.ret&&!o.up&&!o.still);
+          if(sub){ const [gn,ga,gb]=o.sb; kv.unshift([en2?"Played":"出賽",`${gn}${en2?(gn>1?" games":" game"):" 場"}（${ymd(ga)}${gb&&gb!==ga?" – "+(String(gb).slice(0,4)===String(ga).slice(0,4)?ymd(gb).slice(5):ymd(gb)):""}）`]);
+            if(o.nt&&!kv.some(k=>k[0]===(en2?"Joined":"加入")))kv.push([en2?"Now with":"現屬",tmChip(o.nt)]); }
+          return `<div class="tpP tpPvC"><div class="tpName"><b><a class="tpA" href="https://lol.fandom.com/wiki/${encodeURIComponent(wkPg(o.n))}" target="_blank" rel="noopener">${esc(pn(o.n))}</a></b>${(r==="STF"||r==="HC"||r==="CO")&&o.sr&&SRN[o.sr]?`<span class="tpSr">${SRN[o.sr]}</span>`:""}${o.ret?pill("tpX",en2?"Retired":"退役"):o.up?pill("tpV",en2?"Promoted":"升職"):live?pill("tpG",en2?"Possible move":"可能轉會"):o.still?pill("tpB",en2?"Contract expired":"合約到期"):sub?pill("tpX",en2?"Rotation":"輪替"):pill("tpX",en2?"Left":"離隊")}</div>`
             +(kv.length?`<div class="tpKv">${kv.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("")}</div>`:"")+(o.ret||o.up?"":pvQ(o.n,t.nm,t.tm))+`</div>`; }).join("")+`</div>`; }
       TIPS.push(h+`</div>`); return TIPS.length-1; };
     // 轉會評分（使用者 2026-11-19「教練右邊新增一欄 轉會評分 依照原先選手的成績去與新選手的成績對比 判斷是加分還是扣分 然後教練只看主教練」）：
