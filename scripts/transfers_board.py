@@ -1164,19 +1164,28 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             fa_rows.append({"tm": "FA " + lg_, "nm": "FA", "lg": lg_, "r": rows_, "prev": {}, "fa": 1})
     except Exception as e:
         print(f"   FA 列失敗（不列）：{type(e).__name__} {str(e)[:120]}")
+    sb_add, sbi_ = {}, {}   # （隊, 人）→ [場數, 第一場, 最後一場]：只為了補進來的那些人
     # 上一位補上「今年聯賽內替這隊打過這一路的所有人」（使用者 2026-12-05「如果該隊該年聯賽內出場很多選手 都要列進去…UP 就有好幾個打野
     #   不該只寫最近一個離隊」）：原本只看最後一個賽段的名冊（UP 打野只剩 climber，第一賽段的 Grizzly 不見）。
     #   放在 FA 之後才補 ⇒ 只影響格子小框，不改自由人名單；排在原本的上一位後面、照最後一場出賽日新到舊
     try:
         sp_ = cargo({"tables": "ScoreboardPlayers=SP,Tournaments=T", "join_on": "SP.OverviewPage=T.OverviewPage",
-                     "fields": "SP.Link=p,SP.Team=tm,SP.Role=ro,MAX(SP.DateTime_UTC)=last", "group_by": "SP.Link,SP.Team,SP.Role",
+                     "fields": "SP.Link=p,SP.Team=tm,SP.Role=ro,MAX(SP.DateTime_UTC)=last,MIN(SP.DateTime_UTC)=first,COUNT(*)=n", "group_by": "SP.Link,SP.Team,SP.Role",
                      "limit": "5000", "format": "json",
                      "where": f'T.Year={year} AND T.TournamentLevel="Primary" AND T.IsQualifier=0 AND T.League IN ' + _in(sorted(LG_SHORT))})
         lp_ = {}
+
+        def _tw(t_):   # UTC → 台灣日期
+            import datetime as _d2
+            try:
+                return (_d2.datetime.strptime(str(t_)[:16], "%Y-%m-%d %H:%M") + _d2.timedelta(hours=8)).strftime("%Y-%m-%d")
+            except Exception:
+                return str(t_ or "")[:10]
         for y in sp_:
             rr_ = ROLE_OF.get(y.get("ro"))
             if y.get("p") and y.get("tm") and rr_ in LANES:
                 lp_.setdefault((tkey(y["tm"]), rr_), []).append((y.get("last") or "", str(y["p"]).strip()))
+                sbi_[(tkey(y["tm"]), str(y["p"]).strip())] = [int(y.get("n") or 0), _tw(y.get("first")), _tw(y.get("last"))]
         n_add = 0
         for x in out:
             tk_ = tkey(x["tm"])
@@ -1189,6 +1198,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 for _, p in sorted(lp_.get((tk_, rr_), []), reverse=True):
                     if key(p) not in seen_ and lk_(p) not in seen2_:
                         seen_.add(key(p)); seen2_.add(lk_(p)); pv_.append(p); n_add += 1
+                        sb_add[(x["tm"], p)] = sbi_.get((tk_, p))
                 if pv_:
                     x["prev"][rr_] = pv_
         print(f"   上一位補今年聯賽出賽者：{n_add} 人")
@@ -1202,6 +1212,29 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             x.pop("_still", None); psr = x.pop("_psr", {}); x.pop("_pc", None); x.pop("_ret", None); x.pop("_up", None)
             if x["prev"].get("COACH"):
                 x["prev"]["COACH"] = [{"n": p, "sr": psr.get(p, "C")} for p in x["prev"]["COACH"]]
+    # 補進來的人在這隊沒有效力紀錄（二隊上來代打：T1 Painter 屬 T1 Esports Academy、8/8 打了一系列）⇒ 小框沒細項。
+    #   使用者 2026-12-06「T1打野的離隊小框 為何只有ID沒細項」⇒ 帶 sb＝[一級聯賽場數, 第一場, 最後一場]（台灣日期）、nt＝現在所屬隊（Players.Team），前端標「代打」
+    try:
+        need_ = [(x, L) for x in out for L in x["prev"].values()]
+        miss_ = sorted({(d["n"] if isinstance(d, dict) else d) for x, L in need_ for d in L
+                        if isinstance(d, dict) and not d.get("s") and (x["tm"], d["n"]) in sb_add})
+        nt_ = {}
+        for part_ in _batches(miss_):
+            for y in cargo({"tables": "Players", "fields": "Players.OverviewPage=pg,Players.Team=tm", "limit": "500", "format": "json",
+                            "where": "Players.OverviewPage IN " + _in(part_)}):
+                if y.get("tm"):
+                    nt_[key(y["pg"])] = y["tm"]
+        n_sb = 0
+        for x, L in need_:
+            for d in L:
+                if isinstance(d, dict) and not d.get("s") and sb_add.get((x["tm"], d["n"])):
+                    d["sb"] = sb_add[(x["tm"], d["n"])]
+                    if nt_.get(key(d["n"])) and tkey(nt_[key(d["n"])]) != tkey(x["tm"]):
+                        d["nt"] = nt_[key(d["n"])]
+                    n_sb += 1
+        print(f"   上一位代打（沒效力紀錄、帶出賽場數）：{n_sb} 人")
+    except Exception as e:
+        print(f"   上一位代打細項失敗（略過）：{type(e).__name__} {str(e)[:100]}")
     try:
         rk = team_rank(cargo, year)
     except Exception as e:   # 名次查不到就退回字母序，不擋整張表
