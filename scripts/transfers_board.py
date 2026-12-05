@@ -1164,6 +1164,36 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             fa_rows.append({"tm": "FA " + lg_, "nm": "FA", "lg": lg_, "r": rows_, "prev": {}, "fa": 1})
     except Exception as e:
         print(f"   FA 列失敗（不列）：{type(e).__name__} {str(e)[:120]}")
+    # 上一位補上「今年聯賽內替這隊打過這一路的所有人」（使用者 2026-12-05「如果該隊該年聯賽內出場很多選手 都要列進去…UP 就有好幾個打野
+    #   不該只寫最近一個離隊」）：原本只看最後一個賽段的名冊（UP 打野只剩 climber，第一賽段的 Grizzly 不見）。
+    #   放在 FA 之後才補 ⇒ 只影響格子小框，不改自由人名單；排在原本的上一位後面、照最後一場出賽日新到舊
+    try:
+        sp_ = cargo({"tables": "ScoreboardPlayers=SP,Tournaments=T", "join_on": "SP.OverviewPage=T.OverviewPage",
+                     "fields": "SP.Link=p,SP.Team=tm,SP.Role=ro,MAX(SP.DateTime_UTC)=last", "group_by": "SP.Link,SP.Team,SP.Role",
+                     "limit": "5000", "format": "json",
+                     "where": f'T.Year={year} AND T.TournamentLevel="Primary" AND T.IsQualifier=0 AND T.League IN ' + _in(sorted(LG_SHORT))})
+        lp_ = {}
+        for y in sp_:
+            rr_ = ROLE_OF.get(y.get("ro"))
+            if y.get("p") and y.get("tm") and rr_ in LANES:
+                lp_.setdefault((tkey(y["tm"]), rr_), []).append((y.get("last") or "", str(y["p"]).strip()))
+        n_add = 0
+        for x in out:
+            tk_ = tkey(x["tm"])
+            here_ = {key(e["p"]) for L in x["r"].values() for e in L if e.get("p")} | allcur.get(x["tm"], set())
+            for rr_ in LANES:
+                pv_ = x["prev"].get(rr_, [])
+                seen_ = {key(p) for p in pv_} | here_
+                lk_ = lambda n_: re.sub(r"[\s_.'\-]+", "", key(n_)).replace("i", "l")   # 出賽紀錄把 BrokenBlade 打成 BrokenBIade（大寫 I）
+                seen2_ = {lk_(k_) for k_ in seen_}
+                for _, p in sorted(lp_.get((tk_, rr_), []), reverse=True):
+                    if key(p) not in seen_ and lk_(p) not in seen2_:
+                        seen_.add(key(p)); seen2_.add(lk_(p)); pv_.append(p); n_add += 1
+                if pv_:
+                    x["prev"][rr_] = pv_
+        print(f"   上一位補今年聯賽出賽者：{n_add} 人")
+    except Exception as e:
+        print(f"   上一位補今年出賽者失敗（略過）：{type(e).__name__} {str(e)[:100]}")
     try:
         add_tenure(cargo, out, con)
     except Exception as e:   # 查不到效力期間就只列名字
