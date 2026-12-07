@@ -1196,10 +1196,23 @@ def _main():
         d0_ = str(x_.get("d") or "")[:10]
         if names_ and d0_:
             lim_ = (datetime.date.fromisoformat(d0_) + datetime.timedelta(days=2)).isoformat() + " 23:59"
-            c_ = [p_["d"] for p_ in ptt_all_ if p_.get("st") == "official" and d0_ <= p_["d"] <= lim_
-                  and sum(1 for n_ in names_ if re.search(r"(?<![A-Za-z0-9])" + re.escape(n_) + r"(?![A-Za-z0-9])", (p_.get("title") or "") + " " + (p_.get("body") or ""), re.I)) >= max(1, (len(names_) + 1) // 2)]
+            # 一人一篇也算（使用者 2026-12-07「cfo消息明明是今天 為何標註昨天」：wiki 把 Kino、Chawy、2274、Leaky 併成一則，
+            #   PTT 是 Chawy、Kino 各一篇）⇒ 先照舊找單篇涵蓋半數的；找不到才把多篇合起來算，但人名要在標題裡
+            #   （只看內文會誤配：GAM 的 Kiaya 被配到「DFM全員終止合約」那篇）
+            def _hasn(n_, tx_):
+                return re.search(r"(?<![A-Za-z0-9])" + re.escape(n_) + r"(?![A-Za-z0-9])", tx_, re.I)
+            need_ = max(1, (len(names_) + 1) // 2)
+            win_ = [p_ for p_ in ptt_all_ if p_.get("st") == "official" and d0_ <= p_["d"] <= lim_]
+            c_ = [p_["d"] for p_ in win_ if sum(1 for n_ in names_ if _hasn(n_, (p_.get("title") or "") + " " + (p_.get("body") or ""))) >= need_]
             if c_:
                 return min(c_)
+            hit_ = {}
+            for p_ in win_:
+                for n_ in names_:
+                    if _hasn(n_, p_.get("title") or ""):
+                        hit_[n_] = min(hit_.get(n_) or "9999", p_["d"])
+            if len(hit_) >= need_:
+                return min(hit_.values())
         return x_.get("d")
     try:
         ptt_all_ = json.load(io.open(os.path.join(ROOT, "transfers_ptt_src.json"), encoding="utf-8"))
