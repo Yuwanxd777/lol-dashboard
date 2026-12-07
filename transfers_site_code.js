@@ -449,7 +449,10 @@ function render(){
     const mvOrg=(x,to)=>{ const ms=(x._items||[x]).flatMap(i=>i.mv||[]).filter(m=>m&&m[2]===to), fs=[...new Set(ms.map(m=>RORG.get(nk(m[0])+">"+to)||ORG.get(nk(m[0])+">"+to)||m[3]||"").filter(f=>f&&!sameTm(f,to)))]; return fs.map(f=>team("",f)).join(""); };
     const flowOf=x=>{
       if(x.s==="wiki"){ const t=team(x.rg,x.team);
-        return x.kind==="join"?{from:orgOf(x,x.team)||NONE,to:t}:x.kind==="leave"?{from:t,to:NONE}:{span:t}; }
+        // 離隊句寫了去處（「leaves for sister team ‹Dplus_Kia_Challengers|DK Challengers›」）⇒ 新隊欄標那隊（使用者 2026-12-07「轉往 DKC要標註」）
+        const dst=[...new Set((x._items||[x]).flatMap(i=>[...String(i.en||"").matchAll(/leaves? for (?:sister team |the )?‹([^|›]+)\|/g)].map(m=>{ let pg=m[1]; try{pg=decodeURIComponent(pg);}catch(e){} return pg.replace(/_/g," "); })))].filter(n=>!sameTm(n,x.team));
+        const dTo=dst.map(n=>team(x.rg,n)).join("");
+        return x.kind==="join"?{from:orgOf(x,x.team)||NONE,to:t}:x.kind==="leave"?{from:t,to:dTo||NONE}:dTo?{from:t,to:dTo}:{span:t}; }
       const out=x.tags.filter(t=>t[2]==="out"), inn=x.tags.filter(t=>t[2]==="in"), col=a=>a.map(t=>team(t[0],t[1])).join("");
       if(out.length||inn.length)return {from:out.length?((x._fn||(x._items||[]).some(i=>i._fn))?NONE:"")+col(out):((inn.length===1&&(orgOf(x,inn[0][1])||mvOrg(x,inn[0][1])))||NONE),to:inn.length?col(inn):NONE};
       return {span:x.tags.length?col(x.tags):(x.s==="sheep"?`<span class="trSrcTag">${SRCN[x.s]}</span>`:NONE)};
@@ -472,7 +475,11 @@ function render(){
     //   以當地日期為準、不分來源；併進較新的那列（狀態沿用較新那則），內文照時間先後分行、連結全列、原隊／新隊取聯集
     //   內文只寫名字、沒標連結的也算（「Isles 將與 Dhokla 一起加入 OPT」）
     { const gM=new WeakMap(), gC=(g,k,f)=>{ let o=gM.get(g._items); if(!o)gM.set(g._items,o={}); return k in o?o[k]:(o[k]=f()); };
-      const gNm=g=>gC(g,"nm",()=>new Set(g._items.flatMap(i=>namesOf(i)))), gTx=g=>gC(g,"tx",()=>g._items.map(i=>String((i.zh||"")+" "+(i.en||"")).replace(/§[A-Z]+§/g,"").replace(/‹[^|›]+\|([^›]+)›/g,"$1")).join(" ").toLowerCase()),
+      // 隊名連結不算人名（使用者 2026-12-07：wiki「Hachani 轉往姊妹隊 ‹Dplus_Kia_Challengers|DK Challengers›」和 Sheep「Wayne 離開 DK Challengers」
+      //   因為都提到 DK Challengers 被併成一列，RED 也跟著不見）
+      const TMP=new Set([...(D.wiki||[]).map(w=>w.team),...[...(D.sheep||[]),...(D.extra||[])].flatMap(x=>(x.tags||[]).map(t=>t[1]))].filter(Boolean).map(t=>String(t).toLowerCase()));
+      const pNamesOf=x=>{ const k=String((x.zh||"")+" "+(x.en||"")); return [...new Set([...k.matchAll(/‹([^|›]+)\|([^›]+)›/g)].filter(m=>{ let pg=m[1]; try{pg=decodeURIComponent(pg);}catch(e){} return !TMP.has(pg.replace(/_/g," ").toLowerCase())&&!TMP.has(String(m[2]).toLowerCase()); }).map(m=>nk(m[2])))]; };
+      const gNm=g=>gC(g,"nm",()=>new Set(g._items.flatMap(i=>pNamesOf(i)))), gTx=g=>gC(g,"tx",()=>g._items.map(i=>String((i.zh||"")+" "+(i.en||"")).replace(/§[A-Z]+§/g,"").replace(/‹[^|›]+\|([^›]+)›/g,"$1")).join(" ").toLowerCase()),
         inTx=(ns,tx)=>[...ns].some(n=>n.length>=3&&wRe(n,"",1).test(tx)), gone=new Set();
       groups.forEach((a,i)=>{ if(gone.has(a))return; const da=lt(a.d).slice(0,10);
         for(let j=i+1;j<groups.length;j++){ const b=groups[j]; if(gone.has(b)||lt(b.d).slice(0,10)!==da)continue;
@@ -481,7 +488,7 @@ function render(){
           if(spl(a)||spl(b))continue;
           // 人數要連「只標了路線、沒有連結」的名字一起算（2026-12-03：OPT 陣容那則只有 Dhokla／KryRa／Toasty 有連結，Zven、Isles 只有 §路線§ ⇒ 算成 3 人就過了，
           //   再因為 DSG 陣容那則句子裡有 KryRa 被併成一列，隊伍欄變成「NRG → OPT,DSG」）
-          const gPn=g=>gC(g,"pn",()=>new Set(g._items.flatMap(i=>[...namesOf(i),...[...String(i.zh||"").matchAll(/§[A-Z]+§(?!‹)([A-Za-z0-9][A-Za-z0-9 .'-]*)/g)].map(m=>nk(m[1].trim()))])).size);
+          const gPn=g=>gC(g,"pn",()=>new Set(g._items.flatMap(i=>[...pNamesOf(i),...[...String(i.zh||"").matchAll(/§[A-Z]+§(?!‹)([A-Za-z0-9][A-Za-z0-9 .'-]*)/g)].map(m=>nk(m[1].trim()))])).size);
           const na=gNm(a), nb=gNm(b); if(gPn(a)>3||gPn(b)>3)continue; if(![...nb].some(n=>na.has(n))&&!inTx(na,gTx(b))&&!inTx(nb,gTx(a)))continue;
           a._items=[...b._items,...a._items].sort((p,q)=>tsOf(p)-tsOf(q)); a._sd=1;
           if(a.s!=="wiki"&&b.s!=="wiki"){ a.tags=[...new Map([...(b.tags||[]),...(a.tags||[])].map(t=>[t[1]+"|"+(t[2]||""),t])).values()];
