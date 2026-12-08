@@ -833,6 +833,8 @@ def _main():
                 te, tz = _TK.findall(e_), _TK.findall(z_)
                 if len(te) != len(tz):   # 中英文的人名對不起來 ⇒ 這句不拆（照舊：一句不成就少一句）
                     continue
+                if re.search(r"\bleaves? for (?:the )?main roster", e_):   # 上調一隊：一隊那則會寫「從二隊上調」，這裡不列（2026-12-08 CFO Academy「Leaky、2274 上調一隊」被當成加入句，變成「2274 加入」重複）
+                    continue
                 if re.search(r"\bleaves?\.?$", e_):   # 次級隊自己的離隊句：只留今年在一級聯賽出賽過的人
                     for a_, b_ in zip(te, tz):
                         if _pt1(a_):
@@ -1188,7 +1190,7 @@ def _main():
     #   ③都沒有 ⇒ 維持 wiki 的日期（不亂猜）。陣容表用的是轉換前的日期，這裡只改消息顯示用的那一份
     TW_ = datetime.timezone(datetime.timedelta(hours=8))
 
-    def _tw(x_):
+    def _tw0(x_):
         m_ = re.search(r"(?:x|twitter)\.com/[^/]+/status/(\d+)", str(x_.get("src") or "") + " " + str(x_.get("url") or ""))
         if m_:
             return datetime.datetime.fromtimestamp(((int(m_.group(1)) >> 22) + 1288834974657) / 1000, TW_).strftime("%Y-%m-%d %H:%M")
@@ -1203,7 +1205,9 @@ def _main():
                 return re.search(r"(?<![A-Za-z0-9])" + re.escape(n_) + r"(?![A-Za-z0-9])", tx_, re.I)
             need_ = max(1, (len(names_) + 1) // 2)
             win_ = [p_ for p_ in ptt_all_ if p_.get("st") == "official" and d0_ <= p_["d"] <= lim_]
-            c_ = [p_["d"] for p_ in win_ if sum(1 for n_ in names_ if _hasn(n_, (p_.get("title") or "") + " " + (p_.get("body") or ""))) >= need_]
+            # 順序：①標題就涵蓋半數的單篇 ②多篇標題合起來涵蓋半數 ③內文涵蓋半數的單篇
+            #   （2026-12-08：Shunn 回歸那篇內文列了全隊名單 ⇒ 只看內文會把 Kino、Chawy 續約配到隔天）
+            c_ = [p_["d"] for p_ in win_ if sum(1 for n_ in names_ if _hasn(n_, p_.get("title") or "")) >= need_]
             if c_:
                 return min(c_)
             hit_ = {}
@@ -1213,12 +1217,87 @@ def _main():
                         hit_[n_] = min(hit_.get(n_) or "9999", p_["d"])
             if len(hit_) >= need_:
                 return min(hit_.values())
+            c_ = [p_["d"] for p_ in win_ if sum(1 for n_ in names_ if _hasn(n_, (p_.get("title") or "") + " " + (p_.get("body") or ""))) >= need_]
+            if c_:
+                return min(c_)
         return x_.get("d")
     try:
         ptt_all_ = json.load(io.open(os.path.join(ROOT, "transfers_ptt_src.json"), encoding="utf-8"))
     except Exception:
         ptt_all_ = []
+    # ④ 官方 FB／IG 貼文本身的發文時間優先（使用者 2026-12-08「wiki時間不一定準 以官方發文為主 …要記得轉換成台北在列出」）：
+    #   yt-dlp 讀得到 FB 影片／reel 的 timestamp（只準到 10 分鐘左右：CFO Chawy 讀到 12:10，PTT 12:02 就轉貼了）
+    #   ⇒ 有 PTT 轉貼而且比官方早、差 1 小時內 ⇒ 用 PTT 的（比較準）；否則用官方的。讀不到（IG 常要登入）就照 ①～③。
+    #   快取 csv_cache/official_post_ts.json：讀到的永久留；讀不到的 3 天後再試
+    OPT_P = os.path.join(ROOT, "csv_cache", "official_post_ts.json")
+    try:
+        OPT = json.load(io.open(OPT_P, encoding="utf-8"))
+    except Exception:
+        OPT = {}
+    SOC_ = re.compile(r"https?://(?:www\.|m\.)?(?:facebook\.com|fb\.watch|instagram\.com)/\S+", re.I)
+
+    def _soc(x_):
+        us_ = [s_[0] for s_ in (x_.get("srcs") or []) if s_ and s_[0]] + [x_.get("src") or ""]
+        return [u_ for u_ in dict.fromkeys(us_) if u_ and SOC_.match(u_)]
+
+    def _opt_get(u_):
+        try:
+            import yt_dlp
+            class _Q:
+                debug = info = warning = error = staticmethod(lambda *a, **k: None)
+            with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True, "socket_timeout": 20, "logger": _Q()}) as yd_:
+                return int((yd_.extract_info(u_, download=False) or {}).get("timestamp") or 0)
+        except Exception:
+            return 0
+    now_ = time.time()
+    todo_ = [u_ for x_ in wiki if not re.search(r"(?:x|twitter)\.com/[^/]+/status/", str(x_.get("src") or "")) for u_ in _soc(x_)
+             if not (OPT.get(u_) or {}).get("t") and now_ - (OPT.get(u_) or {}).get("at", 0) > 3 * 86400]
+    todo_ = list(dict.fromkeys(todo_))
+    if todo_:
+        from concurrent.futures import ThreadPoolExecutor
+        try:
+            import yt_dlp  # 先在主執行緒載入一次（多執行緒同時載外掛會互撞報錯）
+            yt_dlp.YoutubeDL({"quiet": True})
+        except Exception:
+            pass
+        with ThreadPoolExecutor(6) as ex_:
+            for u_, t_ in zip(todo_, ex_.map(_opt_get, todo_)):
+                OPT[u_] = {"t": t_, "at": int(now_)}
+        try:
+            io.open(OPT_P, "w", encoding="utf-8").write(json.dumps(OPT, ensure_ascii=False, indent=0))
+        except Exception:
+            pass
+        print(f"   官方 FB／IG 發文時間：查 {len(todo_)} 則、讀到 {sum(1 for u_ in todo_ if OPT[u_]['t'])} 則")
+
+    def _tw(x_):
+        r0_ = _tw0(x_)
+        if re.search(r"(?:x|twitter)\.com/[^/]+/status/", str(x_.get("src") or "") + " " + str(x_.get("url") or "")):
+            return r0_
+        ts_ = [OPT[u_]["t"] for u_ in _soc(x_) if (OPT.get(u_) or {}).get("t")]
+        if not ts_:
+            return r0_
+        f_ = datetime.datetime.fromtimestamp(min(ts_), TW_)
+        if r0_ != x_.get("d") and len(str(r0_)) >= 16:
+            p_ = datetime.datetime.strptime(str(r0_)[:16], "%Y-%m-%d %H:%M").replace(tzinfo=TW_)
+            if datetime.timedelta(0) <= f_ - p_ <= datetime.timedelta(hours=1):
+                return r0_
+        return f_.strftime("%Y-%m-%d %H:%M")
     wiki = [dict(x_, d=_tw(x_)) for x_ in wiki]
+    # 二隊那邊的「上調一隊」和一隊那邊的「從二隊上調」是同一件事（使用者 2026-12-08「2274訊息重複了」：
+    #   CFO「2274、Leaky 從二隊上調」＋ CFO Academy「Leaky、2274 上調一隊」）⇒ 同一天、一隊那則已經講到這些人，二隊那則就不列
+    def _up_names(x_, pat_):
+        return {n_.lower() for s_ in re.split(r"(?<=\.)\s+", x_.get("en") or "") if re.search(pat_, s_) for _, n_ in PL_RE.findall(s_)}
+    _ups = [(str(x_.get("d") or "")[:10], x_.get("team") or "", _up_names(x_, r"joins? from (?:the )?academy roster")) for x_ in wiki]
+    def _dup_up(x_):
+        ns_ = _up_names(x_, r"leaves? for (?:the )?main roster")
+        if not ns_ or re.sub(r"<[^>]*>|‹[^›]*›|§[A-Z]+§", "", re.sub(r"[^.]*leaves? for (?:the )?main roster[^.]*\.?", "", x_.get("en") or "")).strip():
+            return False
+        d_, tm_ = str(x_.get("d") or "")[:10], (x_.get("team") or "").lower()
+        return any(dd_ and d_ and abs((datetime.date.fromisoformat(dd_) - datetime.date.fromisoformat(d_)).days) <= 1 and t_ and tm_.startswith(t_.lower() + " ") and ns_ <= un_ for dd_, t_, un_ in _ups)
+    n_up = len(wiki)
+    wiki = [x_ for x_ in wiki if not _dup_up(x_)]
+    if len(wiki) != n_up:
+        print(f"   二隊「上調一隊」與一隊重複，不列 {n_up - len(wiki)} 則")
     # 消息區不列單純的「留隊」（wiki「X will remain with the team (for 2027)」）——使用者 2026-12-01「這種留隊除非是有續約 不然不用特別講」。
     #   只在輸出這一刻濾：上面 transfers_board.build 的續約判定（白字）仍吃完整句子。續約／合約延長的句子照列。整則只有留隊 ⇒ 整則不列
     def _no_stay(x_):
