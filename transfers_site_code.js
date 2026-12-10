@@ -432,7 +432,8 @@ function render(){
       return uq(x.tags.map(t=>t[0])).map(pl).join(""); };
     const NONE=`<span class="trNone">–</span>`;
     // 只知道新隊的加入消息：陣容表有記這個人從哪來就補原隊（使用者 2026-11-20「Bluffing 本來是 HLE 二隊的，怎麼沒寫成 HLEC → DNS」「SeTab 也是」）
-    const ORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&!e.r)ORG.set(nk(e.n)+">"+t.nm,e.from); }));
+    // 鍵用隊伍短名＋wiki 全名都放：wiki 消息的 x.team 是全名（「LYON (2024 American Team)」≠ 短名 LYON ⇒ Naak Nako 加入那列原隊空白；使用者 2026-12-11「這種也要註記來自哪隊」）
+    const ORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&!e.r)[t.nm,t.tm].filter(Boolean).forEach(k=>ORG.set(nk(e.n)+">"+k,e.from)); }));
     const RSG=new Set(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.rs&&!e.r)[t.nm,t.tm].filter(Boolean).forEach(n=>RSG.add(nk(e.n)+">"+n)); }));   // 本轉會期續約（粉字）的人＞隊，retFix 用
     // 回歸（使用者 2026-11-24「如果曾經待過這隊 加入改寫成回歸」）：陣容表上這個人在這隊（含改名前的舊隊名）的效力紀錄 tn 有一段已經結束 ⇒ 以前待過。
     //   一則消息講到的人全都是回歸的，內文的「加入」改成「回歸」、joins → returns（joins T1 → returns to T1）
@@ -445,7 +446,7 @@ function render(){
     const orgOf=(x,to)=>{ const os=namesOf(x).map(n=>ORG.get(n+">"+to)), fs=[...new Set(os.filter(Boolean))]; return fs.length?(os.some(o=>!o)?NONE:"")+fs.map(f=>team("",f)).join(""):""; };   // 有人原隊不明＝多放一個 –（2026-11-24「多對一」：看得出不是每個人都從那隊來）
     // 傳聞消息只標了新隊、沒標原隊（使用者 2026-12-03「Junhao 將加入 TES…這個為何沒標註BLGJ」）：照 mv（誰要去哪隊）查陣容表上那個人的來處
     //   （傳聞格的 from；租借期滿回二隊的人在那裡已改成母隊），查不到才用 mv 自己寫的原隊；原隊＝新隊（留隊傳聞）不算
-    const RORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&e.r&&!t.fa)RORG.set(nk(e.n)+">"+t.nm,e.from); }));
+    const RORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&e.r&&!t.fa)[t.nm,t.tm].filter(Boolean).forEach(k=>RORG.set(nk(e.n)+">"+k,e.from)); }));
     const mvOrg=(x,to)=>{ const ms=(x._items||[x]).flatMap(i=>i.mv||[]).filter(m=>m&&m[2]===to), fs=[...new Set(ms.map(m=>RORG.get(nk(m[0])+">"+to)||ORG.get(nk(m[0])+">"+to)||m[3]||"").filter(f=>f&&!sameTm(f,to)))]; return fs.map(f=>team("",f)).join(""); };
     const flowOf=x=>{
       if(x.s==="wiki"){ const t=team(x.rg,x.team);
