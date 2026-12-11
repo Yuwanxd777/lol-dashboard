@@ -605,6 +605,18 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             have = {key(e["p"]) for e in cell} | {key(e["n"]) for e in cell}
             for rmr in rumor.get((tkey(tm), rr), []):
                 if key(rmr["n"]) in have:
+                    # 傳聞「原隊→原隊」（續約／留隊的傳聞，PTT 條目 mv 寫同一隊）而他本來就在這一格（合約到期的藍字）⇒ 傳聞掛到他身上，
+                    #   規則②才不會因為同格另有傳聞人選把他當到期的人移走（使用者 2026-12-12「Bin 與 Daeny 已和 BLG 續約 結果BLG沒有BIN」：Keshi 傳聞進來把 Bin 擠到 FA）
+                    if rmr["st"] == "rumor" and rmr.get("from") and tkey(rmr["from"]) == tkey(tm):
+                        for e in cell:
+                            if key(rmr["n"]) in (key(e.get("p") or ""), key(e["n"])) and not any(k_ in e for k_ in ("new", "rs", "tip", "pm")) and (not e.get("c") or e["c"] < today):   # 合約還在的人本來就留在格子，不用掛（JiaQi、Poby）
+                                e.update({"tip": rmr["tip"], "d": rmr["d"][:10], "r": 1, "from": tm, "stay": 1, "_dt": rmr["d"], "_g": e.get("gone")})
+                                for k_ in ("src", "u"):
+                                    if rmr.get(k_):
+                                        e[k_] = rmr[k_]
+                                if rr == "COACH" and rmr.get("sr"):
+                                    e["sr"] = rmr["sr"]
+                                e.pop("gone", None)
                     continue
                 ot = team_of.get(key(rmr["n"]))
                 if ot and ot != tm and joined.get((key(rmr["n"]), ot), ("", ""))[0] >= rmr["d"][:10]:
@@ -620,7 +632,35 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     e["r"] = 1
                 if rmr.get("from"):
                     e["from"] = rmr["from"]
+                e["_dt"] = rmr["d"]
                 cell.append(e)
+            # 三天原則套到同一格（使用者 2026-12-12「IG教練有兩人 但超過三天沒新消息 應該只顯示最新的BIGWEI吧 以前有講過」）：
+            #   主教練格有兩則以上傳聞時，最新那則一直留，較舊的從自己那則算起滿 72 小時就不列。
+            #   掛在原本那個人身上的留隊傳聞（stay）過期 ⇒ 拿掉傳聞、回到原本的藍字，交給下面的規則照舊處理
+            import datetime as _dtc
+            def _agec(d):
+                for fmt_, n_ in (("%Y-%m-%d %H:%M", 16), ("%Y-%m-%d", 10)):
+                    try:
+                        return (_dtc.datetime.now() - _dtc.datetime.strptime(str(d)[:n_], fmt_)).total_seconds() / 3600
+                    except ValueError:
+                        pass
+                return 0
+            for grp_ in ([e for e in cell if e.get("r") and e.get("sr") == "HC"], [e for e in cell if e.get("r") and rr != "COACH"] if any(e.get("stay") for e in cell) else []):   # 只套主教練（一隊一位）；選手格子試過一起套，會拿掉 20 多則（NAVI 中路 Poby 頂掉 Karis），使用者只講教練
+                if len(grp_) < 2:
+                    continue
+                top_ = max(str(e.get("_dt") or e.get("d") or "") for e in grp_)
+                for e in grp_:
+                    dt_ = str(e.get("_dt") or e.get("d") or "")
+                    if dt_ < top_ and _agec(dt_) > 72 and (grp_[0].get("sr") == "HC" or e.get("stay")):   # 選手格只動掛上去的留隊傳聞（TheShy 11/28 vs Zika 12/08），其他並列的傳聞人選照舊
+                        if e.get("stay"):
+                            for k_ in ("tip", "r", "from", "stay", "src", "u", "d"):
+                                e.pop(k_, None)
+                            if e.get("_g"):
+                                e["gone"] = e["_g"]
+                        else:
+                            cell.remove(e)
+            for e in cell:
+                e.pop("_dt", None); e.pop("_g", None); e.pop("stay", None)
             # 使用者 2026-11-19「如果該路線有新加入的選手，舊的就當作離隊」：選手路線有官方新人（wiki 新加入或 Sheep 官方消息）
             # ⇒ 同格原有的人移到「上一位」（傳聞不算新人；教練欄不套）
             # 2026-12-03 使用者「現在把選手區的規則都套用到教練區」：下面三條教練欄也套，單位＝主教練一組、後勤一組（前端的兩欄），各自當成一「路」。
