@@ -159,6 +159,43 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 releg.add(t["tm"])   # 不直接拿掉：照樣建一列，全隊選手與教練進該聯賽 FA，最後才把這一列拿掉（使用者 2026-11-22「DFM雖然降級 但選手跟教練也要進入FA池」）
     except Exception as e:
         print(f"   升降級賽查詢失敗（照 {year} 名單）：{type(e).__name__} {str(e)[:100]}")
+    # 隊伍改名（2026-12-12 每日檢視：Leaguepedia 把 Vivo Keyd Stars 改名 Keyd Stars，舊名變轉址 ⇒ 下面 Teams 查不到、整隊從陣容表消失）：
+    #   名冊裡的隊名沒有自己的 Teams 頁 ⇒ 查 TeamRedirects 找現在的頁名，現在的頁名還不在名單裡才改（DRX→Kiwoom DRX 那種新名另有一列的照舊不列舊名）
+    ren = {}
+    try:
+        have_ = {x["pg"] for x in cargo({"tables": "Teams", "fields": "OverviewPage=pg", "where": "Teams.OverviewPage IN " + _in(sorted({uc(t) for t in lg_of})),
+                                         "limit": "500", "format": "json"})}
+        miss_ = sorted(t for t in lg_of if uc(t) not in have_)
+        if miss_:
+            for x in cargo({"tables": "TeamRedirects", "fields": "_pageName=pn,AllName=a", "where": "TeamRedirects.AllName IN " + _in(miss_), "limit": "200", "format": "json"}):
+                if x.get("a") in lg_of and x.get("pn") and x["pn"] != x["a"] and x["pn"] not in lg_of and x["pn"] not in ren.values():
+                    ren[x["a"]] = x["pn"]
+    except Exception as e:
+        print(f"   隊伍改名查詢失敗（照舊名）：{type(e).__name__} {str(e)[:100]}")
+    for o_, n_ in ren.items():
+        lg_of[n_] = lg_of.pop(o_)
+        if o_ in last:
+            last[n_] = last.pop(o_)
+        if o_ in releg:
+            releg.discard(o_); releg.add(n_)
+        print(f"   隊伍改名：{o_} → {n_}")
+    if ren:
+        # Leaguepedia 各表新舊隊名混著存（實測 VKS：Players 只有新名、Contracts 只有舊名、Tenures／RosterChanges／出賽紀錄兩種都有）⇒
+        #   之後的查詢一律包一層：IN 名單裡的新名後面補上舊名，回來的 tm 是舊名就換成新名
+        _cargo0, _al = cargo, {}
+        for o_, n_ in ren.items():
+            _al.setdefault(n_, []).append(o_)
+        def cargo(q, _c=_cargo0):
+            q = dict(q)
+            w = q.get("where") or ""
+            for n_, os_ in _al.items():
+                w = re.sub(r'(?<=[(,])"%s"(?=[,)])' % re.escape(n_), lambda m: ",".join('"%s"' % x for x in [n_] + os_), w)
+            q["where"] = w
+            r_ = _c(q)
+            for x in r_ or []:
+                if isinstance(x, dict) and x.get("tm") in ren:
+                    x["tm"] = ren[x["tm"]]
+            return r_
     prev, prole = {}, {}
     for tm, (_, rl, ro) in last.items():
         d = prev.setdefault(tm, {})
@@ -427,6 +464,9 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 tgt.setdefault(tm, {}).setdefault("COACH", []).append((disp_id, pg, ro, code))
     # ⑤ 傳聞
     rumor = succ_rekey(parse_sheep(sheep), succ)
+    for o_, n_ in ren.items():   # 傳聞寫舊隊名（「→ Vivo Keyd Stars」）⇒ 併到新隊名的鍵
+        for k_ in [k_ for k_ in rumor if k_[0] == tkey(o_)]:
+            rumor[(tkey(n_), k_[1])] = sorted(rumor.get((tkey(n_), k_[1]), []) + rumor.pop(k_), key=lambda v: v["d"], reverse=True)
     for L_ in rumor.values():   # 租借歸隊的人：傳聞寫「來自租借那隊」的改成母隊
         for v_ in L_:
             m_ = loan.get(key(v_.get("p") or v_["n"])) or loan.get(key(v_["n"])) or loan_ob.get(key(v_.get("p") or v_["n"])) or loan_ob.get(key(v_["n"]))
