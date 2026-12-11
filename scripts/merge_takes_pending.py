@@ -15,6 +15,19 @@ for p in sorted(glob.glob(os.path.join(ROOT, "transfers_takes_*_pending.json")))
             a = d["t"].setdefault(tm, [])
             a[:] = [x for x in a if x.get("v") != vid] + [{"v": vid, "t": sec, "s": s, "e": e}]
         msg.append(f"{vid} {len(pd.get('t') or {})} 隊")
+    # news＝要一起上線的消息（PTT 來源檔格式，例：影片裡講的闢謠）；unmv＝[[條目 id, 名字]] 把那則傳聞裡這個人的 mv 拿掉（被闢謠，陣容表不再列）
+    if pd.get("news") or pd.get("unmv"):
+        PP = os.path.join(ROOT, "transfers_ptt_src.json")
+        L = json.load(io.open(PP, encoding="utf-8"))
+        have = {x.get("id") for x in L}
+        L += [x for x in pd.get("news") or [] if x.get("id") not in have]
+        for x in L:
+            for id_, nm_ in pd.get("unmv") or []:
+                if x.get("id") == id_ and x.get("mv"):
+                    x["mv"] = [m for m in x["mv"] if m[0] != nm_]
+                    x["zh_fix"] = (x.get("zh_fix") or "") + f"；{nm_} 的 mv 拿掉（{pd.get('_', '')[:20]}闢謠）"
+        io.open(PP, "w", encoding="utf-8").write(json.dumps(L, ensure_ascii=False, indent=1))
+        msg.append(f"消息 {len(pd.get('news') or [])} 則、拿掉傳聞 {len(pd.get('unmv') or [])} 人")
     io.open(SRC, "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False, indent=1))
     os.replace(p, p[:-len(".json")] + ".done.json")
 line = f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S} [takes] 待發布影片評價併入：{'、'.join(msg) or '沒有待發布檔'}\n"
