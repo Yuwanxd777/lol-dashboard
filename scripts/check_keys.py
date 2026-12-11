@@ -25,7 +25,7 @@ if (getattr(sys.stdout, "encoding", "") or "").lower().replace("-", "") != "utf8
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 KEYF = os.path.join(HERE, "riot_key.local.json")
-SA_JSON = os.path.join(ROOT, "..", "字幕", "app", "mslol-500204-37d9f63f8b81.json")  # 與 fetch_data.py 同一條路徑
+SA_JSON = os.path.join(ROOT, "..", "影片工作台", "字幕", "app", "mslol-500204-37d9f63f8b81.json")  # 與 fetch_data.py 同一條路徑
 CACHE = os.path.join(ROOT, "csv_cache")
 
 STALE_H = 30.0      # 排程一天兩次(10:00/22:00) → 超過 30 小時沒重寫＝那一步壞了

@@ -199,7 +199,7 @@ def list_folder():
     return out
 
 
-JSON_KEY = os.path.join(HERE, "..", "字幕", "app", "mslol-500204-37d9f63f8b81.json")
+JSON_KEY = os.path.join(HERE, "..", "影片工作台", "字幕", "app", "mslol-500204-37d9f63f8b81.json")
 _session = None
 def drive_session():
     """service account 的 Drive API session（匿名下載常被額度擋，走 API 才穩）"""
