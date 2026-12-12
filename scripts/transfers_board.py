@@ -779,9 +779,14 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 pid, pg = p[0], p[1]
                 k = key(pg)
                 code = p[3] if len(p) > 3 else ""
-                if k in have or grp(code) in filled:
+                if k in have:
                     continue
                 if rr != "COACH" and played is not None and (k, tkey(tm)) not in played and (key(pid), tkey(tm)) not in played:
+                    continue
+                if grp(code) in filled:
+                    # 格子不列，但要進上一位 ⇒ 照樣列自由人（2026-12-12：WE 打野 Monki 掛上留隊傳聞後，12/08 宣布離隊的 Tyrion 不在上季最後名單裡，整個人從陣容表消失）
+                    if rr != "COACH":
+                        gone.setdefault(rr, []).append(pg)
                     continue
                 e = {"n": pid, "p": pg, "gone": 1}
                 if code:
