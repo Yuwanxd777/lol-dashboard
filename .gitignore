@@ -110,3 +110,5 @@
 csv_cache/
 __pycache__/
 docs/
+# 轉會網站（lol-transfer.pages.dev）是獨立的 git 庫、用 wrangler 部署：絕不可進這個庫（會變成子模組弄壞 GitHub Pages）。這行要留在最後
+/轉會網站/

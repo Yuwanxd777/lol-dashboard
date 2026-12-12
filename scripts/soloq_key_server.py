@@ -31,7 +31,7 @@ def run_update(key):
     try:
         p = subprocess.Popen([sys.executable, "-u", os.path.join(HERE, "fetch_soloq.py")],  # -u：不緩衝→彈窗能看到即時進度
                              cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                             text=True, encoding="utf-8", errors="replace")
+                             text=True, encoding="utf-8", errors="replace", creationflags=0x08000000)   # no console window, no focus steal
         for line in p.stdout:
             ST["log"] = (ST["log"] + line)[-6000:]
             print(line, end="")
@@ -75,7 +75,7 @@ def run_refresh():
         try:
             p = subprocess.Popen([sys.executable, "-u", os.path.join(HERE, cmd[0])] + cmd[1:], cwd=ROOT,
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                 text=True, encoding="utf-8", errors="replace")
+                                 text=True, encoding="utf-8", errors="replace", creationflags=0x08000000)   # no console window, no focus steal
             for line in p.stdout:
                 ST["log"] = (ST["log"] + line)[-6000:]
                 print(line, end="")

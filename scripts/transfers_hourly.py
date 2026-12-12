@@ -23,7 +23,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SITE = os.path.join(os.path.dirname(ROOT), "轉會網站")
+SITE = os.path.join(ROOT, "轉會網站")
 LOG = os.path.join(ROOT, "transfers_hourly_log.txt")
 FILES = ["transfers.js", "transfers_site.js", "transfers_site_code.js"]
 # 發布時一起提交的檔：上面三個資料檔＋補抓到的隊徽（img/teams 整個資料夾）與隊徽清單。do_site 只複製 FILES（隊徽走主站網域）

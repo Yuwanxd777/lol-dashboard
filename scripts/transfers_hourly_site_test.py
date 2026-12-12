@@ -56,7 +56,7 @@ def sandbox(m, tmp, rcs):
         with io.open(os.path.join(root, f), "w", encoding="utf-8") as fh:
             fh.write("// sandbox " + f + "\n")
     # 模組層所有指著真實 repo 的路徑常數（ROOT／LOG／REVIEW_STATE／REVIEW_LOG…）一律搬到沙盒的同名相對路徑；
-    # SITE 在 repo 外面（隔壁的 轉會網站），另外指定。
+    # SITE（ROOT 底下的 轉會網站）另外指定。
     # 以被測檔自己算出來的 ROOT 為準（拿別處的舊版檔當正控制時，它的 ROOT 不是 repo 根目錄）。
     base = m.ROOT
     nbase = os.path.normcase(base)

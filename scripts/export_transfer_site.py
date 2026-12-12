@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """轉會網站（https://lol-transfer.pages.dev）的兩個檔（使用者 2026-11-20「這個轉會網站只部署轉會的這分頁，其他的不用上來」）。
 
-轉會網站本身只有一支載入頁（Desktop\\CLAUDE專案\\轉會網站\\www\\index.html），執行時從主站讀：
+轉會網站本身只有一支載入頁（Desktop\\CLAUDE專案\\LOL儀表板\\轉會網站\\www\\index.html），執行時從主站讀：
   transfers.js            轉會資料（⑤h3 fetch_transfers）
   transfers_site.js       ← 本程式：評分（主站選手／戰隊評分算好的結果）、每支隊伍的縮寫與隊徽、說明文字
   transfers_site_code.js  ← 本程式：轉會分頁的程式（index.html 裡 <<TRANSFERS_SITE … TRANSFERS_SITE>> 那一段）＋它要的最小外掛＋只跟轉會有關的 CSS
