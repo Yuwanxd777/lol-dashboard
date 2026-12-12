@@ -218,6 +218,25 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     succ = {n_: o_ for n_, o_ in (succ or {}).items() if o_ in lg_of}
     for n_, o_ in succ.items():
         disp.setdefault(o_, o_)
+    if succ:
+        # 2026-12-13 每日檢視：OPT 12/11 在 wiki 正式簽下 Dhokla／KryRa／Toasty／Zven／Isles／Damonte，但這列是用舊隊名 Dignitas 在算，
+        #   RosterChanges／Players／Contracts 都記在 OpTic Gaming 底下 ⇒ 查不到，整隊停在黃字傳聞、人還被丟進自由人。
+        #   跟上面的改名一樣包一層：IN 名單裡的舊隊名後面補上新隊名，回來的 tm 是新隊名就換成舊隊名（最後整列再改掛新隊名）
+        _cargo1, _sal = cargo, {}
+        for n_, o_ in succ.items():
+            _sal.setdefault(o_, []).append(n_)
+        _s_back = {n_: o_ for n_, o_ in succ.items()}
+        def cargo(q, _c=_cargo1):
+            q = dict(q)
+            w = q.get("where") or ""
+            for o_, ns_ in _sal.items():
+                w = re.sub(r'(?<=[(,])"%s"(?=[,)])' % re.escape(o_), lambda m: ",".join('"%s"' % x for x in [o_] + ns_), w)
+            q["where"] = w
+            r_ = _c(q)
+            for x in r_ or []:
+                if isinstance(x, dict) and x.get("tm") in _s_back:
+                    x["tm"] = _s_back[x["tm"]]
+            return r_
     succ_old = {tkey(n_): tkey(o_) for n_, o_ in succ.items()}   # 新隊名的鍵 → 這裡實際在算的那一列（舊隊名）的鍵
     teams = sorted(t for t in disp if t not in set(exclude) and t not in succ)
     # ② 官方現況
