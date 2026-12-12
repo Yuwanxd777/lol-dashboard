@@ -674,6 +674,19 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     e["from"] = rmr["from"]
                 e["_dt"] = rmr["d"]
                 cell.append(e)
+            # 隊伍沒主教練 ⇒ 第一個傳出來的教練就是主教練（使用者 2026-12-12「隊伍沒教練 第一個傳出來的就是主教練」：WE Mafa、UP Benny）
+            #   有主教練＝格子裡有 sr=HC 而且不是已宣布離隊、也不是合約已到期的舊人（新人／傳聞都算）
+            if rr == "COACH":
+                def _hc_live(e):
+                    if e.get("sr") != "HC" or e.get("gone"):
+                        return False
+                    if e.get("r") or e.get("new") or e.get("pm") or e.get("rs"):
+                        return True
+                    return not (e.get("c") and e["c"] < today)
+                if not any(_hc_live(e) for e in cell):
+                    rc_ = [e for e in cell if e.get("r") and not e.get("sr") and not e.get("stay")]
+                    if rc_:
+                        min(rc_, key=lambda e: str(e.get("_dt") or e.get("d") or ""))["sr"] = "HC"
             # 三天原則套到同一格（使用者 2026-12-12「IG教練有兩人 但超過三天沒新消息 應該只顯示最新的BIGWEI吧 以前有講過」）：
             #   主教練格有兩則以上傳聞時，最新那則一直留，較舊的從自己那則算起滿 72 小時就不列。
             #   掛在原本那個人身上的留隊傳聞（stay）過期 ⇒ 拿掉傳聞、回到原本的藍字，交給下面的規則照舊處理
