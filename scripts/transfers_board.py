@@ -668,7 +668,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     #   規則②才不會因為同格另有傳聞人選把他當到期的人移走（使用者 2026-12-12「Bin 與 Daeny 已和 BLG 續約 結果BLG沒有BIN」：Keshi 傳聞進來把 Bin 擠到 FA）
                     if rmr["st"] == "rumor" and rmr.get("from") and tkey(rmr["from"]) == tkey(tm):
                         for e in cell:
-                            if key(rmr["n"]) in (key(e.get("p") or ""), key(e["n"])) and not any(k_ in e for k_ in ("new", "rs", "tip", "pm")) and (not e.get("c") or e["c"] < today):   # 合約還在的人本來就留在格子，不用掛（JiaQi、Poby）
+                            if key(rmr["n"]) in (key(e.get("p") or ""), key(e["n"])) and not any(k_ in e for k_ in ("new", "rs", "tip", "pm")) and (not e.get("c") or e["c"] < today or (rr == "COACH" and rmr.get("sr") == "HC" and e.get("sr") != "HC")):   # 合約還在的人本來就留在格子，不用掛（JiaQi、Poby）；隊內升主教練的傳聞例外（2026-12-14 KC Zeph）
                                 e.update({"tip": rmr["tip"], "d": rmr["d"][:10], "r": 1, "from": tm, "stay": 1, "_dt": rmr["d"], "_g": e.get("gone")})
                                 for k_ in ("src", "u"):
                                     if rmr.get(k_):
