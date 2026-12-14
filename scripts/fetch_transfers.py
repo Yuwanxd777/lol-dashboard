@@ -63,6 +63,7 @@ VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻
 ]
 WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上就整句換
     (r"Organization withdraws from League of Legends", "戰隊退出英雄聯盟"),
+    (r"Organization has been acquired by a new ownership group", "戰隊已由新的股東集團收購"),   # 2026-12-15 Fnatic
     (r"Organization steps away from the (\w+) in (\d{4}), with (.+?) taking over its spot through a partnership", r"戰隊 \2 年退出 \1，席位透過合作由 \3 接手"),
     (r"Organization announces its return to the (\w+) in (\d{4}) through a partnership with (.+?) and (.+)", r"戰隊宣布 \2 年透過與 \3、\4 合作重返 \1"),
     (r"(.+?) receives a provisional suspension from all Riot-affiliated tournaments for potential breaches of the Riot Games Esports Global Code of Conduct while the investigation is ongoing",
@@ -70,6 +71,9 @@ WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上
     (r"(.+?) is released from prison on parole and deported to (.+)", r"\1 假釋出獄，被遣返\2"),
 ]
 STAFF["General Manager for League of Legends"] = "LoL 總經理"
+# 2026-12-15 每日檢視（複查員待人工）：Fnatic 被收購那則的高層職稱沒翻
+STAFF.update({"Investor": "投資人", "Chief Commercial Officer": "商務長", "Co-Founder": "共同創辦人",
+              "Chief Operating Officer": "營運長", "Chief Financial Officer": "財務長", "Chief Technology Officer": "技術長", "Chairman": "董事長"})
 STAFF.update({"Strategy Analyst": "戰略分析師", "Director of Culture": "文化總監", "Competitive Development": "競技發展",
               "Head of League of Legends": "LoL 部門主管", "Performance Coordinator": "表現協調員",
               "Head of Coaching Development": "教練發展主管", "Director of Culture and Competitive Development": "文化與競技發展總監"})   # 2026-11-19 分頁審視：殘留英文的職稱
@@ -601,6 +605,9 @@ def player_roles(cargo, items, skip):
         for m in re.finditer(r"‹[^|›]+\|([^›]+)›|(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]{1,15})(?![A-Za-z0-9])", t):
             n = (m.group(1) or m.group(2) or "").strip()
             if not n or n.lower() in skip or (n.isupper() and len(n) <= 3):
+                continue
+            # 名＋姓的真名（Dave Harris、Chief Commercial Officer）：後面緊接大寫開頭的英文字就不當 ID 查（2026-12-15 Fnatic 收購那則，Dave、Chief 被認成同名選手）
+            if m.group(2) and re.match(r" [A-Z][a-z]{2,}", t[m.end():]):
                 continue
             cand.setdefault(n, set()).update(rgs or ())
     names = sorted(cand)
