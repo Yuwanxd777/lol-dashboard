@@ -491,6 +491,9 @@ function render(){
           //   再因為 DSG 陣容那則句子裡有 KryRa 被併成一列，隊伍欄變成「NRG → OPT,DSG」）
           const gPn=g=>gC(g,"pn",()=>new Set(g._items.flatMap(i=>[...pNamesOf(i),...[...String(i.zh||"").matchAll(/§[A-Z]+§(?!‹)([A-Za-z0-9][A-Za-z0-9 .'-]*)/g)].map(m=>nk(m[1].trim()))])).size);
           const na=gNm(a), nb=gNm(b); if(gPn(a)>3||gPn(b)>3)continue; if(![...nb].some(n=>na.has(n))&&!inTx(na,gTx(b))&&!inTx(nb,gTx(a)))continue;
+          // wiki 的「加入 A 隊」跟另一則「加入 B 隊」不併（2026-12-16：Kamiloo 加入波蘭隊 Forsaken 併進 SHFT 傳聞那列，看起來像他官方加入 SHFT）
+          const gT=g=>g._items.flatMap(i=>i.s==="wiki"?[i.team]:(i.tags||[]).map(t=>t[1])).filter(Boolean);
+          if((a.s==="wiki"||b.s==="wiki")&&a.kind==="join"&&b.kind==="join"){ const ta=gT(a), tb=gT(b); if(ta.length&&tb.length&&!ta.some(x=>tb.some(y=>sameTm(x,y))))continue; }
           a._items=[...b._items,...a._items].sort((p,q)=>tsOf(p)-tsOf(q)); a._sd=1;
           if(a.s!=="wiki"&&b.s!=="wiki"){ a.tags=[...new Map([...(b.tags||[]),...(a.tags||[])].map(t=>[t[1]+"|"+(t[2]||""),t])).values()];
             a._fn=a._fn||b._fn; if(a.kind!==b.kind)a.kind=/join|both/.test(a.kind+b.kind)&&/leave|both/.test(a.kind+b.kind)?"both":a.kind; }
