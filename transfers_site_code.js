@@ -158,7 +158,7 @@ function render(){
     // 傳聞後續（使用者 2026-11-20「如果傳聞被推翻就變成謠言，用紅色」「如果被證實就是證實，綠色」）：
     //   陣容表的官方狀態（wiki 新加入／Sheep 官方消息／官方續約）對照傳聞的「誰 → 哪隊」——
     //   官方加入的正是那隊（或傳聞是續約、官方也續約了）＝證實；官方去了別隊或跟別隊續約＝謠言；還沒定＝傳聞。另有人工標的闢謠（fake）
-    const nk=n=>String(n||"").replace(/\s*\([^()]*\)\s*$/,"").toLowerCase(), sameTm=(a,b)=>a===b||ab0(a)===ab0(b);
+    const nk=n=>String(n||"").replace(/\s*\([^()]*\)\s*$/,"").toLowerCase(), OLDT=new Map((D.board||[]).filter(t=>t.old).map(t=>[t.old,t.nm])), cnT=n=>OLDT.get(n)||n, sameTm=(a,b)=>a===b||ab0(a)===ab0(b)||cnT(a)===cnT(b);   // OLDT＝改名前的舊隊名 → 現名（VKS→KST，2026-12-17）
     const OFF=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ const j=!!(e.new||e.pm||(e.tip&&!e.r)), r=!!e.rs; if(!j&&!r)return;
       const k=nk(e.n); if(!OFF.has(k))OFF.set(k,[]); OFF.get(k).push({tm:t.nm,j,r}); }));
     const verdict=(mv,stay)=>{ const vs=[...(mv||[]).map(([n,to])=>{ const o=OFF.get(nk(n))||[]; return o.some(x=>sameTm(x.tm,to))?"conf":o.some(x=>!sameTm(x.tm,to))?"fake":""; }),   // 在那隊官方加入或續約都算對得上
@@ -193,7 +193,7 @@ function render(){
     //   T1 的 Roach 回歸、UmTi 加入、Easyhoon 延長仍是三列，各連自己的公告
     // 路線順序：上野中下輔 → 主教練 → 教練 → 其他（使用者 2026-12-01）；一段文字取裡面最前面的那個
     const rkOf=s=>{ s=String(s||""); const r=[]; [[/§TOP§/,0],[/§JNG§/,1],[/§MID§/,2],[/§BOT§/,3],[/§SUP§/,4],[/主教練|Head Coach/i,5],[/教練|Coach/i,6]].forEach(([re,v])=>{ if(re.test(s))r.push(v); }); return r.length?Math.min(...r):7; };
-    const RET=new Set(); (D.board||[]).forEach(t=>{ if(t.fa)return; Object.values(t.r||{}).flat().forEach(e=>{ if(!e.r&&(e.tn||[]).some(p=>p&&p[1]))[t.nm,t.tm].filter(Boolean).forEach(n=>RET.add(nk(e.n)+">"+n)); }); });
+    const RET=new Set(); (D.board||[]).forEach(t=>{ if(t.fa)return; Object.values(t.r||{}).flat().forEach(e=>{ if(!e.r&&(e.tn||[]).some(p=>p&&p[1]))[t.nm,t.tm,t.old].filter(Boolean).forEach(n=>RET.add(nk(e.n)+">"+n)); }); });
     const wSplit=x=>{ const sp=s=>String(s||"").trim().split(/(?<=[。.])\s+/).filter(Boolean), e=sp(x.en),
         z=String(x.zh||"").trim().split(/(?<=。)\s+|(?<=\.)\s+(?=[§‹A-Z])/).filter(Boolean);   // 中文句只在「。」斷（或沒翻到的英文句的句點＋下一句開頭）：縮寫的句點（BRO Chall. 加入）不算句尾，不然中英句數對不上、整則拆不開
       if(!z.length||z.length!==e.length)return [Array.isArray(x.srcs)&&x.srcs.length>1?{...x,_lks:x.srcs}:x]; const kOf=s=>/離隊|退役|上調一隊|分道揚鑣/.test(s)?"leave":/加入|上調/.test(s)?"join":"other";
@@ -433,8 +433,8 @@ function render(){
     const NONE=`<span class="trNone">–</span>`;
     // 只知道新隊的加入消息：陣容表有記這個人從哪來就補原隊（使用者 2026-11-20「Bluffing 本來是 HLE 二隊的，怎麼沒寫成 HLEC → DNS」「SeTab 也是」）
     // 鍵用隊伍短名＋wiki 全名都放：wiki 消息的 x.team 是全名（「LYON (2024 American Team)」≠ 短名 LYON ⇒ Naak Nako 加入那列原隊空白；使用者 2026-12-11「這種也要註記來自哪隊」）
-    const ORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&!e.r)[t.nm,t.tm].filter(Boolean).forEach(k=>ORG.set(nk(e.n)+">"+k,e.from)); }));
-    const RSG=new Set(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.rs&&!e.r)[t.nm,t.tm].filter(Boolean).forEach(n=>RSG.add(nk(e.n)+">"+n)); }));   // 本轉會期續約（粉字）的人＞隊，retFix 用
+    const ORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&!e.r)[t.nm,t.tm,t.old].filter(Boolean).forEach(k=>ORG.set(nk(e.n)+">"+k,e.from)); }));
+    const RSG=new Set(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.rs&&!e.r)[t.nm,t.tm,t.old].filter(Boolean).forEach(n=>RSG.add(nk(e.n)+">"+n)); }));   // 本轉會期續約（粉字）的人＞隊，retFix 用
     // 回歸（使用者 2026-11-24「如果曾經待過這隊 加入改寫成回歸」）：陣容表上這個人在這隊（含改名前的舊隊名）的效力紀錄 tn 有一段已經結束 ⇒ 以前待過。
     //   一則消息講到的人全都是回歸的，內文的「加入」改成「回歸」、joins → returns（joins T1 → returns to T1）
     // RET（以前待過這隊的人）移到上面 wSplit 前面定義
@@ -446,7 +446,7 @@ function render(){
     const orgOf=(x,to)=>{ const os=namesOf(x).map(n=>ORG.get(n+">"+to)), fs=[...new Set(os.filter(Boolean))]; return fs.length?(os.some(o=>!o)?NONE:"")+fs.map(f=>team("",f)).join(""):""; };   // 有人原隊不明＝多放一個 –（2026-11-24「多對一」：看得出不是每個人都從那隊來）
     // 傳聞消息只標了新隊、沒標原隊（使用者 2026-12-03「Junhao 將加入 TES…這個為何沒標註BLGJ」）：照 mv（誰要去哪隊）查陣容表上那個人的來處
     //   （傳聞格的 from；租借期滿回二隊的人在那裡已改成母隊），查不到才用 mv 自己寫的原隊；原隊＝新隊（留隊傳聞）不算
-    const RORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&e.r&&!t.fa)[t.nm,t.tm].filter(Boolean).forEach(k=>RORG.set(nk(e.n)+">"+k,e.from)); }));
+    const RORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&e.r&&!t.fa)[t.nm,t.tm,t.old].filter(Boolean).forEach(k=>RORG.set(nk(e.n)+">"+k,e.from)); }));
     const mvOrg=(x,to)=>{ const ms=(x._items||[x]).flatMap(i=>i.mv||[]).filter(m=>m&&m[2]===to), fs=[...new Set(ms.map(m=>RORG.get(nk(m[0])+">"+to)||ORG.get(nk(m[0])+">"+to)||m[3]||"").filter(f=>f&&!sameTm(f,to)))]; return fs.map(f=>team("",f)).join(""); };
     const flowOf=x=>{
       if(x.s==="wiki"){ const t=team(x.rg,x.team);

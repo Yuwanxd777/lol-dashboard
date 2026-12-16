@@ -1418,6 +1418,10 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     x[s_] = c_
     except Exception as e:
         print(f"   第一／二賽段成績查詢失敗（略過）：{type(e).__name__} {str(e)[:100]}")
+    for o_, n_ in ren.items():   # 同一隊改名（VKS→KST）：舊名帶給前端，比對傳聞真偽／原隊時視為同一隊（2026-12-17 每日檢視：準確的 VKS 傳聞被標成謠言）
+        for x in out:
+            if x["tm"] == n_:
+                x["old"] = o_
     for n_, o_ in succ.items():
         for x in out:
             if x["tm"] == o_:

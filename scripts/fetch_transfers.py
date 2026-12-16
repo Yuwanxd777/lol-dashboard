@@ -40,6 +40,7 @@ STAFF.update({"Interim Head Coach": "代理主教練", "JV Manager": "二隊經�
 _DT = r"(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})"
 _MON = {m: i + 1 for i, m in enumerate("January February March April May June July August September October November December".split())}
 VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻，對不上就保留英文原句（不硬翻）
+    (r"joins? as (?:a )?temporary substitutes? for (.+)", r"以臨時替補身分加入，參加 \1"),   # 2026-12-17 每日檢視：11/06 LPL 新生訓練場四則整句沒翻
     (r"joins? as (?:a )?substitutes?", "以替補身分加入"),   # 名單有教練職稱的在 _one 改寫成「以選手兼教練身分加入」
     (r"joins? from (?:the )?academy roster", "從二隊上調"),
     (r"joins? from sister team (.+)", r"從姊妹隊 \1 加入"), (r"joins? on loan", "租借加入"), (r"joins?", "加入"),
@@ -74,6 +75,7 @@ WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上
      r"\1 疑似違反 Riot 電競全球行為準則，調查期間暫停參加所有 Riot 相關賽事"),
     (r"(.+?) is released from prison on parole and deported to (.+)", r"\1 假釋出獄，被遣返\2"),
 ]
+STAFF.update({"temporary substitute": "臨時替補", "temporary substitutes": "臨時替補"})   # 11/13 同一批人到期離隊
 STAFF["General Manager for League of Legends"] = "LoL 總經理"
 # 2026-12-15 每日檢視（複查員待人工）：Fnatic 被收購那則的高層職稱沒翻
 STAFF.update({"Investor": "投資人", "Chief Commercial Officer": "商務長", "Co-Founder": "共同創辦人",
