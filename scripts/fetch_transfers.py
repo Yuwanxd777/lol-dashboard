@@ -59,11 +59,13 @@ VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻
     # 戰隊事後才確認的離隊（複查員 2026-12-03 連兩輪回報：FlyQuest「Gakgos' departure is confirmed.」顯示英文原句；
     #   Cloud9 11-28「Thanatos and Tactical's departures are confirmed.」同型）。名字以 s 結尾時只有一撇 ⇒ 's／' 都收
     (r"['’]s? departures? (?:is|are) confirmed", "確認離隊"),
+    (r"['’]s? joinings? (?:is|are) confirmed", "確認加入"),   # 2026-12-16 每日檢視：TL FBI、Ackerman
     (r"(?:is|are) now inactive", "轉為非活躍"), (r"(?:is|are) benched", "下放板凳"),
     (r"will no longer compete in the (.+)", r"不再參加 \1"),
 ]
 WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上就整句換
     (r"Organization withdraws from League of Legends", "戰隊退出英雄聯盟"),
+    (r"Organization will take over the (\w+) partner slot of (.+?) beginning in (\d{4})", r"戰隊 \3 年起接手 \2 的 \1 合作席位"),   # 2026-12-10 LØS
     (r"Organization enters League of Legends", "戰隊成立英雄聯盟分部"),   # 2026-12-05 Trace Esports
     (r"Organization has been acquired by a new ownership group", "戰隊已由新的股東集團收購"),   # 2026-12-15 Fnatic
     (r"Organization steps away from the (\w+) in (\d{4}), with (.+?) taking over its spot through a partnership", r"戰隊 \2 年退出 \1，席位透過合作由 \3 接手"),
@@ -145,7 +147,7 @@ def to_zh(s):
 
 
 def kind_of(raw, en):
-    j = "rosterchange-join" in raw or re.search(r"\bjoins?\b", en)
+    j = "rosterchange-join" in raw or re.search(r"\bjoins?\b|\bjoinings? (?:is|are) confirmed\b", en)
     l = "rosterchange-leave" in raw or re.search(r"\bleaves?\b|\bretires?\b|\bdepartures? (?:is|are) confirmed\b", en)   # 「departure is confirmed」也是離隊（#4146）
     return "both" if j and l else "join" if j else "leave" if l else "other"
 
