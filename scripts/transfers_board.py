@@ -455,6 +455,17 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
         k2 = (key(x["p"]), x["tm"])
         if k2 not in lastev:
             lastev[k2] = x
+    # back＝本休賽期離隊後又回同一隊的人（KRX Naehyun：11/16 離隊、12/15 以選手兼教練回歸）。他本來就在今年名冊上 ⇒ 原本不算新加入，
+    #   又查不到合約 ⇒ 被當成到期的舊人移去自由人（2026-12-16，複查員待人工）。換職位／續約重記的 Leave＋Join 相隔不到 7 天，不算
+    back, _jn = set(), {}
+    for x in rc:   # 新到舊：先碰到 Join 再碰到更早的 Leave
+        k2, d_ = (key(x["p"]), x["tm"]), str(x.get("d") or "")[:10]
+        if d_ < since:
+            continue
+        if x.get("dir") == "Join":
+            _jn.setdefault(k2, d_)
+        elif x.get("dir") == "Leave" and _jn.get(k2, "") > d_ and lastev[k2].get("dir") == "Join" and _days(d_, _jn[k2]) >= 7:
+            back.add(k2)
     # annd＝本休賽期宣布離隊、還沒去別隊的人（使用者 2026-11-19「如果宣布離隊 但該隊沒有任何傳聞跟新簽約的消息 就是藍字加上刪除線」）
     #   ⇒ 主迴圈裡那個位置沒有新簽約／傳聞時留在格子（gone＝1，前端藍字刪除線）；有人補上就照舊進「上一位」
     annd = {}
@@ -629,11 +640,14 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     if rr != "COACH":
                         trial_out.append((tm, rr, pid, pg, tr_["end"]))
                     continue
-                if jd >= since and k not in prevkeys and "rs" not in e:   # 續約／換職位也會記一筆 Join ⇒ 2026 名冊上本來就在的不算新加入
+                if (k, tm) in back and rr != "COACH" and "rs" not in e:   # 選手離隊後又簽回原隊＝續約，不是新加入（同使用者 2026-12-01 Kiaya、Artemis「這是續約吧」；DSG Srtty）
+                    e["rs"] = "1"
+                    e["rsd"] = jd
+                if jd >= since and (k not in prevkeys or (k, tm) in back) and "rs" not in e:   # 續約／換職位也會記一筆 Join ⇒ 2026 名冊上本來就在的不算新加入
                     e["new"] = jd
                     if join_ts.get((k, tkey(tm))) or join_ts.get((key(pid), tkey(tm))):
                         e["nat"] = join_ts.get((k, tkey(tm))) or join_ts.get((key(pid), tkey(tm)))   # 宣布時間（帶時分）
-                    if origin.get(k):
+                    if origin.get(k) and (k, tm) not in back:   # 回歸的人原隊就是這隊（改名前的 DRX），不寫
                         e["from"] = origin[k]
                 # 升職（使用者 2026-11-20「教練或分析師轉成主教練的標紫色叫做升職，從二隊三隊上到一隊的也是」）：
                 #   本休賽期 wiki 記「X to Head Coach」的人；或原隊是同組織的二隊／青訓（隊名第一個字相同＋Academy／Challengers／Youth…）

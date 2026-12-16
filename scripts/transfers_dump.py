@@ -21,7 +21,7 @@ PORT = 8866
 NEWS = """()=>{ let day=''; const out=[]; [...document.querySelector('.trList').children].forEach(x=>{
   if(x.classList.contains('trDay')){day=x.innerText;return;} if(!x.classList.contains('trRow'))return;
   const g=s=>x.querySelector(s)?x.querySelector(s).innerText.split(String.fromCharCode(10)).join(','):'';
-  const tx=x.querySelector('.trTxt').innerHTML.replace(/<img[^>]*class="trRole"[^>]*title="([^"]*)"[^>]*>/g,'[$1]').replace(/<img[^>]*class="trCoach"[^>]*>/g,'[教]')
+  const tx=[...x.querySelectorAll('.trTxt')].map(e=>e.innerHTML).join('<br>').replace(/<img[^>]*class="trRole"[^>]*title="([^"]*)"[^>]*>/g,'[$1]').replace(/<img[^>]*class="trCoach"[^>]*>/g,'[教]')
     .replace(/<a [^>]*class="trAb"[^>]*>([^<]*)<[/]a>/g,'{$1}').replace(/<br>/g,' ⏎ ').replace(/<[^>]+>/g,'');
   out.push([day, x.querySelector('.trSt').innerText, g('.trRgC').replace(/,/g,''), g('.trFrom')||g('.trSpan'), g('.trTo'), tx,
     [...x.querySelectorAll('.trLks a,.trLk1 a')].map(a=>a.innerText.replace(' ↗','')).filter((v,i,a)=>a.indexOf(v)===i).join('+')].join(' | ')); });

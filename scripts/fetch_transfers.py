@@ -40,7 +40,8 @@ STAFF.update({"Interim Head Coach": "代理主教練", "JV Manager": "二隊經�
 _DT = r"(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})"
 _MON = {m: i + 1 for i, m in enumerate("January February March April May June July August September October November December".split())}
 VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻，對不上就保留英文原句（不硬翻）
-    (r"joins? as (?:a )?substitutes?", "以替補身分加入"), (r"joins? from (?:the )?academy roster", "從二隊上調"),
+    (r"joins? as (?:a )?substitutes?", "以替補身分加入"),   # 名單有教練職稱的在 _one 改寫成「以選手兼教練身分加入」
+    (r"joins? from (?:the )?academy roster", "從二隊上調"),
     (r"joins? from sister team (.+)", r"從姊妹隊 \1 加入"), (r"joins? on loan", "租借加入"), (r"joins?", "加入"),
     (r"leaves? for sister team (.+)", r"轉往姊妹隊 \1"), (r"leaves? for (?:the )?main roster", "上調一隊"), (r"leaves? for (?:the )?academy roster", "下放二隊"), (r"leaves?", "離隊"),
     (r"will remain with the team for (\d{4})", r"\1 年留隊"), (r"will remain with the team", "留隊"),
@@ -63,6 +64,7 @@ VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻
 ]
 WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上就整句換
     (r"Organization withdraws from League of Legends", "戰隊退出英雄聯盟"),
+    (r"Organization enters League of Legends", "戰隊成立英雄聯盟分部"),   # 2026-12-05 Trace Esports
     (r"Organization has been acquired by a new ownership group", "戰隊已由新的股東集團收購"),   # 2026-12-15 Fnatic
     (r"Organization steps away from the (\w+) in (\d{4}), with (.+?) taking over its spot through a partnership", r"戰隊 \2 年退出 \1，席位透過合作由 \3 接手"),
     (r"Organization announces its return to the (\w+) in (\d{4}) through a partnership with (.+?) and (.+)", r"戰隊宣布 \2 年透過與 \3、\4 合作重返 \1"),
@@ -131,6 +133,8 @@ def _one(sen):
         names = re.sub(r"\s*\(([^()]*)\)", _staff, _prefix(body0, m.end(1)))
         names = re.sub(r",?\s+and\s+|,\s*", "、", names).strip()
         verb = re.sub(pat, rep, m.group(2))
+        if verb.startswith("以替補身分加入") and re.fullmatch(r"[^、]*（(?:主)?教練）", names):
+            verb = "以選手兼教練身分加入"   # KRX Naehyun 12/15：wiki 記 Sub/Mid/Coach，官方公告是 playing coach（複查員待人工）
         return re.sub(r"^Organization$", "戰隊", names) + " " + verb.rstrip(".") + "。"
     return sen
 
