@@ -14846,11 +14846,16 @@ function render(){
       const pNamesOf=x=>{ const k=String((x.zh||"")+" "+(x.en||"")); return [...new Set([...k.matchAll(/‹([^|›]+)\|([^›]+)›/g)].filter(m=>{ let pg=m[1]; try{pg=decodeURIComponent(pg);}catch(e){} return !TMP.has(pg.replace(/_/g," ").toLowerCase())&&!TMP.has(String(m[2]).toLowerCase()); }).map(m=>nk(m[2])))]; };
       const gNm=g=>gC(g,"nm",()=>new Set(g._items.flatMap(i=>pNamesOf(i)))), gTx=g=>gC(g,"tx",()=>g._items.map(i=>String((i.zh||"")+" "+(i.en||"")).replace(/§[A-Z]+§/g,"").replace(/‹[^|›]+\|([^›]+)›/g,"$1")).join(" ").toLowerCase()),
         inTx=(ns,tx)=>[...ns].some(n=>n.length>=3&&wRe(n,"",1).test(tx)), gone=new Set();
+      // 同一天同一個人一則證實、一則謠言 ⇒ 兩則都不跟結果不同的傳聞併（使用者 2026-12-17：Siwoo 加入 GEN 成真、Lucid 加入 GEN 落空，併成一列整列變謠言）
+      const cf=new Set(), cfF=groups.filter(g=>stOf(g)==="fake");
+      groups.filter(g=>stOf(g)==="conf").forEach(a=>cfF.forEach(b=>{ if(lt(a.d).slice(0,10)!==lt(b.d).slice(0,10))return;
+        const na=gNm(a), nb=gNm(b); if([...nb].some(n=>na.has(n))||inTx(na,gTx(b))||inTx(nb,gTx(a))){ cf.add(a); cf.add(b); } }));
       groups.forEach((a,i)=>{ if(gone.has(a))return; const da=lt(a.d).slice(0,10);
         for(let j=i+1;j<groups.length;j++){ const b=groups[j]; if(gone.has(b)||lt(b.d).slice(0,10)!==da)continue;
           // 特意拆開的列（_sp／parts：一則爆料按隊拆成好幾列）不併回去；一列講到 4 人以上的名單型消息也不併，免得整天串成一大列
           const spl=g=>g._items.some(i=>i._sp||/#/.test(String(i.id||"")));
           if(spl(a)||spl(b))continue;
+          if((cf.has(a)||cf.has(b))&&stOf(a)!=="official"&&stOf(b)!=="official"&&stOf(a)!==stOf(b))continue;
           // 人數要連「只標了路線、沒有連結」的名字一起算（2026-12-03：OPT 陣容那則只有 Dhokla／KryRa／Toasty 有連結，Zven、Isles 只有 §路線§ ⇒ 算成 3 人就過了，
           //   再因為 DSG 陣容那則句子裡有 KryRa 被併成一列，隊伍欄變成「NRG → OPT,DSG」）
           const gPn=g=>gC(g,"pn",()=>new Set(g._items.flatMap(i=>[...pNamesOf(i),...[...String(i.zh||"").matchAll(/§[A-Z]+§(?!‹)([A-Za-z0-9][A-Za-z0-9 .'-]*)/g)].map(m=>nk(m[1].trim()))])).size);
