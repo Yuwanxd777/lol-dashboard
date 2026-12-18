@@ -1486,6 +1486,36 @@ def played_set(cargo, year, teams):
     return got
 
 
+def _same_day_promoted(cargo, teams, have):
+    """隊內換職稱、wiki 記成同一天的 Leave＋Join 時，Tenures 可能整段沒有現任紀錄（C9 的 IWDominate 2026-06-25 戰略教練 → 主教練，
+    主教練欄空白，2026-12-18）⇒ Players.Team 還是這隊、但 Tenures 現任沒有他的教練，看他在這隊最後一天的異動：同一天有離有進就算在職"""
+    out = []
+    try:
+        cand = {}
+        for i in range(0, len(teams), 20):
+            for y in cargo({"tables": "Players", "fields": "Players.OverviewPage=pg,Players.Team=tm",
+                            "where": 'Players.Role IN ("Coach","Analyst") AND Players.Team IN ' + _in(teams[i:i + 20]), "limit": "5000", "format": "json"}):
+                if y.get("pg") and key(str(y["pg"])) not in have:
+                    cand[str(y["pg"])] = y["tm"]
+        names, ev = sorted(cand), {}
+        for i in range(0, len(names), 40):
+            for y in cargo({"tables": "RosterChanges", "fields": "Date_Sort=d,Player=p,Direction=dir,Team=tm,Role=ro,Status=st",
+                            "where": "RosterChanges.Player IN " + _in(names[i:i + 40]), "order_by": "RosterChanges.Date_Sort", "limit": "5000", "format": "json"}):
+                if y.get("d") and cand.get(str(y.get("p"))) == y.get("tm"):
+                    ev.setdefault(str(y["p"]), []).append(y)
+        for p, L in ev.items():
+            day = max(y["d"][:10] for y in L)
+            last = [y for y in L if y["d"][:10] == day]
+            join = [y for y in last if y.get("dir") == "Join"]
+            if join and any(y.get("dir") == "Leave" for y in last):
+                out.append({"p": p, "tm": cand[p], "dj": day, "ro": join[-1].get("ro") or "", "st": join[-1].get("st"), "add": 1})
+        if out:
+            print("   Tenures 漏掉的隊內換職稱教練：" + "、".join(f'{x["p"]}（{x["tm"]} {x["ro"]}）' for x in out))
+    except Exception as e_:
+        print(f"   隊內換職稱補查失敗（略過）：{type(e_).__name__} {str(e_)[:100]}")
+    return out
+
+
 def staff_tenures(cargo, teams):
     """{隊: [(顯示 ID, 頁名, 職稱, 職稱代碼)]}：各隊目前在職、職稱屬於五種的教練／分析師。
     狀態 inactive（休假、停職）不列；同一人同時掛兩隊（舊隊漏記離隊，如 Benny TT→UP）只算最晚加入的那隊"""
@@ -1494,6 +1524,7 @@ def staff_tenures(cargo, teams):
         rows += cargo({"tables": "Tenures=T,RosterChanges=RC", "join_on": "T.RosterChangeIdJoin=RC.RosterChangeId",
                        "fields": "T.Player=p,T.Team=tm,T.DateJoin=dj,RC.Role=ro,RC.Status=st",
                        "where": "T.IsCurrent=1 AND T.Team IN " + _in(teams[i:i + 20]), "limit": "5000", "format": "json"})
+    rows += _same_day_promoted(cargo, teams, {key(str(x.get("p") or "")) for x in rows})
     best = {}
     for x in rows:
         p = str(x.get("p") or "")
@@ -1513,9 +1544,12 @@ def staff_tenures(cargo, teams):
             if y.get("id") is not None:
                 idof[str(y["an"])] = (str(y["id"]), str(y.get("pg") or y["an"]))
     out = {}
+    has_ = {key(idof.get(str(x["p"]), ("", str(x["p"])))[1]) for x in best.values() if not x.get("add")}
     for x in best.values():
         p = str(x["p"])
         disp_id, pg = idof.get(p, (re.sub(r"\s*\([^()]*\)$", "", p), p))
+        if x.get("add") and key(pg) in has_:
+            continue   # Tenures 其實有他、只是記在舊 ID 底下（MKOI 的 Inde）⇒ 不重複列
         out.setdefault(x["tm"], []).append((disp_id, pg, x.get("ro") or "", x["code"]))
     allcur = {}   # 各隊 wiki 現任名單上的所有人（任何職稱／狀態）：「上一位」不可列這些人（GZ Ratis）
     for x in rows:
