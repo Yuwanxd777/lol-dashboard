@@ -33,6 +33,8 @@ LG_SHORT = {"LoL Champions Korea": "LCK", "Tencent LoL Pro League": "LPL", "LoL 
             "League of Legends Championship Series": "LCS", "Circuit Brazilian League of Legends": "CBLOL",
             "League of Legends Championship Pacific": "LCP"}
 ORDER = ["LCK", "LPL", "LCP", "LEC", "LCS", "CBLOL"]   # LCP 排第三（使用者 2026-11-23「LCP的位置換到LPL後面 變成第三個」）
+# 合約到期、使用者指定直接不顯示在原隊的人（隊, 路線, 頁名）：2026-12-18「369直接不顯示在TES」（TES 上路已是 ZUIAN）
+DROPS = [("Top Esports", "TOP", "369")]
 LANES = ["TOP", "JNG", "MID", "BOT", "SUP"]
 RG_LG = {"韓國": "LCK", "中國": "LPL", "歐洲": "LEC", "北美": "LCS", "巴西": "CBLOL", "亞太": "LCP", "越南": "LCP", "日本": "LCP"}
 
@@ -780,6 +782,11 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     if old_:
                         moved += [e["p"] or e["n"] for e in old_]
                         cell = [e for e in cell if e not in old_]
+                # ②b 手動名單 DROPS：使用者指定不留在原隊格子的合約到期者 ⇒ 移上一位＋自由人；之後官方續約（rs）就自動回來
+                drop_ = [e for e in cell if not any(k_ in e for k_ in ("new", "rs", "tip", "pm", "lx")) and (not e.get("c") or e["c"] < today)
+                         and (tkey(tm), rr, key(e["p"] or e["n"])) in {(tkey(a_), b_, key(c_)) for a_, b_, c_ in DROPS}]
+                moved += [e["p"] or e["n"] for e in drop_]
+                cell = [e for e in cell if e not in drop_]
                 # ③ 綠字（合約還在、傳出要去別隊）的人：同一路還有別人的傳聞或新加入 ⇒ 視為離隊，格子不顯示、移到上一位，
                 #   並列進該聯賽的自由人（仍是綠字）（使用者 2026-11-20「有綠字時 同路線如果還有別人傳聞或新加入 綠字的就不顯示 默認離隊 但還是綠字 並且這種綠字的人要擺到FA」）
                 grn = [e for e in cell if e.get("ro") and not any(k_ in e for k_ in ("new", "rs", "pm", "tip", "r", "gone", "lb"))]   # lb＝租借期滿歸隊的人留在母隊格子（使用者 2026-11-26「在TES的部分要是綠字」）
