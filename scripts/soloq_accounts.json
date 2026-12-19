@@ -257,7 +257,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 293
+   "lp": 218
   }
  },
  {
@@ -953,7 +953,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2427
+   "lp": 2385
   }
  },
  {
@@ -966,7 +966,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1065
+   "lp": 1045
   }
  },
  {
@@ -1039,7 +1039,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2193
+   "lp": 2168
   }
  },
  {
@@ -1310,7 +1310,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 843
+   "lp": 861
   },
   "dpmSeen": "2026-12-19"
  },
@@ -1324,7 +1324,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 1902
+   "lp": 1868
   }
  },
  {
@@ -1350,7 +1350,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1240
+   "lp": 1290
   }
  },
  {
@@ -1364,7 +1364,7 @@
  },
  {
   "player": "Photic",
-  "team": "NIP",
+  "team": "LGD",
   "platform": "kr",
   "riotId": "엄팔광#4728",
   "dpmPuuid": "tvCiLdcPpRMK-cFNGC3HipeHm3Tm_-zc0MEzkPeJyvfPWZex7bLKoBrYUGp2yGpbh1CDvhGPn5x4Ow",
@@ -1377,7 +1377,7 @@
  },
  {
   "player": "Photic",
-  "team": "NIP",
+  "team": "LGD",
   "platform": "kr",
   "riotId": "EmberKnight#KR0",
   "dpmPuuid": "0SWv-iYMEx83yeqY6UU8Nm6yrYSuThKO9lEAljjGkL6S8P9m_3M-BfC-aouyzeQgykcQ-qXZ0V30MA",
@@ -1389,6 +1389,13 @@
   "dpmSeen": "2026-12-19"
  },
  {
+  "player": "Photic",
+  "team": "LGD",
+  "platform": "kr",
+  "riotId": "startingover#123",
+  "dpmPuuid": "K25VTtdbFRqv-fqAZ5QVh-iaZ_V8stTbqV6E28x9InL5EoYTmMFNYh8qzCEKp7iWt_7q6N_rcJSUlA"
+ },
+ {
   "player": "Burdol",
   "team": "LGD",
   "platform": "kr",
@@ -1398,7 +1405,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2214
+   "lp": 2234
   }
  },
  {
@@ -1453,7 +1460,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 175
+   "lp": 165
   }
  },
  {
@@ -1561,24 +1568,17 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1549
+   "lp": 1628
   }
  },
  {
   "player": "Care",
-  "team": "WE",
+  "team": "NIP",
   "platform": "kr",
   "riotId": "Yondaime#Luo",
   "dpmPuuid": "xGcJ0J3NuocUH3jeg_IckNJV2Odt9kM4qJJPA4fTOUsYdrnf0FtEenK1brDEbR3KDjiBXNZrIFQyPQ",
   "dpmRank": null,
   "dpmSeen": "2026-12-19"
- },
- {
-  "player": "Care",
-  "team": "WE",
-  "platform": "kr",
-  "riotId": "ice seven zero#0721",
-  "dpmPuuid": "yrEXXM4YZ-LUBquyGzzveU13t_hlCVhxbB1DDCzayCywdE03jAXy-0uLGs6Bn-rBaUiYJ75O1OzarQ"
  },
  {
   "player": "Moham",
@@ -1590,7 +1590,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2160
+   "lp": 2226
   }
  },
  {
@@ -1634,7 +1634,11 @@
   "platform": "kr",
   "riotId": "무식이형이야#KR123",
   "dpmPuuid": "wLNJUdwFbl_dePMkzuFbCYSBVOHtT1eRV3F7pKRtA4wxPDa3_qC1ii4FG4lmUi6lVwNxKRSdTuvQ_g",
-  "dpmRank": null,
+  "dpmRank": {
+   "tier": "BRONZE",
+   "rank": "I",
+   "lp": 0
+  },
   "dpmSeen": "2026-12-19"
  },
  {
@@ -1673,7 +1677,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2295
+   "lp": 2314
   }
  },
  {
@@ -1699,7 +1703,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 80
+   "lp": 70
   }
  },
  {
@@ -1848,7 +1852,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 1918
+   "lp": 1944
   }
  },
  {
@@ -1915,7 +1919,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2063
+   "lp": 2021
   }
  },
  {
@@ -1928,7 +1932,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1877
+   "lp": 1785
   }
  },
  {
@@ -1959,20 +1963,20 @@
  },
  {
   "player": "Sponge",
-  "team": "NS",
+  "team": "TE",
   "platform": "kr",
   "riotId": "Not Bad#KR2",
   "dpmPuuid": "I-akPq8bPK1u2l4YEBinMHUsizmKHpLjbGX_gyj0AsnXtmKKhnci4cTKQfYvm5PNrMJkfXYBo-9a_w",
-  "dpmSeen": "2026-12-19",
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 680
-  }
+   "lp": 670
+  },
+  "dpmSeen": "2026-12-19"
  },
  {
   "player": "Sponge",
-  "team": "NS",
+  "team": "TE",
   "platform": "kr",
   "riotId": "Sponge#gji",
   "dpmPuuid": "ItIt0FsX6WhN3-iQhvf_adbKLuW-UWSobtVfiv8_i10-esKdgk2UydZibA_t6M8EiTOJfXzV7xvw-A",
@@ -1982,6 +1986,13 @@
    "lp": 1354
   },
   "dpmSeen": "2026-12-19"
+ },
+ {
+  "player": "Sponge",
+  "team": "TE",
+  "platform": "kr",
+  "riotId": "PigYegou#KR2",
+  "dpmPuuid": "I-akPq8bPK1u2l4YEBinMHUsizmKHpLjbGX_gyj0AsnXtmKKhnci4cTKQfYvm5PNrMJkfXYBo-9a_w"
  },
  {
   "player": "charlotte",
@@ -2013,7 +2024,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 1899
+   "lp": 1865
   }
  },
  {
@@ -2039,7 +2050,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1735
+   "lp": 1754
   }
  },
  {
@@ -2173,7 +2184,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 125
+   "lp": 115
   }
  },
  {
@@ -2553,7 +2564,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1073
+   "lp": 998
   }
  },
  {
@@ -2776,7 +2787,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 764
+   "lp": 689
   }
  },
  {
@@ -2954,7 +2965,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 715
+   "lp": 640
   }
  },
  {
@@ -3493,7 +3504,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2226
+   "lp": 2203
   }
  },
  {
@@ -3506,7 +3517,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1566
+   "lp": 1552
   }
  },
  {
@@ -3570,7 +3581,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2229
+   "lp": 2248
   }
  },
  {
@@ -3609,7 +3620,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1772
+   "lp": 1801
   }
  },
  {
@@ -3805,7 +3816,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2181
+   "lp": 2141
   }
  },
  {
@@ -3875,7 +3886,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2149
+   "lp": 2145
   }
  },
  {
@@ -4000,7 +4011,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1432
+   "lp": 1316
   },
   "dpmSeen": "2026-12-19"
  },
@@ -4026,7 +4037,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 110
+   "lp": 170
   },
   "dpmSeen": "2026-12-19"
  },
@@ -4092,7 +4103,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 520
+   "lp": 500
   }
  },
  {
@@ -4104,8 +4115,8 @@
   "dpmSeen": "2026-12-19",
   "dpmRank": {
    "tier": "DIAMOND",
-   "rank": "I",
-   "lp": 25
+   "rank": "II",
+   "lp": 75
   }
  },
  {
@@ -4262,7 +4273,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1169
+   "lp": 1139
   }
  },
  {
@@ -4284,7 +4295,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2322
+   "lp": 2362
   }
  },
  {
@@ -4317,16 +4328,59 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1163
+   "lp": 1349
   }
  },
  {
-  "player": "Care",
+  "player": "Photic",
   "team": "NIP",
   "platform": "kr",
-  "riotId": "Yondaime#Luo",
-  "dpmPuuid": "xGcJ0J3NuocUH3jeg_IckNJV2Odt9kM4qJJPA4fTOUsYdrnf0FtEenK1brDEbR3KDjiBXNZrIFQyPQ",
-  "dpmRank": null,
+  "riotId": "엄팔광#4728",
+  "dpmPuuid": "tvCiLdcPpRMK-cFNGC3HipeHm3Tm_-zc0MEzkPeJyvfPWZex7bLKoBrYUGp2yGpbh1CDvhGPn5x4Ow",
+  "dpmRank": {
+   "tier": "PLATINUM",
+   "rank": "IV",
+   "lp": 61
+  },
+  "dpmSeen": "2026-12-19"
+ },
+ {
+  "player": "Photic",
+  "team": "NIP",
+  "platform": "kr",
+  "riotId": "EmberKnight#KR0",
+  "dpmPuuid": "0SWv-iYMEx83yeqY6UU8Nm6yrYSuThKO9lEAljjGkL6S8P9m_3M-BfC-aouyzeQgykcQ-qXZ0V30MA",
+  "dpmRank": {
+   "tier": "DIAMOND",
+   "rank": "II",
+   "lp": 75
+  },
+  "dpmSeen": "2026-12-19"
+ },
+ {
+  "player": "Sponge",
+  "team": "NS",
+  "platform": "kr",
+  "riotId": "Not Bad#KR2",
+  "dpmPuuid": "I-akPq8bPK1u2l4YEBinMHUsizmKHpLjbGX_gyj0AsnXtmKKhnci4cTKQfYvm5PNrMJkfXYBo-9a_w",
+  "dpmSeen": "2026-12-19",
+  "dpmRank": {
+   "tier": "MASTER",
+   "rank": "I",
+   "lp": 670
+  }
+ },
+ {
+  "player": "Sponge",
+  "team": "NS",
+  "platform": "kr",
+  "riotId": "Sponge#gji",
+  "dpmPuuid": "ItIt0FsX6WhN3-iQhvf_adbKLuW-UWSobtVfiv8_i10-esKdgk2UydZibA_t6M8EiTOJfXzV7xvw-A",
+  "dpmRank": {
+   "tier": "MASTER",
+   "rank": "I",
+   "lp": 1354
+  },
   "dpmSeen": "2026-12-19"
  },
  {
@@ -4452,7 +4506,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2315
+   "lp": 2331
   }
  },
  {
@@ -4634,7 +4688,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1535
+   "lp": 1593
   },
   "dpmSeen": "2026-12-19"
  },
@@ -4823,7 +4877,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 1980
+   "lp": 2002
   }
  },
  {
@@ -4849,7 +4903,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 290
+   "lp": 280
   }
  },
  {
@@ -4861,7 +4915,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2548
+   "lp": 2527
   },
   "dpmSeen": "2026-12-19"
  },
@@ -4900,7 +4954,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1677
+   "lp": 1602
   },
   "dpmSeen": "2026-12-19"
  },
@@ -4975,7 +5029,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 516
+   "lp": 441
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5063,7 +5117,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1498
+   "lp": 1423
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5225,7 +5279,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2131
+   "lp": 2171
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5282,7 +5336,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 485
+   "lp": 519
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5295,7 +5349,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 161
+   "lp": 86
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5348,7 +5402,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1782
+   "lp": 2067
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5497,7 +5551,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 325
+   "lp": 345
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5510,7 +5564,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 112
+   "lp": 37
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5558,7 +5612,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 931
+   "lp": 929
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5623,7 +5677,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2112
+   "lp": 2066
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5684,7 +5738,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1423
+   "lp": 1385
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5710,7 +5764,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1567
+   "lp": 1555
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5788,7 +5842,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 1965
+   "lp": 2025
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5827,7 +5881,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2154
+   "lp": 2084
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5901,7 +5955,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 229
+   "lp": 154
   },
   "dpmSeen": "2026-12-19"
  },
@@ -5966,7 +6020,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2056
+   "lp": 2051
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6057,7 +6111,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1758
+   "lp": 1782
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6127,7 +6181,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 794
+   "lp": 841
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6201,7 +6255,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1840
+   "lp": 1797
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6292,7 +6346,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1477
+   "lp": 1481
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6331,7 +6385,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 729
+   "lp": 815
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6392,7 +6446,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1348
+   "lp": 1300
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6405,7 +6459,7 @@
   "dpmRank": {
    "tier": "DIAMOND",
    "rank": "I",
-   "lp": 75
+   "lp": 95
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6418,7 +6472,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2011
+   "lp": 2051
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6519,7 +6573,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1548
+   "lp": 1529
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6624,7 +6678,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 757
+   "lp": 747
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6694,7 +6748,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 695
+   "lp": 763
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6720,7 +6774,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1883
+   "lp": 1968
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6781,7 +6835,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2806
+   "lp": 2821
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6807,7 +6861,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1062
+   "lp": 1072
   },
   "dpmSeen": "2026-12-19"
  },
@@ -6833,7 +6887,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1591
+   "lp": 1583
   },
   "dpmSeen": "2026-12-19"
  },
@@ -7020,12 +7074,12 @@
   "player": "Razork",
   "team": "FNC",
   "platform": "euw1",
-  "riotId": "Razørk Activoo#razzz",
-  "dpmPuuid": "9S8y0vdyHrol5D4e_1Md4FPaJSf-IHSs7MzyjRJWTRDHWQJBJwaGTMP4yWrDi1noUC5Rd7Mg9EguJw",
+  "riotId": "Cachorro Alpha#razzz",
+  "dpmPuuid": "L2ggnaiMP0Jbbasv0oHLTlhq9GZHJo__SXXiB6t0PO2CsHwXBV2njI3et9_A6VcqKIC2xyM71EjOJw",
   "dpmRank": {
-   "tier": "MASTER",
+   "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 165
+   "lp": 2065
   },
   "dpmSeen": "2026-12-19"
  },
@@ -7033,12 +7087,12 @@
   "player": "Razork",
   "team": "FNC",
   "platform": "euw1",
-  "riotId": "Cachorro Alpha#razzz",
-  "dpmPuuid": "L2ggnaiMP0Jbbasv0oHLTlhq9GZHJo__SXXiB6t0PO2CsHwXBV2njI3et9_A6VcqKIC2xyM71EjOJw",
+  "riotId": "Razørk Activoo#razzz",
+  "dpmPuuid": "9S8y0vdyHrol5D4e_1Md4FPaJSf-IHSs7MzyjRJWTRDHWQJBJwaGTMP4yWrDi1noUC5Rd7Mg9EguJw",
   "dpmRank": {
-   "tier": "GRANDMASTER",
+   "tier": "MASTER",
    "rank": "I",
-   "lp": 2036
+   "lp": 165
   },
   "dpmSeen": "2026-12-19"
  },
@@ -7112,7 +7166,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 3353
+   "lp": 3314
   },
   "dpmSeen": "2026-12-19"
  },
@@ -7367,7 +7421,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1483
+   "lp": 1504
   },
   "dpmSeen": "2026-12-19"
  },
@@ -7564,7 +7618,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2872
+   "lp": 2860
   },
   "dpmSeen": "2026-12-19"
  },
@@ -7975,7 +8029,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 2284
+   "lp": 2312
   },
   "dpmSeen": "2026-12-19"
  },
@@ -8041,7 +8095,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2894
+   "lp": 2946
   },
   "dpmSeen": "2026-12-19"
  },
@@ -8365,7 +8419,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 3364
+   "lp": 3298
   },
   "dpmSeen": "2026-12-19"
  },
@@ -8487,7 +8541,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2911
+   "lp": 2965
   },
   "dpmSeen": "2026-12-19"
  },
@@ -8570,7 +8624,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2675
+   "lp": 2704
   },
   "dpmSeen": "2026-12-19"
  },
@@ -8740,7 +8794,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2548
+   "lp": 2580
   },
   "dpmSeen": "2026-12-19"
  },
@@ -8883,9 +8937,9 @@
   "riotId": "MASTERMOVE#WORLD",
   "dpmPuuid": "4UtKpMcIzXuAhs09RTQLS85gUF5tz04JaxrkbH6Iz1mFgEo_cB1o6rkIclfijXPpDdmh10UEYNcdgg",
   "dpmRank": {
-   "tier": "MASTER",
+   "tier": "DIAMOND",
    "rank": "I",
-   "lp": 53
+   "lp": 75
   },
   "dpmSeen": "2026-12-19"
  },
@@ -9212,7 +9266,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 818
+   "lp": 791
   },
   "dpmSeen": "2026-12-19"
  },
@@ -9580,7 +9634,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 960
+   "lp": 885
   },
   "dpmSeen": "2026-12-19"
  },
@@ -9894,7 +9948,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 2114
+   "lp": 2170
   },
   "dpmSeen": "2026-12-19"
  },
@@ -9920,7 +9974,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 3665
+   "lp": 3632
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10087,7 +10141,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2162
+   "lp": 2254
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10131,7 +10185,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1532
+   "lp": 1569
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10178,6 +10232,19 @@
   "player": "sajed",
   "team": "DSG",
   "platform": "na1",
+  "riotId": "Serenade#Sajed",
+  "dpmPuuid": "XbRPizDcJ3GKk0rX7Aj_GofYwN0ixzAXfHGWMw0RIALgPAmL86p2ZmPyY9t9p9A9dt6BYWDQWcHXGg",
+  "dpmRank": {
+   "tier": "DIAMOND",
+   "rank": "II",
+   "lp": 75
+  },
+  "dpmSeen": "2026-12-19"
+ },
+ {
+  "player": "sajed",
+  "team": "DSG",
+  "platform": "na1",
   "riotId": "Sajed#TFT",
   "dpmPuuid": "SdBC8kuFvGiAHuZOK6FdmexTmaH_DSXsglngHUl21ZSWIys8kpdfcklZxf-dJ8VKCCh6a5FIA0Sk3g",
   "dpmRank": {
@@ -10210,19 +10277,6 @@
    "tier": "DIAMOND",
    "rank": "IV",
    "lp": 47
-  },
-  "dpmSeen": "2026-12-19"
- },
- {
-  "player": "sajed",
-  "team": "DSG",
-  "platform": "na1",
-  "riotId": "Serenade#Sajed",
-  "dpmPuuid": "XbRPizDcJ3GKk0rX7Aj_GofYwN0ixzAXfHGWMw0RIALgPAmL86p2ZmPyY9t9p9A9dt6BYWDQWcHXGg",
-  "dpmRank": {
-   "tier": "DIAMOND",
-   "rank": "II",
-   "lp": 75
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10370,7 +10424,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2508
+   "lp": 2477
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10409,7 +10463,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 828
+   "lp": 753
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10444,7 +10498,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2615
+   "lp": 2582
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10799,7 +10853,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 120
+   "lp": 45
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10834,7 +10888,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2290
+   "lp": 2258
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10860,7 +10914,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1450
+   "lp": 1448
   },
   "dpmSeen": "2026-12-19"
  },
@@ -10906,9 +10960,9 @@
   "riotId": "a Special One#1of1",
   "dpmPuuid": "mUw-GxcVuuSu1m6RDwluTZQKYM6PtUFwyn7RGf5F6VVHwCKg3Sh_gpaSHGEUA8F8Yj2YSQJHU04hFQ",
   "dpmRank": {
-   "tier": "MASTER",
+   "tier": "DIAMOND",
    "rank": "I",
-   "lp": 11
+   "lp": 75
   },
   "dpmSeen": "2026-12-19"
  },
@@ -11131,7 +11185,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1800
+   "lp": 1728
   },
   "dpmSeen": "2026-12-19"
  },
@@ -11183,7 +11237,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2731
+   "lp": 2589
   },
   "dpmSeen": "2026-12-19"
  },
@@ -11619,7 +11673,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2983
+   "lp": 2950
   },
   "dpmSeen": "2026-12-19"
  },
@@ -11971,7 +12025,7 @@
   "riotId": "kung fu fighting#curty",
   "dpmPuuid": "liQCOETZyVV5Pis7tvRcNv-f4-DY_hKzPLeyj6HjW8izkfBJlM3Dy2N995X1Dk6DNb64B-HYB5N4hw",
   "dpmRank": {
-   "tier": "GRANDMASTER",
+   "tier": "CHALLENGER",
    "rank": "I",
    "lp": 2114
   },
@@ -12133,12 +12187,12 @@
   "player": "Rabelo",
   "team": "LOUD",
   "platform": "br1",
-  "riotId": "wstuibwstuibwstu#jfhms",
-  "dpmPuuid": "v5ZD1fAs1bAeff7YmGyzEiHA6BhK6CmHsWpVhpNGTW_B3mlIVSSGrvpYNTk62mzCtAD27IcmxwKy1g",
+  "riotId": "amnesia#5sos",
+  "dpmPuuid": "Te4d676eWJGpAuMB33gKcopvhMQCEe59nbBDub__EVsHTIqNYrHO_jmSvYR3ebiWZZcQEXErjn_b8w",
   "dpmRank": {
-   "tier": "GRANDMASTER",
-   "rank": "I",
-   "lp": 1930
+   "tier": "DIAMOND",
+   "rank": "II",
+   "lp": 75
   },
   "dpmSeen": "2026-12-19"
  },
@@ -12146,12 +12200,12 @@
   "player": "Rabelo",
   "team": "LOUD",
   "platform": "br1",
-  "riotId": "amnesia#5sos",
-  "dpmPuuid": "Te4d676eWJGpAuMB33gKcopvhMQCEe59nbBDub__EVsHTIqNYrHO_jmSvYR3ebiWZZcQEXErjn_b8w",
+  "riotId": "wstuibwstuibwstu#jfhms",
+  "dpmPuuid": "v5ZD1fAs1bAeff7YmGyzEiHA6BhK6CmHsWpVhpNGTW_B3mlIVSSGrvpYNTk62mzCtAD27IcmxwKy1g",
   "dpmRank": {
-   "tier": "DIAMOND",
-   "rank": "II",
-   "lp": 75
+   "tier": "GRANDMASTER",
+   "rank": "I",
+   "lp": 1961
   },
   "dpmSeen": "2026-12-19"
  },
@@ -12518,7 +12572,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2333
+   "lp": 2258
   },
   "dpmSeen": "2026-12-19"
  },
@@ -12700,7 +12754,7 @@
   "riotId": "RedBert#BR1",
   "dpmPuuid": "-E71SLhT-oj7jFzApnIcHqHPYV-Iz31skELB8sRqyfeUMzfvnQpurd56q-NgnYfJ6QWFjkm_lCEdTw",
   "dpmRank": {
-   "tier": "CHALLENGER",
+   "tier": "GRANDMASTER",
    "rank": "I",
    "lp": 2087
   },
@@ -12851,7 +12905,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2413
+   "lp": 2239
   },
   "dpmSeen": "2026-12-19"
  },
@@ -12956,7 +13010,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2149
+   "lp": 2087
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13104,7 +13158,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 564
+   "lp": 489
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13154,9 +13208,9 @@
   "riotId": "Enga#PUNGA",
   "dpmPuuid": "xZTUnMF0wIo2akdNZhER7AoVRu7oKU3Q3XmmVMpUq4aJKM4RA3uZASLDbAgjiCeBTAChy2HXyrq3tQ",
   "dpmRank": {
-   "tier": "CHALLENGER",
+   "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 2113
+   "lp": 2038
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13341,6 +13395,19 @@
  {
   "player": "STEPZ",
   "team": "RED",
+  "platform": "na1",
+  "riotId": "JUGKING#1345",
+  "dpmPuuid": "_-JMYEhHOGpjJ5sfv2VpkY3GFE1zzK3STaJJKOwQ45YUjpDUxlLupuPjIyF4WdQ4YN40QtGdezJwzA",
+  "dpmRank": {
+   "tier": "DIAMOND",
+   "rank": "IV",
+   "lp": 22
+  },
+  "dpmSeen": "2026-12-19"
+ },
+ {
+  "player": "STEPZ",
+  "team": "RED",
   "platform": "la1",
   "riotId": "painn#SB6",
   "dpmPuuid": "k1zS3qVZcalq-wz9INAK4dmyLw2QbZZRziNZVOk9LqpWyFk3HIGreKdRR04LDXMzbp3R_IrasyiLuQ",
@@ -13354,26 +13421,13 @@
  {
   "player": "STEPZ",
   "team": "RED",
-  "platform": "la1",
-  "riotId": "JUGKING#1345",
-  "dpmPuuid": "_-JMYEhHOGpjJ5sfv2VpkY3GFE1zzK3STaJJKOwQ45YUjpDUxlLupuPjIyF4WdQ4YN40QtGdezJwzA",
-  "dpmRank": {
-   "tier": "CHALLENGER",
-   "rank": "I",
-   "lp": 3771
-  },
-  "dpmSeen": "2026-12-19"
- },
- {
-  "player": "STEPZ",
-  "team": "RED",
   "platform": "na1",
   "riotId": "STEPZ#NA7",
   "dpmPuuid": "a_uEhsyuy9uoHOEQbMLDIUx06La_PQF3VIYw5OHRVjxuE3Ik7V66JBp-vFUU57pFGSUlhW2-fHjjKA",
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1489
+   "lp": 1414
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13608,12 +13662,12 @@
   "player": "Momochi",
   "team": "FX",
   "platform": "br1",
-  "riotId": "pompompurin#momo",
-  "dpmPuuid": "6Zqd7hA9D1txRVixczdDyqbXmGaCQ5yJgE5BtrKuF8onJ2NOw8rwOMJ1wl0gRIFETaQkrdnZCEohIA",
+  "riotId": "win or die#001",
+  "dpmPuuid": "9qTcECuBJf93LDtvN6ZA8VkVx4Tl0VjX9RgoxdFtIWS5fTMgPny7ga-J4oKsaATIguOIZsyq32Nz_g",
   "dpmRank": {
-   "tier": "CHALLENGER",
+   "tier": "MASTER",
    "rank": "I",
-   "lp": 2771
+   "lp": 1168
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13621,12 +13675,12 @@
   "player": "Momochi",
   "team": "FX",
   "platform": "br1",
-  "riotId": "win or die#001",
-  "dpmPuuid": "9qTcECuBJf93LDtvN6ZA8VkVx4Tl0VjX9RgoxdFtIWS5fTMgPny7ga-J4oKsaATIguOIZsyq32Nz_g",
+  "riotId": "pompompurin#momo",
+  "dpmPuuid": "6Zqd7hA9D1txRVixczdDyqbXmGaCQ5yJgE5BtrKuF8onJ2NOw8rwOMJ1wl0gRIFETaQkrdnZCEohIA",
   "dpmRank": {
-   "tier": "MASTER",
+   "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 1056
+   "lp": 2800
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13652,7 +13706,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2532
+   "lp": 2500
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13676,9 +13730,9 @@
   "riotId": "SAROLUUUUUUUUUUU#NOOB",
   "dpmPuuid": "t6QQ-Y_fVrUvxGsC12dF0xLFKVl-phGjd2YmDUM6CEVVkXKXV78dbqGrgVHvgkXuaI0oDjf7C8J15w",
   "dpmRank": {
-   "tier": "MASTER",
+   "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1594
+   "lp": 1606
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13704,7 +13758,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1500
+   "lp": 1425
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13717,7 +13771,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2836
+   "lp": 2892
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13795,7 +13849,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 355
+   "lp": 330
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13808,7 +13862,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 315
+   "lp": 265
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13834,7 +13888,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2603
+   "lp": 2605
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13847,7 +13901,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1884
+   "lp": 1809
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13933,12 +13987,12 @@
   "player": "Manel",
   "team": "RED",
   "platform": "br1",
-  "riotId": "Manel#BR2",
-  "dpmPuuid": "nYwTcuf8gAGN0mLWd7krBJPID9YC30Dhn7zuyY-FWTmUhaw5k-jGusgx5kY_DVXBenaYa4Pwiy3SMg",
+  "riotId": "Manel1#BR1",
+  "dpmPuuid": "z0jAnbsJKHS30hNhwrMpK9vQHeolFpT1cEqVtPzktfwjyTNs_mp4o0BfxjJ2PFsI63NAOhigXFJK_A",
   "dpmRank": {
-   "tier": "CHALLENGER",
+   "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 2645
+   "lp": 1787
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13946,12 +14000,12 @@
   "player": "Manel",
   "team": "RED",
   "platform": "br1",
-  "riotId": "Manel1#BR1",
-  "dpmPuuid": "z0jAnbsJKHS30hNhwrMpK9vQHeolFpT1cEqVtPzktfwjyTNs_mp4o0BfxjJ2PFsI63NAOhigXFJK_A",
+  "riotId": "Manel#BR2",
+  "dpmPuuid": "nYwTcuf8gAGN0mLWd7krBJPID9YC30Dhn7zuyY-FWTmUhaw5k-jGusgx5kY_DVXBenaYa4Pwiy3SMg",
   "dpmRank": {
-   "tier": "GRANDMASTER",
+   "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 1759
+   "lp": 2645
   },
   "dpmSeen": "2026-12-19"
  },
@@ -13990,7 +14044,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1579
+   "lp": 1615
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14042,7 +14096,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 700
+   "lp": 646
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14142,7 +14196,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 482
+   "lp": 456
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14316,7 +14370,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1758
+   "lp": 1777
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14421,7 +14475,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 573
+   "lp": 545
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14508,7 +14562,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2133
+   "lp": 2152
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14582,7 +14636,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1751
+   "lp": 1750
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14608,7 +14662,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 1310
+   "lp": 1330
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14621,7 +14675,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2399
+   "lp": 2437
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14704,7 +14758,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1752
+   "lp": 1738
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14752,7 +14806,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 1674
+   "lp": 1611
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14874,7 +14928,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 3417
+   "lp": 3444
   },
   "dpmSeen": "2026-12-19"
  },
@@ -14887,7 +14941,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2896
+   "lp": 2864
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15084,7 +15138,7 @@
   "dpmRank": {
    "tier": "DIAMOND",
    "rank": "I",
-   "lp": 75
+   "lp": 65
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15149,7 +15203,7 @@
   "dpmRank": {
    "tier": "DIAMOND",
    "rank": "II",
-   "lp": 81
+   "lp": 99
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15206,6 +15260,19 @@
   "dpmSeen": "2026-12-19"
  },
  {
+  "player": "Tiphat",
+  "team": "GAM",
+  "platform": "kr",
+  "riotId": "tiphat#2007",
+  "dpmPuuid": "-q_YuRjhZRGlrOdfHVofNIaiU8Wo6NpK_1sxrzB2yVdz2dhhxxxRQSKhCInQMLwc-0B7d1soKfjl4w",
+  "dpmRank": {
+   "tier": "GRANDMASTER",
+   "rank": "I",
+   "lp": 1683
+  },
+  "dpmSeen": "2026-12-19"
+ },
+ {
   "player": "Crimson",
   "team": "MU",
   "platform": "na1",
@@ -15240,7 +15307,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2181
+   "lp": 2106
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15253,7 +15320,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2290
+   "lp": 2316
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15410,7 +15477,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 836
+   "lp": 761
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15423,7 +15490,7 @@
   "dpmRank": {
    "tier": "GRANDMASTER",
    "rank": "I",
-   "lp": 2066
+   "lp": 1991
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15436,7 +15503,7 @@
   "dpmRank": {
    "tier": "MASTER",
    "rank": "I",
-   "lp": 429
+   "lp": 354
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15515,7 +15582,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2523
+   "lp": 2538
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15552,9 +15619,9 @@
   "riotId": "Mixtsurelol#twtv",
   "dpmPuuid": "Tl1ZOIqwA0X4rsYMFXD9_8lgtyDvL5tpsxQDM_keh4eLnlVkUNmUQKf7sLKSkUfVqeO_gtyYAq_nWg",
   "dpmRank": {
-   "tier": "MASTER",
+   "tier": "DIAMOND",
    "rank": "I",
-   "lp": 24
+   "lp": 75
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15593,7 +15660,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2353
+   "lp": 2381
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15619,7 +15686,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2821
+   "lp": 2789
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15707,7 +15774,7 @@
   "dpmRank": {
    "tier": "CHALLENGER",
    "rank": "I",
-   "lp": 2968
+   "lp": 2995
   },
   "dpmSeen": "2026-12-19"
  },
@@ -15766,6 +15833,41 @@
   "riotId": "ROI DES CAFARDS#help",
   "dpmPuuid": "DbCLtcjYKpuz298DFr1CaKSQeDoLXyCcATVtddo2rwGGK3OzvkM1Eto4KYjqjRWefcjodB_CD-Q76w",
   "dpmRank": null,
+  "dpmSeen": "2026-12-19"
+ },
+ {
+  "player": "chesterbb",
+  "team": "IG",
+  "platform": "kr",
+  "riotId": "chesterbb#0811",
+  "dpmPuuid": "_zFVObSu_qBPARVLKjpyVTKVT3zkc06ZYp01eb5zb5vO0_Wr2363yYqM2RJblm1AtsUO2mpumaSZDQ",
+  "dpmRank": {
+   "tier": "CHALLENGER",
+   "rank": "I",
+   "lp": 2187
+  },
+  "dpmSeen": "2026-12-19"
+ },
+ {
+  "player": "chesterbb",
+  "team": "IG",
+  "platform": "kr",
+  "riotId": "Nagi Seishiro#999",
+  "dpmPuuid": "rNPlge9hE8y5BqFi3scJ8esiuPypPeEcijpe3fHuNwwtTEV978LamgMgBwLcI-V0lzv6XObXnP3g6g",
+  "dpmRank": null,
+  "dpmSeen": "2026-12-19"
+ },
+ {
+  "player": "Later",
+  "team": "WBG",
+  "platform": "kr",
+  "riotId": "소재가#bee",
+  "dpmPuuid": "Lfo1UjdifyBVF6naVcE-v0VQ9dlbGBRXpxwkvpDQGNqrtdAMT9kuBd9QK7T-s4N9hk9topiATKlPbA",
+  "dpmRank": {
+   "tier": "DIAMOND",
+   "rank": "II",
+   "lp": 75
+  },
   "dpmSeen": "2026-12-19"
  }
 ]
