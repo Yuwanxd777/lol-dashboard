@@ -590,6 +590,16 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
         return []
     out = []
     trial_out = []   # 臨時名單到期的人：[(隊, 路線, ID, 頁名, 到期日)]，FA 那段會用
+    trial_late = set()   # 下面補的人：已經是別隊候選的（Hery 的原隊是 OMG）不覆蓋
+    # wiki 之後補記了「臨時替補離隊」的人（11/13）已經不在現任名單 ⇒ 下面的格子迴圈碰不到他們，這裡照異動紀錄補（UP 的 LP 等人整個消失，2026-12-20）
+    for x in rc:
+        d_ = str(x.get("d") or "")[:10]
+        rr_ = ROLE_OF.get(str(x.get("ro") or ""), "")
+        t_ = next((t for t in TRIALS if t["lg"] == lg_of.get(x["tm"]) and t["from"] <= d_ <= t["to"] and t["end"] < today), None)
+        if t_ and x.get("dir") == "Join" and rr_ in LANES and lastev[(key(x["p"]), x["tm"])].get("dir") == "Leave" \
+                and key(x["p"]) not in {key(p) for v in prev.get(x["tm"], {}).values() for p in v}:
+            trial_out.append((x["tm"], rr_, re.sub(r"\s*\([^()]*\)$", "", str(x["p"])), str(x["p"]), t_["end"]))
+            trial_late.add((key(x["p"]), x["tm"]))
     for tm in teams:
         c = cur.get(tm, {})
         prevkeys = {key(p) for v in prev.get(tm, {}).values() for p in v}
@@ -707,6 +717,12 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     e["r"] = 1
                 if rmr.get("from"):
                     e["from"] = rmr["from"]
+                # 留隊傳聞的人 wiki 已記官方續約 ⇒ 直接算續約（IG 的 Kezman 職稱是 Supervisor，現任教練名單不收，只剩傳聞那一則，2026-12-20）
+                if e.get("r") and tkey(e.get("from") or "") == tkey(tm) and key(e["p"] or e["n"]) in resign:
+                    k9_ = key(e["p"] or e["n"])
+                    e = {"n": e["n"], "p": e["p"], "rs": resign[k9_] or "1", **({"rsd": resign_d[k9_]} if resign_d.get(k9_) else {}), **({"sr": e["sr"]} if e.get("sr") else {})}
+                    if con.get((k9_, tm)):
+                        e["c"] = con[(k9_, tm)]
                 e["_dt"] = rmr["d"]
                 cell.append(e)
             # 隊伍沒主教練 ⇒ 第一個傳出來的教練就是主教練（使用者 2026-12-12「隊伍沒教練 第一個傳出來的就是主教練」：WE Mafa、UP Benny）
@@ -1052,8 +1068,9 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             x_ = _by_tm.get(tm_)
             if x_ and (k_, tm_) not in up_out and (k_, tkey(tm_)) not in _have and (k_, tm_) not in green_out and (k_, tm_) not in _incell and (lastev.get((k_, tm_)) or {}).get("dir") == "Leave":
                 cand.append((x_, "COACH", pg_, re.sub(r"\s*\([^()]*\)$", "", pg_), con.get((k_, tm_), ""), 1, staff_code(ro_, "") or "C"))
+        _candk = {key(c_[2]) for c_ in cand}
         for tm_, rr_, pid_, pg_, end_ in trial_out:
-            if _by_tm.get(tm_):
+            if _by_tm.get(tm_) and not ((key(pg_), tm_) in trial_late and key(pg_) in _candk):
                 cand.append((_by_tm[tm_], rr_, pg_, pid_, end_, 0))
                 trial_keys.add((key(pg_), tkey(tm_)))
         pages_ = sorted({c_[2] for c_ in cand})

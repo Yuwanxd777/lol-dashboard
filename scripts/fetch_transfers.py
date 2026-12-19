@@ -217,7 +217,9 @@ def _src_map(en, srcs):
     txts = [_tweet_text(u).lower() for u, _n in srcs]
     out = {}
     for n in dict.fromkeys(names):
-        hit = [i for i, t in enumerate(txts) if t and re.search(r"(?<![a-z0-9])" + re.escape(n.lower()) + r"(?![a-z0-9])", t)]
+        # 先不認帳號裡的名字（SK 教練留任那則開頭回覆 @3XA_LOL，害 3XA 兩則都命中）；完全沒有才放寬
+        hit = [i for i, t in enumerate(txts) if t and re.search(r"(?<![a-z0-9_@])" + re.escape(n.lower()) + r"(?![a-z0-9_])", t)] \
+            or [i for i, t in enumerate(txts) if t and re.search(r"(?<![a-z0-9])" + re.escape(n.lower()) + r"(?![a-z0-9])", t)]
         if len(hit) > 1:   # 名字同時是常用字／隊名的一部分（Life ↔ Hanwha Life，每則 HLE 公告都有）：看哪一則用引號點名（‘LIFE’、'Life'、"Life"）
             q = [i for i in hit if re.search(r"[‘'\"“「]\s*" + re.escape(n.lower()) + r"\s*[’'\"”」]", txts[i])]
             if len(q) == 1:
