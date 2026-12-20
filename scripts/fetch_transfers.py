@@ -371,6 +371,12 @@ def link_sheep(wiki, sheep):
                 parts = prot.split(x[k])
                 x[k] = "".join(s if i % 2 else rx.sub(rep, s) for i, s in enumerate(parts))
     lane_sheep(sheep, prot)
+    for x in sheep:   # 中文標成教練的人，英文也標教練（英文職稱寫在名字後面時會被當季位置標成選手；2026-12-21 Oddie）
+        cs = set(re.findall(r"§COACH§‹[^|›]+\|([^›]+)›", x.get("zh") or ""))
+        for nm in cs:
+            if x.get("en"):
+                if not re.search(r"§COACH§‹[^|›]+\|" + re.escape(nm) + r"›", x["en"]):
+                    x["en"] = re.sub(r"(?:§(?:TOP|JNG|MID|BOT|SUP)§)?(‹[^|›]+\|" + re.escape(nm) + r"›)", r"§COACH§\1", x["en"], count=1)
 
 
 LANE_ZH = {"上路": "TOP", "打野": "JNG", "中路": "MID", "下路": "BOT", "AD Carry": "BOT", "ADC": "BOT", "輔助": "SUP"}
@@ -390,7 +396,8 @@ NAT_EN = ("Korean|Chinese|Danish|Greek|Spanish|French|German|Turkish|Polish|Swed
 
 def strip_nat(sheep):
     """英文原文拿掉國籍形容詞（The Korean midlaner → The midlaner；all-Canadian botlane → botlane）；使用者 2026-11-19「國名不需要列出」"""
-    rx = re.compile(r"\b(?:all-)?(?:" + NAT_EN + r")\s+(?=[a-zA-Z§‹])")
+    # 國籍字當名詞用（when the Peruvian was…）不拿，否則句子缺主詞（2026-12-21 Oddie 那則）
+    rx = re.compile(r"\b(?:all-)?(?:" + NAT_EN + r")\s+(?!(?:was|is|were|are|has|had|have|will|would|who|and|joins?|returns?|leaves?|left)\b)(?=[a-zA-Z§‹])")
     for x in sheep:
         if x.get("en"):
             x["en"] = rx.sub("", x["en"])

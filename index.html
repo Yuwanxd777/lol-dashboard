@@ -14673,8 +14673,16 @@ function render(){
         const wn=namesOf(w); if(!wn.length)return;
         S.forEach(sh=>{ if(drop.has(sh)||drop.has(w)||dd2(w.d,sh.d)>3)return; const tg=sh.tags.find(t=>t[1]===w.team); if(!tg)return;
           if(tg[2]&&((w.kind==="join"&&tg[2]!=="in")||(w.kind==="leave"&&tg[2]!=="out")))return;
-          const sn=namesOf(sh); if(!sn.length)return; const ov=wn.filter(n=>sn.includes(n)).length;
-          if(ov/Math.min(wn.length,sn.length)<0.75)return; drop.add(wn.length>sn.length?sh:w); }); });
+          // Sheep 句子裡順帶提到的人（「與前隊友 Xiaohu 重聚」）若同隊三天內的其他 wiki 句也有記，一樣算重疊（2026-12-21 GALA 兩列）
+          const sn=namesOf(sh); if(!sn.length)return;
+          const ov=wn.filter(n=>sn.includes(n)).length;
+          if(ov/Math.min(wn.length,sn.length)>=0.75){ drop.add(wn.length>sn.length?sh:w); return; }
+          }); });
+      //   ②c Sheep 官方講到的人都已記在同隊三天內、還留著的 wiki 句（GCD 合約更新不算）⇒ Sheep 不另列（2026-12-21 GALA 兩列）
+      S.forEach(sh=>{ if(drop.has(sh))return; const sn=namesOf(sh); if(!sn.length)return;
+        sh.tags.filter(t=>t[2]==='in').forEach(tg=>{ if(drop.has(sh))return; const Wt=W.filter(o=>!drop.has(o)&&o.team===tg[1]&&dd2(o.d,sh.d)<=3&&!/GCD/.test(o.en||'')), wn=new Set(Wt.flatMap(o=>namesOf(o)));
+          const St=new Set(S.filter(o=>o!==sh&&!drop.has(o)&&dd2(o.d,sh.d)<=3&&o.tags.some(t=>t[1]===tg[1])).flatMap(o=>namesOf(o)));   // 順帶提到的人另有 Sheep 官方講過（Xiaohu 續約）也算
+          if(Wt.length&&sn.some(n=>wn.has(n))&&sn.every(n=>wn.has(n)||St.has(n)))drop.add(sh); }); });
       // ④ 相同的資訊 24 小時內不重複（使用者 2026-11-22「相同的資訊24小時內不要重複」）：不分來源——
       //   同狀態、同類型、同一組隊伍、講到的人完全相同、時間差 ≤ 24 小時 ⇒ 只留一則（不同家留 Sheep、其次 PTT／官方、最後 wiki；同一家留字多的，一樣多留早的）
       { const tk4=x=>[...new Set((x.s==="wiki"?[x.team]:(x.tags||[]).map(t=>t[1])).filter(Boolean).map(n=>ab0(n)))].sort().join("|"), ts4=x=>{ const t=Date.parse(String(x.d).replace(" ","T")); return isNaN(t)?0:t; };
@@ -14810,7 +14818,7 @@ function render(){
       // 離隊後又簽回、陣容表判成本轉會期續約（粉字）⇒ 寫「續約」不寫「回歸」（使用者 2026-12-01「Kiaya、下路Artemis 回歸 這是續約吧」：GAM 官方標題是 Re-sign）
       if(ks.every(k=>RSG.has(k)))return {...x,zh:String(x.zh||"").replace(/加入/g,"續約"),en:String(x.en||"").replace(/\bjoin(s?)\b/g,"re-sign$1")};
       return {...x,zh:String(x.zh||"").replace(/加入/g,"回歸"),en:String(x.en||"").replace(/\bjoin(s?)\b(\s+(?=[A-Z0-9‹§]))?/g,(m,s,sp)=>"return"+s+(sp?" to ":""))}; };
-    const orgOf=(x,to)=>{ const os=namesOf(x).map(n=>{ const o=ORG.get(n+">"+to), l=LVT.get(n); return o||(x.s==="wiki"&&/ (Challengers|Academy|Youth Team|Junior)$/.test(to||"")&&l&&l.t!==to&&l.d<=x.d?l.t:undefined); }), fs=[...new Set(os.filter(Boolean))]; return fs.length?(os.some(o=>!o)?NONE:"")+fs.map(f=>team("",f)).join(""):""; };   // 有人原隊不明＝多放一個 –（2026-11-24「多對一」：看得出不是每個人都從那隊來）
+    const orgOf=(x,to)=>{ const os=[...new Set((x._items||[x]).flatMap(i=>namesOf(i)))].map(n=>{ const o=ORG.get(n+">"+to), l=LVT.get(n); return o||(x.s==="wiki"&&/ (Challengers|Academy|Youth Team|Junior)$/.test(to||"")&&l&&l.t!==to&&l.d<=x.d?l.t:undefined); }), fs=[...new Set(os.filter(Boolean))]; return fs.length?(os.some(o=>!o)?NONE:"")+fs.map(f=>team("",f)).join(""):""; };   // 有人原隊不明＝多放一個 –（2026-11-24「多對一」：看得出不是每個人都從那隊來）
     // 傳聞消息只標了新隊、沒標原隊（使用者 2026-12-03「Junhao 將加入 TES…這個為何沒標註BLGJ」）：照 mv（誰要去哪隊）查陣容表上那個人的來處
     //   （傳聞格的 from；租借期滿回二隊的人在那裡已改成母隊），查不到才用 mv 自己寫的原隊；原隊＝新隊（留隊傳聞）不算
     const RORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&e.r&&!t.fa)[t.nm,t.tm,t.old].filter(Boolean).forEach(k=>RORG.set(nk(e.n)+">"+k,e.from)); }));
