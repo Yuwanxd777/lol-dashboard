@@ -14730,7 +14730,7 @@ function render(){
     // 狀態欄（使用者 2026-11-19「新增一欄在第二欄 說明是Rumor還是官方消息」）：wiki＝官方；Sheep 依 st（抓取端標），內文開頭的【官方】／[SOURCES] 前綴拿掉
     // 教練圖示放在 ID 前面（跟路線圖一樣；使用者 2026-11-19「為何教練的圖是在教練ID後面」）：
     //   「名字（總教練）」→ ⟦C:職稱⟧名字⟦R:職稱⟧；純「教練」只留圖示，其他職稱文字留在名字後面
-    const CO=/(‹[^|›]+\|[^›]+›|[A-Za-z0-9][A-Za-z0-9_.'\-]*)\s*(?:（([^（）]*(?:教練|分析師)[^（）]*)）|\(([^()]*(?:[Cc]oach|[Aa]nalyst)[^()]*)\))/g;   // 分析師也算教練團：名字前放同一顆後勤圖示、職稱不另外寫（使用者 2026-11-21）
+    const CO=/(‹[^|›]+\|[^›]+›|(?:(?!(?:The|And|Coach|Head|Assistant|Former|New)\b)[A-Z][A-Za-z'\-]+ (?=[A-Z][a-z]))?[A-Za-z0-9][A-Za-z0-9_.'\-]*)\s*(?:（([^（）]*(?:教練|分析師)[^（）]*)）|\(([^()]*(?:[Cc]oach|[Aa]nalyst)[^()]*)\))/g;   // 分析師也算教練團：名字前放同一顆後勤圖示、職稱不另外寫（使用者 2026-11-21）；沒連結的兩字全名（Georgiana Oltean）整個算，2026-12-22
     // 推文原文清理（2026-11-19 分頁審視）：國旗 emoji 在 Windows 會畫成 KR／MX 字母方塊 ⇒ 拿掉；#LCK 的 # 拿掉；連空行壓成一行；網址改成「文章」連結
     const clean=s=>s.replace(/[ \t]?[\u{1F1E6}-\u{1F1FF}]{2}/gu,"").replace(/^[ \t]+/gm,"").replace(/(^|\s)#(\w)/g,"$1$2").replace(/[ \t]*\n\s*\n\s*/g,"\n").trim().split("\n").map(z=>z.trim()).filter(z=>z&&!/^❓[\s?？]*$/.test(z)).reduce((o,b,i,L)=>{ if(!i)return b;   // 排版照中文版：整則接成一段、名單用 / 隔開，不逐行列（使用者 2026-11-21「排版都要遵照中文版面」）
       const it=z=>{ const p=z.replace(/§\w+§/g,"").replace(/‹[^|›]+\|([^›]+)›/g,"$1"); return p.length<=40&&!/[.!?。:：]$/.test(p)&&!/https?:/.test(p); }, a=L[i-1];
@@ -14765,7 +14765,10 @@ function render(){
       return s.split(SPLITRE).map((seg,i)=>{
         if(i%2){ const m=/^‹([^|›]+)\|([^›]+)›$/.exec(seg); if(!m)return seg; const o=PLM.get(m[2]); return o&&o.l&&o.l!=="COACH"?`§${o.l}§${seg}`:seg; }
         // 前面已經有路線記號（§TOP§Naak Nako）⇒ 整個名字一起認、只補連結，不再把後半（Nako）當成另一個人（使用者 2026-11-20）
-        return seg.replace(PLRE,(m,pre,n)=>{ const o=PLM.get(n); if(!o)return m; const lk=o.p?`‹${encodeURIComponent(o.p.replace(/ /g,"_"))}|${n}›`:n;
+        return seg.replace(PLRE,(m,pre,n,off,str)=>{ const o=PLM.get(n); if(!o)return m;
+          // 沒連結、後面接教練職稱的人（SHFT 體能教練 Mew）不認成同名選手（上路 MeW），2026-12-22
+          if(!pre&&o.l&&o.l!=="COACH"&&/^\s*(?:（[^（）]*(?:教練|分析師)|\([^()]*(?:[Cc]oach|[Aa]nalyst))/.test(str.slice(off+m.length)))return m;
+          const lk=o.p?`‹${encodeURIComponent(o.p.replace(/ /g,"_"))}|${n}›`:n;
           return (pre||(o.l&&o.l!=="COACH"?`§${o.l}§`:o.l==="COACH"?"§COACH§":""))+lk; }); }).join(""); };
     // 英文標點整理（使用者 2026-11-23「全面檢視消息文的標點符號…中英文都檢視」）：推文殘留的 ⬇️／🔗 拿掉；「BRO Chall..」雙句點收成一個；
     //   名單統一不加牛津逗號（wiki 原文寫「A, B, and C leave.」、我寫的傳聞是「A, B and C」⇒ 一律後者；只動「至少三項的名單」，子句前的「, and」不動）；結尾沒標點的補句號

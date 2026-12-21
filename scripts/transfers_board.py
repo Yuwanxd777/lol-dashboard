@@ -370,6 +370,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     # ④b 續約（使用者 2026-11-19「續約就用白字」）：wiki「contract(s) extended / will remain」與 Sheep 官方「續約」消息裡的人
     #     ⇒ 不算新加入、不算合約到期（GCD 常晚幾天才更新，Kingen 續約到 2028 但 Contracts 還是 2026/11/16）
     resign = {}
+    rs_pg = {}   # 續約 key → wiki 記的完整頁名（小寫）；同名不同人（TH／GAM 都有 Hype）只算那一頁
+    rs_sh = set()   # Sheep 續約消息來的 key（只有顯示名，認不出是哪一頁）
     resign_d = {}   # 人 → 最早的續約消息日（陣容表「近 7 天」底線用，使用者 2026-11-23）
     def _rd(k_, d_):
         if d_ and (not resign_d.get(k_) or (d_[:10], 0 if len(d_) > 10 else 1) < (resign_d[k_][:10], 0 if len(resign_d[k_]) > 10 else 1)):
@@ -380,6 +382,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 y = re.search(r"through (\d{4})", sen)
                 for pg in re.findall(r"‹([^|›]+)\|", sen):
                     resign[key(urllib.parse.unquote(pg))] = y.group(1) if y else ""
+                    rs_pg.setdefault(key(urllib.parse.unquote(pg)), set()).add(urllib.parse.unquote(pg).replace("_", " ").strip().lower())
                     _rd(key(urllib.parse.unquote(pg)), x.get("t") or x.get("d") or "")
     for x in sheep or []:
         zh = x.get("zh") or ""
@@ -389,6 +392,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             y = re.search(r"(?:續約|延長)(?:到|至)?\s*(\d{4})", zh)
             for disp_ in (x.get("resign") or re.findall(r"‹[^|›]+\|([^›]+)›", zh)):
                 resign.setdefault(key(disp_), y.group(1) if y else "")
+                rs_sh.add(key(disp_))
                 _rd(key(disp_), x.get("d") or "")
     # 新加入的宣布時間（「近 3 天」＝72 小時內，使用者 2026-11-23「應該是72小時內」）：陣容表的加入日來自效力紀錄、只有日期 ⇒
     #   改用最早一則講到他、而且是那一隊的官方消息（wiki 該隊 join／both；Sheep 官方、tags 有那隊 in）的發布時間（帶時分）
@@ -466,7 +470,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             continue
         if x.get("dir") == "Join":
             _jn.setdefault(k2, d_)
-        elif x.get("dir") == "Leave" and _jn.get(k2, "") > d_ and lastev[k2].get("dir") == "Join" and _days(d_, _jn[k2]) >= 7:
+        elif x.get("dir") == "Leave" and _jn.get(k2, "") > d_ and lastev[k2].get("dir") == "Join" and _days(d_, _jn[k2]) >= 7 \
+                and not any(t_["lg"] == lg_of.get(x["tm"]) and t_["to"] <= d_ <= t_["end"] for t_ in TRIALS):
             back.add(k2)
     # annd＝本休賽期宣布離隊、還沒去別隊的人（使用者 2026-11-19「如果宣布離隊 但該隊沒有任何傳聞跟新簽約的消息 就是藍字加上刪除線」）
     #   ⇒ 主迴圈裡那個位置沒有新簽約／傳聞時留在格子（gone＝1，前端藍字刪除線）；有人補上就照舊進「上一位」
@@ -640,7 +645,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     e["lx"] = {"t": loan[k]["t"], "e": loan[k].get("e") or ""}   # 租借隊那格：藍字「租借到期」、小框寫回哪隊
                     if loan[k].get("e"):
                         e["c"] = loan[k]["e"]
-                if k in resign or key(pid) in resign:
+                _rsok = lambda k_: k_ in resign and (k_ in rs_sh or k_ not in rs_pg or str(pg).replace("_", " ").strip().lower() in rs_pg[k_] or "(" not in str(pg))
+                if _rsok(k) or _rsok(key(pid)):
                     e["rs"] = resign.get(k, resign.get(key(pid), "")) or "1"
                     if resign_d.get(k) or resign_d.get(key(pid)):
                         e["rsd"] = resign_d.get(k) or resign_d.get(key(pid))
@@ -659,6 +665,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     e["new"] = jd
                     if join_ts.get((k, tkey(tm))) or join_ts.get((key(pid), tkey(tm))):
                         e["nat"] = join_ts.get((k, tkey(tm))) or join_ts.get((key(pid), tkey(tm)))   # 宣布時間（帶時分）
+                        if e["nat"][:10] < jd:   # 臨時名單那次的公告（Benny 11/06）不算，2026-12-22
+                            del e["nat"]
                     if origin.get(k) and (k, tm) not in back:   # 回歸的人原隊就是這隊（改名前的 DRX），不寫
                         e["from"] = origin[k]
                 # 升職（使用者 2026-11-20「教練或分析師轉成主教練的標紫色叫做升職，從二隊三隊上到一隊的也是」）：
@@ -718,7 +726,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 if rmr.get("from"):
                     e["from"] = rmr["from"]
                 # 留隊傳聞的人 wiki 已記官方續約 ⇒ 直接算續約（IG 的 Kezman 職稱是 Supervisor，現任教練名單不收，只剩傳聞那一則，2026-12-20）
-                if e.get("r") and tkey(e.get("from") or "") == tkey(tm) and key(e["p"] or e["n"]) in resign:
+                if e.get("r") and tkey(e.get("from") or "") == tkey(tm) and key(e["p"] or e["n"]) in resign and (key(e["p"] or e["n"]) in rs_sh or key(e["p"] or e["n"]) not in rs_pg or "(" not in str(e["p"] or "") or str(e["p"]).replace("_", " ").strip().lower() in rs_pg[key(e["p"] or e["n"])]):
                     k9_ = key(e["p"] or e["n"])
                     e = {"n": e["n"], "p": e["p"], "rs": resign[k9_] or "1", **({"rsd": resign_d[k9_]} if resign_d.get(k9_) else {}), **({"sr": e["sr"]} if e.get("sr") else {})}
                     if con.get((k9_, tm)):
