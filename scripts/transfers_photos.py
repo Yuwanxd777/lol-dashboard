@@ -42,7 +42,7 @@ PX = 220   # 縮圖寬（畫面上最大 112px，臉放大後 2 倍螢幕也夠�
 VER = 2    # 快取版本：選圖規則改了就加一，舊的圖片紀錄整批重查
 SRCDIR = os.path.join(ROOT, "csv_cache", "ph_src")
 PHDIR = os.path.join(ROOT, "轉會網站", "www", "ph")   # 轉會網站的部署資料夾（transfers_hourly.py site 整個 www 一起部署）
-RVER = "6"  # 裁切規則版本：改了 FW／EY／漸隱就加一，檔名跟著換（瀏覽器快取才會更新）
+RVER = "7"  # 裁切規則版本：改了 FW／EY／漸隱就加一，檔名跟著換（瀏覽器快取才會更新）
 PS, PFW, PEY = 192, 0.36, 0.44   # 頭像邊長、臉寬佔邊長、兩眼高度佔邊長
 PSH = 192   # 頭像高（2026-11-22 試過直式 4:5：只拍到胸口的照片下面空一截，跟 Viper 的空隙同一種問題 ⇒ 維持正方形）
 PFADE = 48   # 頭像下緣淡出的長度（px，邊長 192；使用者 2026-11-22 嫌 26 不夠多不夠深）
@@ -439,8 +439,10 @@ def render_head(data, f):
         a_ = _np.asarray(r).astype(_np.float32)
         a_[:, :, 3] *= m_ ** 1.3
         r = Image.fromarray(a_.clip(0, 255).astype(_np.uint8), "RGBA")
+    full = Image.new("L", (rw, rh), 255)   # 整張照片的範圍（跟照片一起轉）：下面用來分辨「身體被照片底邊切平」跟「臉頰、頭髮自己的邊」
     if cut and 2 <= abs(ang) <= 20:
         r = r.rotate(ang, center=(cx, cy), resample=Image.BICUBIC)
+        full = full.rotate(ang, center=(cx, cy), resample=Image.BICUBIC)
     cv = Image.new("RGBA", (S, SH), (0, 0, 0, 0))
     ox, oy = round(S / 2 - cx), round(PEY * S - cy)
     cv.alpha_composite(r, (max(0, ox), max(0, oy)), (max(0, -ox), max(0, -oy)))
@@ -456,12 +458,22 @@ def render_head(data, f):
     op = A > 200
     last = np.where(op.any(axis=0), SH - 1 - np.argmax(op[::-1, :], axis=0), -1)
     ext = (last >= SH * 0.55) & (last < SH - 1)
+    # 只有真的碰到照片底邊的直行才往下延伸（2026-12-23：LiangZ、Rahel 的臉頰邊緣被當成衣服下緣，往下拉出膚色長條）；
+    #   照片只拍到脖子的（底邊在格子 80% 以上的位置）延伸出來是一根長脖子 ⇒ 不延伸，只淡出
+    fm = Image.new("L", (S, SH), 0)
+    fm.paste(full, (ox, oy))
+    fo = np.asarray(fm) > 128
+    fbot = np.where(fo.any(axis=0), SH - 1 - np.argmax(fo[::-1, :], axis=0), -1)
+    side = ext & (last < fbot - 5) & (last < SH * 0.8)
+    ext &= ~side
+    if oy + rh < SH * 0.8:
+        ext[:] = False
     if not cut:
         ext[:] = False   # 帶背景的照片下緣是照片的邊（已經淡出），不是衣服，不往下延伸
     # 只延伸「身體」：連續不到 EXTMIN 欄的窄條不延伸（使用者 2026-11-24「Photic照片背景怪怪的」：頭轉正後臉頰下緣有幾欄懸在半空，
     #   被當成衣服下緣往下塗出一條膚色直條）
     EXTMIN = 24
-    nofade = np.zeros(S, bool)   # 那幾欄是臉／頭髮的邊，也不做下緣淡出（不然下巴會被淡掉）
+    nofade = side.copy()   # 那幾欄是臉／頭髮的邊，也不做下緣淡出（不然下巴會被淡掉）
     xs0 = np.where(ext)[0]
     if len(xs0):
         brk = np.where(np.diff(xs0) > 1)[0]
@@ -488,7 +500,8 @@ def render_head(data, f):
     op = A > 8
     last2 = np.where(op.any(axis=0), SH - 1 - np.argmax(op[::-1, :], axis=0), -1)
     yy = np.arange(SH, dtype=np.float32)[:, None]
-    m = np.clip(((last2 + 1).astype(np.float32)[None, :] - yy) / PFADE, 0, 1) ** 1.6
+    nofade &= last2 < SH * 0.8
+    m = np.clip(((last2 + 1).astype(np.float32)[None, :] - yy) / (14 if oy + rh < SH * 0.8 else PFADE), 0, 1) ** 1.6   # 只拍到脖子的淡短一點，不然下巴會不見
     a[:, :, 3] = np.where(((last2 >= SH * 0.55) & ~nofade)[None, :], A * m, A)
     cv = Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
     return cv
