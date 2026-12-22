@@ -358,7 +358,9 @@ def face_of(data):
         bg.alpha_composite(im)   # 去背圖墊一層灰底再偵測
         k = 320 / max(W, H)
         a = cv2.cvtColor(np.asarray(bg.convert("RGB").resize((max(1, round(W * k)), max(1, round(H * k))), Image.LANCZOS)), cv2.COLOR_RGB2BGR)
-        det = cv2.FaceDetectorYN.create(MODEL, "", (a.shape[1], a.shape[0]), 0.5, 0.3, 20)
+        # 模型用 Python 讀進來再交給 OpenCV：OpenCV 開不了含中文的路徑（2026-12 專案搬進「CLAUDE專案」後，重查過的 122 人全部量不到臉
+        #   ⇒ 沒有裁好的頭像 ⇒ 退回 wiki 原圖，而 wiki 原圖不能畫進下載的圖 ⇒ 觀眾下載的陣容圖缺照片；使用者 2026-12-23「修正」）
+        det = cv2.FaceDetectorYN.create("onnx", np.fromfile(MODEL, np.uint8), np.empty(0, np.uint8), (a.shape[1], a.shape[0]), 0.5, 0.3, 20)
         _, faces = det.detect(a)
         if faces is None or not len(faces):
             return None
@@ -383,7 +385,8 @@ def face_of(data):
                 # 很歪的頭略為轉正（使用者「頭如果很歪 你也可以略為轉正」）：眼睛角度與輪廓傾斜方向一致時取平均，不一致只信眼睛
                 ang = (eang - lean) / 2 if eang * lean < 0 else eang
         return [round(cx / W, 3), round(ey / H, 3), round(fw / W, 3), round(W / H, 3), round(ang, 1), cut, 2]
-    except Exception:
+    except Exception as e:
+        print(f"   ⚠ 量臉失敗：{type(e).__name__} {str(e)[:120]}")   # 不可默默吞掉（上面那次就是這樣壞了三個禮拜沒人發現）
         return None
 
 
