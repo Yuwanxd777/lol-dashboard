@@ -16668,19 +16668,32 @@ function render(){
       // 賽區：只用跨賽區交手，ridge 0.05 把平均釘在 0 附近（沒交手過的賽區＝0）
       const R={}; Object.values(teamReg).forEach(g=>R[g]=0);
       const PR=Object.entries(REGH).map(([k,v])=>[...k.split("|"),v[0],v[1]]);
-      for(let it=0;it<3000;it++){ const gR={}; for(const g in R)gR[g]=-0.05*R[g];
+      // 效能（2026-12-23）：下面兩段梯度迭代（賽區 3000 圈、戰隊 300 圈×全年每一局）原本每圈都用「名稱當鍵的物件」查表，
+      //   改成先把名稱換成編號、在數字陣列上跑。算式與相加的先後順序完全沒動 ⇒ 結果逐位元相同
+      //   （各種截止時間、賽制分支、壞資料共 7 組情境×每組十幾次呼叫，新舊輸出序列化後逐字相同）。
+      //   賽區對戰表出現今年沒有的賽區、或勝場不是數字 ⇒ 走原本的寫法（那種資料會算出 NaN，不改變它的結果）。
+      const RK=Object.keys(R), RI=new Map(RK.map((g,i)=>[g,i]));
+      if(PR.every(x=>RI.has(x[0])&&RI.has(x[1])&&typeof x[2]==="number"&&typeof x[3]==="number")){
+        const n=RK.length, m=PR.length, Rv=new Float64Array(n), gv=new Float64Array(n), pa=PR.map(x=>RI.get(x[0])), pb=PR.map(x=>RI.get(x[1])), pwa=PR.map(x=>x[2]), pwb=PR.map(x=>x[3]);
+        for(let it=0;it<3000;it++){ for(let i=0;i<n;i++)gv[i]=-0.05*Rv[i];
+          for(let j=0;j<m;j++){ const a=pa[j], b=pb[j], wa=pwa[j], wb=pwb[j], p=1/(1+Math.exp(Rv[b]-Rv[a])), d=wa-(wa+wb)*p; gv[a]+=d; gv[b]-=d; }
+          for(let i=0;i<n;i++)Rv[i]+=0.004*gv[i]; }
+        RK.forEach((g,i)=>R[g]=Rv[i]);
+      }else for(let it=0;it<3000;it++){ const gR={}; for(const g in R)gR[g]=-0.05*R[g];
         for(const [a,b,wa,wb] of PR){ const p=1/(1+Math.exp(R[b]-R[a])), d=wa-(wa+wb)*p; gR[a]+=d; gR[b]-=d; }
         for(const g in R)R[g]+=0.004*gR[g]; }
       // 戰隊：今年所有比賽（半衰期 HALF 天）＋往「固定的」賽區分收斂
-      const tLast=dn(last), G=[];
+      const tLast=dn(last), TK=Object.keys(teamReg), TI=new Map(TK.map((t,i)=>[t,i])), ga=[], gb=[], gy=[], gw=[];   // 每一局＝[藍隊編號, 紅隊編號, 藍方贏＝1, 時間權重]
       GAMES.forEach(o=>{ const a=bt(o), b=rt(o); if(!a||!b||!teamReg[a]||!teamReg[b])return;
-        G.push([a,b,o.result===1?1:0,Math.pow(0.5,(tLast-dn(o.date))/HALF)]); });
-      const r={}; Object.keys(teamReg).forEach(t=>r[t]=R[teamReg[t]]||0);
+        ga.push(TI.get(a)); gb.push(TI.get(b)); gy.push(o.result===1?1:0); gw.push(Math.pow(0.5,(tLast-dn(o.date))/HALF)); });
+      const nT=TK.length, nG=ga.length, rv=new Float64Array(nT), pv=new Float64Array(nT), gv2=new Float64Array(nT), GA=Int32Array.from(ga), GB=Int32Array.from(gb), GY=Float64Array.from(gy), GW=Float64Array.from(gw);
+      for(let i=0;i<nT;i++)rv[i]=pv[i]=R[teamReg[TK[i]]]||0;   // pv＝所屬賽區分（先驗的中心，迭代中不變）
       for(let it=0;it<300;it++){
-        const gr={}; for(const t in r)gr[t]=-LAM*(r[t]-(R[teamReg[t]]||0));
-        for(const [a,b,y,w] of G){ const p=1/(1+Math.exp(r[b]-r[a])), d=w*(y-p); gr[a]+=d; gr[b]-=d; }
-        for(const t in r)r[t]+=0.02*gr[t];
+        for(let i=0;i<nT;i++)gv2[i]=-LAM*(rv[i]-pv[i]);
+        for(let j=0;j<nG;j++){ const a=GA[j], b=GB[j], p=1/(1+Math.exp(rv[b]-rv[a])), d=GW[j]*(GY[j]-p); gv2[a]+=d; gv2[b]-=d; }
+        for(let i=0;i<nT;i++)rv[i]+=0.02*gv2[i];
       }
+      const r={}; TK.forEach((t,i)=>r[t]=rv[i]);
       const nH=PR.reduce((s,x)=>s+x[2]+x[3],0);
       return {r,R,nH};
     })();
@@ -16718,7 +16731,7 @@ function render(){
       let fMin=Infinity, fT=null, fL=null, fSt="";
       let ACTI={};
       const play=(a,b,bo,st)=>{ const need=(bo+1)/2; let x=0,y=0; const p=pG(a,b);
-        if(LIVE){ const k=(st==="r1"?"sw":st)+"|"+[a,b].sort().join("|"), q=ACT[k], i=ACTI[k]||0;
+        if(LIVE){ const k=(st==="r1"?"sw":st)+"|"+(a<b?a+"|"+b:b+"|"+a), q=ACT[k], i=ACTI[k]||0;   // 同 [a,b].sort().join("|")（兩個字串的預設排序就是 < 的比法），省掉每場建陣列＋排序
           if(q&&i<q.length){ ACTI[k]=i+1; const r=q[i], gw=r.gw||need, gl=r.gl!=null?r.gl:0;
             T[r.w].w+=gw; T[r.l].w+=gl; T[a].g+=gw+gl; T[b].g+=gw+gl; return [r.w,r.l]; } }
         while(x<need&&y<need){ const aw=rnd()<p, w=aw?a:b, l=aw?b:a; if(aw)x++; else y++; T[w].w++; T[a].g++; T[b].g++;
@@ -16730,7 +16743,7 @@ function render(){
       // 瑞士輪第一輪：官方種子籤（Leaguepedia Main Event 頁）＝第 1 級對第 4 級、第 2 級對第 3 級，同賽區不相遇；
       //   "PI"＝入圍賽出線隊。使用者 2026-10-11：最快勝場基本上只發生在入圍賽或第一輪 Tier1 打 Tier4。沒有籤表的年份照舊全隨機。
       const WPOOL=WLD_POOLS[curYear]||null, WR1=WLD_R1[curYear]||null;   // 抽籤出來後第一輪照實際籤表（使用者 2026-10-19）
-      const abT=ab=>EVT.find(t=>tAb(t)===ab);
+      const _abM=new Map(), abT=ab=>{ let v=_abM.get(ab); if(v===undefined&&!_abM.has(ab)){ v=EVT.find(t=>tAb(t)===ab); _abM.set(ab,v); } return v; };   // 效能（2026-12-23）：每次模擬要問 32 次、共 4000 次模擬，答案只跟縮寫有關 ⇒ 記起來
       const pairPools=(A,B)=>{ for(let k=0;k<60;k++){ const b=shuffle([...B]); if(A.every((a,i)=>teamReg[a]!==teamReg[b[i]]))return A.map((a,i)=>[a,b[i]]); }
         return A.map((a,i)=>[a,B[i]]); };
       const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;};
@@ -16764,7 +16777,7 @@ function render(){
           alive=sw.filter(t=>rec[t][0]<3&&rec[t][1]<3);
           sw.forEach(t=>{ if(rec[t][0]===3&&!ko.includes(t))ko.push(t); if(rec[t][1]===3&&place[t]==null)place[t]=2+rec[t][0]/10; });
           // 第一輪只打了一部分：剩下的照籤表打（不然 0-0 的隊會被重新隨機配對）
-          if(R1OK)R1.forEach(([a,b])=>{ if(rec[a].join()!=="0,0"||rec[b].join()!=="0,0")return; const [w,l]=play(a,b,1,"r1"); rs(w,l); }); }
+          if(R1OK)R1.forEach(([a,b])=>{ if(rec[a][0]!==0||rec[a][1]!==0||rec[b][0]!==0||rec[b][1]!==0)return; const [w,l]=play(a,b,1,"r1"); rs(w,l); }); }
         else if(R1OK){ R1.forEach(([a,b])=>{ const [w,l]=play(a,b,1,"r1"); rs(w,l); }); }
         else if(POOLS&&POOLS.every(pl=>pl.length===4&&pl.every(t=>t&&rec[t]))){
           [...pairPools(POOLS[0],POOLS[3]),...pairPools(POOLS[1],POOLS[2])].forEach(([a,b])=>{ const [w,l]=play(a,b,1,"r1"); rs(w,l); });
@@ -16772,7 +16785,7 @@ function render(){
         // 下一輪已公布的籤（PL.next，使用者 2026-10-31）：只用在接著打的那一輪、兩隊同戰績組時直接配，剩下的才抽
         const NX=LIVE&&PL?(PL.next||[]).filter(x=>x.stage!=="Play-In"&&!/final/i.test(x.tab||"")).map(x=>[abT(tAb(nmT(x.t1))),abT(tAb(nmT(x.t2)))]).filter(([a,b])=>a&&b&&rec[a]&&rec[b]):[];
         while(alive.length>1&&guard++<8){
-          const by={}; alive.forEach(t=>{const k=rec[t].join("-"); (by[k]=by[k]||[]).push(t);});
+          const by={}; alive.forEach(t=>{const k=rec[t][0]+"-"+rec[t][1]; (by[k]=by[k]||[]).push(t);});   // rec[t] 固定是兩個整數（勝、敗），直接相接＝join("-")，快很多
           for(const k in by){ const g=by[k], fx=guard===1?NX.filter(([a,b])=>g.includes(a)&&g.includes(b)):[], fs=new Set(fx.flat());
             const arr=[...fx.flat(),...pairUp(g.filter(t=>!fs.has(t)))]; if(arr.length%2)arr.pop();
             for(let i=0;i<arr.length;i+=2){ const a=arr[i],b=arr[i+1], bo=(rec[a][0]===2||rec[a][1]===2)?3:1;
@@ -16795,7 +16808,7 @@ function render(){
         //   Leaguepedia 對陣表 R1M1～M4＝QF3／QF4／QF1／QF2 ⇒ 四強是 QF1 勝 vs QF2 勝、QF3 勝 vs QF4 勝，br 照日期排剛好兩兩相鄰
         //   籤四場都知道就直接照籤（不管這次模擬的瑞士輪有沒有剛好跑出同一批八強：模擬沒逐場鎖死真實配對，約一成會跑出別的戰績）
         if(LIVE){ const qf=QF_ACT.filter(([,a,b])=>a&&b); if(qf.length===4)br=qf.flatMap(([,a,b])=>[a,b]); }
-        br.forEach(t=>{ const k=rec[t]?rec[t].join("-"):""; (qfRec[t]=qfRec[t]||{})[k]=(qfRec[t][k]||0)+1; });
+        br.forEach(t=>{ const k=rec[t]?rec[t][0]+"-"+rec[t][1]:""; (qfRec[t]=qfRec[t]||{})[k]=(qfRec[t][k]||0)+1; });
         for(let i=0;i+1<br.length;i+=2){ const pk=[br[i],br[i+1]].sort().join("|"); (qfPair[pk]=qfPair[pk]||{n:0,w:{}}).n++; }
         br.forEach(t=>T[t].ko++);
         const regs=new Set(br.map(t=>teamReg[t]||"?")); koReg[regs.size]=(koReg[regs.size]||0)+1;
