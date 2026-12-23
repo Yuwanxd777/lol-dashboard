@@ -347,8 +347,11 @@ def _review_images(pend):
     rows = []
 
     def ok(u):
-        p = urlsplit(u)
-        return p.scheme == "https" and p.hostname in IMG_HOSTS
+        try:                                                    # 文章裡寫壞的網址（https://[x）會丟 ValueError，不可以讓整班當掉
+            p = urlsplit(u)
+            return p.scheme == "https" and p.hostname in IMG_HOSTS
+        except ValueError:
+            return False
 
     class Hop(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, hdrs, newurl):
@@ -369,7 +372,7 @@ def _review_images(pend):
                 fn = f"{len(rows) + 1}{ext}"
                 with open(os.path.join(REVIEW_TMP, fn), "wb") as f:
                     f.write(b)
-                rows.append(f"  _review_tmp/{fn} ＝ {x['id']} 的 {u}")
+                rows.append(f"  _review_tmp/{fn} ＝ {x['id']} 的圖")
             except Exception:
                 continue
     return "\n".join(rows) or "  （這一輪沒有圖）"
@@ -426,12 +429,15 @@ def do_review():
     env = {k: v for k, v in ENV.items() if k not in ("SUBTITLE_ANTHROPIC_KEY", "GS_API_KEY")}
     env.update(BASH_DEFAULT_TIMEOUT_MS="900000", BASH_MAX_TIMEOUT_MS="900000")   # fetch_transfers 一趟 3～5 分鐘
     try:
-        r = subprocess.run([exe, "-p", prompt] + REVIEW_PERM, cwd=ROOT, env=env, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=2700, stdin=subprocess.DEVNULL)
+        r = subprocess.run([exe, "-p"] + REVIEW_PERM, input=prompt, cwd=ROOT, env=env, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=2700)      # 交辦走 stdin：指令列太長 Windows 會拒絕
         log(f"  複查結束 → {r.returncode}｜{((r.stdout or '') + (r.stderr or '')).strip().replace(chr(10), ' ')[-300:]}")
         ok = r.returncode == 0
     except subprocess.TimeoutExpired:
         log("  複查逾時（45 分鐘），照目前的資料繼續")
+        ok = False
+    except OSError as e:
+        log(f"  複查叫不起來（{type(e).__name__}）")
         ok = False
     shutil.rmtree(REVIEW_TMP, ignore_errors=True)
     _mark_review(ok)

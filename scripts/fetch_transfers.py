@@ -1352,6 +1352,9 @@ def _main():
     except Exception as e:
         s26, pimg, pfc, pph, pbio = old.get("s26") or {}, old.get("pimg") or {}, old.get("pfc") or {}, old.get("pph") or {}, old.get("pbio") or {}
         print(f"隊伍小框資料失敗，沿用舊檔（先發 {len(s26)} 隊、圖片 {len(pimg)} 張）：{type(e).__name__} {str(e)[:100]}")
+    for x_ in sheep + extra:                                    # 狀態只有這兩種；別的一律不收（會進網頁的 class，2026-12-23 資安）
+        if x_.get("st") not in (None, "official", "rumor"):
+            x_.pop("st")
     data = {"at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "from": start, "t1": t1, "wiki": wiki, "sheep": sheep, "extra": extra, "roles": roles, "board": board, "intl": intl,
             "s26": s26, "pimg": pimg, "pfc": pfc, "pph": pph, "pbio": pbio}   # pbio＝{頁名: [生日, 出道日]}（陣容對比 2027 那排的年齡／年資）
     try:

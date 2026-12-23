@@ -27,7 +27,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Expires", "0")
         super().end_headers()
 
+    def send_head(self):
+        # 2026-12-23 資安：只認本機網址開的頁面；金鑰、紀錄、.git 不送
+        import re
+        import urllib.parse
+        p = urllib.parse.unquote(self.path.split("?")[0]).lower().replace("\\", "/")
+        if self.headers.get("Host") not in (f"127.0.0.1:{PORT}", f"localhost:{PORT}") or re.search(r"/\.|\.local\.json|\.log(/|$)|\.key(/|$)", p):
+            self.send_error(403)
+            return None
+        return super().send_head()
+
     def do_POST(self):
+        if self.headers.get("Host") not in (f"127.0.0.1:{PORT}", f"localhost:{PORT}") or self.headers.get("Sec-Fetch-Site") not in (None, "same-origin", "none"):
+            self.send_error(403)
+            return
         if self.path.rstrip("/") == "/update":
             code = 0
             try:

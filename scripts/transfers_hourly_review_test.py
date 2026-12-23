@@ -139,7 +139,7 @@ def sandbox(m, tmp, review, pend=False, fresh=True):
     def fake_sp_run(cmd, **kw):
         s = [str(c) for c in cmd]
         if os.path.normcase(s[0]) == os.path.normcase(exe):
-            calls.append(("claude", s, kw.get("cwd"), kw.get("timeout")))
+            calls.append(("claude", s + [kw.get("input") or ""], kw.get("cwd"), kw.get("timeout")))
             if os.path.normcase(str(kw.get("cwd"))) != os.path.normcase(root):
                 raise AssertionError("沙盒漏接：claude 的 cwd 不在沙盒（%s）" % kw.get("cwd"))
             rc = review(root)
