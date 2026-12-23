@@ -5676,12 +5676,24 @@ function calcPlayers(pos,splitTeam){
   const get=k=>{ let a=acc.get(k); if(!a){a={n:0,w:0,team:"",name:k.split("§")[1]||k,
     dpm:0,ds:0,dt:0,vs:0,fbN:0,fb:0,fvN:0,fv:0,g10N:0,xd10:0,gd10:0,winL:0,loseL:0,
     g25N:0,gd25:0,k:0,d:0,a2:0,tk:0,td:0,k10:0,a10:0,d10:0,ok10:0,oa10:0,od10:0,kdaN:0,
-    dmg:0,gold:0,late:0,lateN:0,champs:new Set(),posCnt:{},posLabel:""}; acc.set(k,a);} return a; };
+    dmg:0,gold:0,late:0,lateN:0,champs:new Set(),posCnt:{},posLabel:"",
+    gl:0,dpmN:0,dsN:0,dtN:0,vsN:0,kN:0,dN:0,a2N:0,tkN:0,tdN:0,dmgN:0,goldN:0,glN:0,cd10:0,pogOpp:0,pomOpp:0,_pomSeen:null,lgCnt:{}}; acc.set(k,a);} return a; };   /* 第二排＝迴圈會累加的欄位先開好（物件形狀固定，V8 才走得了快路徑） */
   const PNAME={1:"TOP",2:"JNG",3:"MID",4:"BOT",5:"SUP"};
   // 母體總計：2013 這種年份 firstblood 欄位整欄填 "0"（不是空白），逐列判空分不出
   // 「真的沒拿過首殺」與「這年沒有首殺資料」。每場一定有人拿首殺，母體夠大卻總和 0 ＝資料缺失。
   const TOT={fb:0,fbN:0,fv:0,fvN:0};
   const _ssHas=typeof ssRec==="function"&&typeof ssData==="function"&&ssData().length>0; // 該年 side_sel 有沒有料（迴圈外判一次）
+  // 效能（2026-12-23）：這個迴圈一年 1.5 萬列×兩側，是開站第一畫面、選手頁、換篩選最花時間的一段。原本每一側現建 4 個閉包、
+  //   12 個欄位用 a[k]／a[k+"N"] 動態鍵累加（每次拼字串再查表）、同一局的五條路線各自重建一次 side_sel 的鍵（4 次正規化＋排序）、每列重算隊伍鍵。
+  //   改成：欄位索引先取出來、累加欄位寫死（get() 已把欄位開好）、同一局沿用上一列查到的那筆、隊伍鍵記在這次呼叫裡。
+  //   **算式、判斷、累加順序、建列順序一個都沒動** ⇒ 結果逐位元相同（驗證：新舊兩版對 8 種路線×拆不拆隊×多組篩選×多個年份逐欄比對）。
+  const cTN=C.blue_teamname, cRT=C.red_teamname, cGM=C.game, cRL=C.red_Lane, cBL=C.blue_Lane, cPN=C.blue_playername, cCH=C.blue_champion,
+    cDPM=C.blue_dpm, cDS=C.blue_damageshare, cDT=C.blue_damagetakenperminute, cVS=C.blue_vspm, cK=C.blue_kills, cD=C.blue_deaths, cA=C.blue_assists,
+    cTK=C.blue_teamkills, cTD=C.blue_teamdeaths, cDMG=C.blue_damagetochampions, cGOLD=C.blue_totalgold, cGL=C.blue_gamelength,
+    cK10=C.blue_killsat10, cA10=C.blue_assistsat10, cD10=C.blue_deathsat10, cRPO=C.red_po, cBPO=C.blue_po, cFB=C.blue_firstblood, cFV=C.blue_firstbloodvictim,
+    cG10=C.blue_goldat10, cXD10=C.blue_xpdiffat10, cCD10=C.blue_csdiffat10, cG25=C.blue_goldat25;
+  let _pHit=false,_pD,_pB,_pR,_pG,_pMr=null,_pMrk="";   // 上一列查 side_sel 用的四個值與結果：同一局的五條路線列四個值都一樣 ⇒ 直接沿用
+  const _tkc=new Map(), tkOf=t=>{ let k=_tkc.get(t); if(k===undefined){ k=teamKeyOf(t); _tkc.set(t,k); } return k; };   // 隊伍鍵：同一隊一年出現上千次，這次呼叫內只算一次
   for(const o of LANES){
     if(!passG(o))continue;
     if(duo){ if(o.pid!==mainPid&&o.pid!==subPid)continue; }
@@ -5690,67 +5702,74 @@ function calcPlayers(pos,splitTeam){
     // POG/POM「機會數」查一次給兩側用（評分的率分母；使用者 09-04 提醒兩種版型不可混算）：
     // POG 制＝每局一次機會、POM 制＝每系列一次（下面按選手用 _pomSeen 去重）。wiki 沒收錄的局不算。
     // 效能：該年 side_sel 沒資料時，13k 列的鍵組字純浪費 → 直接跳過（歷史年回補後 ssData 有料就會算）。
-    const _mr=_ssHas
-      ?ssRec({_d:o.date,_btf:r[C.blue_teamname],_rtf:r[C.red_teamname],_g:+r[C.game]||1}):null;
-    const _mrk=_mr?String(o.date).slice(0,10)+"|"+[_ssNorm(r[C.blue_teamname]),_ssNorm(r[C.red_teamname])].sort().join("|"):"";
-    for(const side of[0,1]){
-      const B=i=>r[i+(side?RB:0)];
-      const O=i=>r[i+(side?0:RB)];
+    let _mr=null,_mrk="";
+    if(_ssHas){ const _d=o.date, _b=r[cTN], _t=r[cRT], _g=r[cGM];
+      if(_pHit&&_d===_pD&&_b===_pB&&_t===_pR&&_g===_pG){ _mr=_pMr; _mrk=_pMrk; }
+      else{ _mr=ssRec({_d:_d,_btf:_b,_rtf:_t,_g:+_g||1});
+        _mrk=_mr?String(_d).slice(0,10)+"|"+[_ssNorm(_b),_ssNorm(_t)].sort().join("|"):"";
+        _pHit=true; _pD=_d; _pB=_b; _pR=_t; _pG=_g; _pMr=_mr; _pMrk=_mrk; } }
+    for(let side=0;side<2;side++){
+      const ob=side?RB:0, oo=side?0:RB;   // 自己那一側的欄＝r[欄+ob]、對面＝r[欄+oo]
       let key,isMain;
       if(duo){
-        const lane=String(side?r[C.red_Lane]:r[C.blue_Lane]);
+        const lane=String(side?r[cRL]:r[cBL]);
         const seg=lane.split("|"); if(seg.length<4)continue;
-        key=teamKeyOf(B(C.blue_teamname))+"§"+seg[2]+" & "+seg[3];
+        key=tkOf(r[cTN+ob])+"§"+seg[2]+" & "+seg[3];
         isMain=o.pid===mainPid;
         if(isMain){ const a=get(key); a.champs.add(seg[0]+"|"+seg[1]); a.posLabel=pos; }
       }else{
-        const p=B(C.blue_playername); if(!p)continue;
-        key=splitTeam?teamKeyOf(B(C.blue_teamname))+"§"+p:p; isMain=true; // splitTeam：同名選手在不同隊分開計算（選手分頁用；季中轉隊分兩列）。用 teamKeyOf 而非原始登錄名，同隊多登錄名才不會拆成重複兩列
+        const p=r[cPN+ob]; if(!p)continue;
+        key=splitTeam?tkOf(r[cTN+ob])+"§"+p:p; isMain=true; // splitTeam：同名選手在不同隊分開計算（選手分頁用；季中轉隊分兩列）。用 teamKeyOf 而非原始登錄名，同隊多登錄名才不會拆成重複兩列
         const a=get(key);
-        a.champs.add(B(C.blue_champion));
+        a.champs.add(r[cCH+ob]);
         a.posCnt[o.pid]=(a.posCnt[o.pid]||0)+1;
       }
       const a=get(key);
-      a.team=B(C.blue_teamname);
+      a.team=r[cTN+ob];
       if(!duo&&_mr){ // 機會數按「該賽事有發的獎」各自累計（mg=發POG、mm=發POM；LPL 兩個都發）
         if(_mr.mm){ a._pomSeen=a._pomSeen||new Set();
           if(!a._pomSeen.has(_mrk)){ a._pomSeen.add(_mrk); a.pomOpp=(a.pomOpp||0)+1; } }
         if(_mr.mg)a.pogOpp=(a.pogOpp||0)+1;
       }
-      const _acc0=(k,v)=>{ if(String(v==null?"":v).trim()===""){return;} a[k]=(a[k]||0)+(num(v)||0); a[k+"N"]=(a[k+"N"]||0)+1; };
-      a.lgCnt=a.lgCnt||{}; a.lgCnt[o.league]=(a.lgCnt[o.league]||0)+1; // 所屬聯賽＝出賽最多的「聯賽」(mainLg)
+      a.lgCnt[o.league]=(a.lgCnt[o.league]||0)+1; // 所屬聯賽＝出賽最多的「聯賽」(mainLg)
       // 逐欄位記「有沒有值」：2013 的 wiki 資料有 gamelength 卻沒有其餘統計，
-      // 用總和是否為 0 判斷會分不出「沒資料」與「真的是 0」（2026-07-31）
-      const _pa=(k,v)=>{ if(v==null||v===""||(typeof v==="string"&&v.trim()===""))return; a[k]=(a[k]||0)+(num(v)||0); a[k+"N"]=(a[k+"N"]||0)+1; };   // 先擋常見的空值，少配置字串（效能）
-      _pa("dpm",B(C.blue_dpm)); _pa("ds",B(C.blue_damageshare));
-      _pa("dt",B(C.blue_damagetakenperminute)); _pa("vs",B(C.blue_vspm));
-      _pa("k",B(C.blue_kills)); _pa("d",B(C.blue_deaths)); _pa("a2",B(C.blue_assists));
-      _pa("tk",B(C.blue_teamkills)); _pa("td",B(C.blue_teamdeaths));
-      _pa("dmg",B(C.blue_damagetochampions)); _pa("gold",B(C.blue_totalgold));
-      _pa("gl",r[C.blue_gamelength]); // gamelength 是全場欄位、不分側，但一樣要走 _pa 記 glN：
-      // 分均金錢的條件是 (a.glN&&a.goldN&&a.gl)，先前這行改成直接相加、沒留 glN → 條件永遠 false，
+      // 用總和是否為 0 判斷會分不出「沒資料」與「真的是 0」（2026-07-31）。空值（null／""／全空白）不計。
+      // gamelength 是全場欄位、不分側，但一樣要記 glN：分均金錢的條件是 (a.glN&&a.goldN&&a.gl)，先前改成直接相加、沒留 glN → 條件永遠 false，
       // 選手分頁的分均金錢整欄變「–」（2026-07-31 使用者回報）
-      const k10=num(B(C.blue_killsat10));
-      if(k10!=null){ a.kdaN++; a.k10+=k10; a.a10+=num(B(C.blue_assistsat10))||0; a.d10+=num(B(C.blue_deathsat10))||0;
-        a.ok10+=num(O(C.blue_killsat10))||0; a.oa10+=num(O(C.blue_assistsat10))||0; a.od10+=num(O(C.blue_deathsat10))||0; }
+      let v;
+      v=r[cDPM+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.dpm=(a.dpm||0)+(num(v)||0); a.dpmN=(a.dpmN||0)+1; }
+      v=r[cDS+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.ds=(a.ds||0)+(num(v)||0); a.dsN=(a.dsN||0)+1; }
+      v=r[cDT+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.dt=(a.dt||0)+(num(v)||0); a.dtN=(a.dtN||0)+1; }
+      v=r[cVS+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.vs=(a.vs||0)+(num(v)||0); a.vsN=(a.vsN||0)+1; }
+      v=r[cK+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.k=(a.k||0)+(num(v)||0); a.kN=(a.kN||0)+1; }
+      v=r[cD+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.d=(a.d||0)+(num(v)||0); a.dN=(a.dN||0)+1; }
+      v=r[cA+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.a2=(a.a2||0)+(num(v)||0); a.a2N=(a.a2N||0)+1; }
+      v=r[cTK+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.tk=(a.tk||0)+(num(v)||0); a.tkN=(a.tkN||0)+1; }
+      v=r[cTD+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.td=(a.td||0)+(num(v)||0); a.tdN=(a.tdN||0)+1; }
+      v=r[cDMG+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.dmg=(a.dmg||0)+(num(v)||0); a.dmgN=(a.dmgN||0)+1; }
+      v=r[cGOLD+ob]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.gold=(a.gold||0)+(num(v)||0); a.goldN=(a.goldN||0)+1; }
+      v=r[cGL]; if(!(v==null||v===""||(typeof v==="string"&&v.trim()===""))){ a.gl=(a.gl||0)+(num(v)||0); a.glN=(a.glN||0)+1; }
+      const k10=num(r[cK10+ob]);
+      if(k10!=null){ a.kdaN++; a.k10+=k10; a.a10+=num(r[cA10+ob])||0; a.d10+=num(r[cD10+ob])||0;
+        a.ok10+=num(r[cK10+oo])||0; a.oa10+=num(r[cA10+oo])||0; a.od10+=num(r[cD10+oo])||0; }
       if(duo){ // 雙人組後選率＝兩條路各自算再平均（主、副 pid 都要進來）
-        const po=num(side?r[C.red_po]:r[C.blue_po]), opo=num(side?r[C.blue_po]:r[C.red_po]);
+        const po=num(side?r[cRPO]:r[cBPO]), opo=num(side?r[cBPO]:r[cRPO]);
         if(po!=null&&opo!=null&&(po||opo)){ if(po>opo)a.late++; a.lateN++; }
       }
       if(!isMain)continue;
       a.n++;
       if(o.result===(side?2:1))a.w++;
-      const hasKD=String(B(C.blue_kills)==null?"":B(C.blue_kills)).trim()!==""; // 該場有沒有個人擊殺統計
-      const fb=B(C.blue_firstblood); if(fb!==""&&hasKD){a.fbN++; a.fb+=+fb||0; TOT.fbN++; TOT.fb+=+fb||0;}
-      const fv=B(C.blue_firstbloodvictim); if(fv!==""&&hasKD){a.fvN++; a.fv+=+fv||0; TOT.fvN++; TOT.fv+=+fv||0;}
-      const g10=num(B(C.blue_goldat10)), og10=num(O(C.blue_goldat10));
+      const _kv=r[cK+ob], hasKD=String(_kv==null?"":_kv).trim()!==""; // 該場有沒有個人擊殺統計
+      const fb=r[cFB+ob]; if(fb!==""&&hasKD){a.fbN++; a.fb+=+fb||0; TOT.fbN++; TOT.fb+=+fb||0;}
+      const fv=r[cFV+ob]; if(fv!==""&&hasKD){a.fvN++; a.fv+=+fv||0; TOT.fvN++; TOT.fv+=+fv||0;}
+      const g10=num(r[cG10+ob]), og10=num(r[cG10+oo]);
       if(g10!=null){ a.g10N++; a.gd10+=g10-(og10||0);
-        a.xd10+=num(B(C.blue_xpdiffat10))||0;
-        a.cd10=(a.cd10||0)+(num(B(C.blue_csdiffat10))||0);
+        a.xd10+=num(r[cXD10+ob])||0;
+        a.cd10=(a.cd10||0)+(num(r[cCD10+ob])||0);
         if(g10>og10)a.winL++; else if(og10>g10)a.loseL++; }
-      const g25=num(B(C.blue_goldat25)), og25=num(O(C.blue_goldat25));
+      const g25=num(r[cG25+ob]), og25=num(r[cG25+oo]);
       if(g25!=null){ a.g25N++; a.gd25+=g25-(og25||0); }
-      if(!duo){ const po=num(side?r[C.red_po]:r[C.blue_po]), opo=num(side?r[C.blue_po]:r[C.red_po]);
+      if(!duo){ const po=num(side?r[cRPO]:r[cBPO]), opo=num(side?r[cBPO]:r[cRPO]);
         if(po!=null&&opo!=null&&(po||opo)){ if(po>opo)a.late++; a.lateN++; } }
     }
   }
