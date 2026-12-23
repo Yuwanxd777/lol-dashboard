@@ -152,7 +152,8 @@ def sandbox(m, tmp, review, pend=False, fresh=True):
 
     m.run = fake_run
     m.subprocess = types.SimpleNamespace(run=fake_sp_run, TimeoutExpired=subprocess.TimeoutExpired, DEVNULL=subprocess.DEVNULL)
-    m.shutil = types.SimpleNamespace(which=lambda name: exe, copy2=shutil.copy2)
+    m.shutil = types.SimpleNamespace(which=lambda name: exe, copy2=shutil.copy2, rmtree=shutil.rmtree)
+    m.REVIEW_HOUR = 0   # 幾點跑測試都一樣；時段那條自己另外測（[18]）
     m.time = types.SimpleNamespace(sleep=lambda s: None)
 
     def read_log():
@@ -345,6 +346,28 @@ def main():
                 rv, e = None, "%s %s" % (type(ex).__name__, str(ex)[:120])
             ck(not e, "沒有丟例外%s" % ("（" + e + "）" if e else ""))
             ck(rv is True, "拿不準就照舊回 True（實際 %r）" % (rv,))
+            print("[18] 一天一次（2026-12-23）")
+            m = load(target)
+            root, calls, read_log, read_state = sandbox(m, os.path.join(tmp, "t18a"), lambda root: 0)
+            ck(m.do_review() is True, "今天第一次 ⇒ 有複查")
+            wjs(root, [{"id": "w3", "d": "2026-12-03", "zh": "後來的消息"}])
+            ck(m.do_review() is False and len(n(calls, "claude")) == 1, "同一天再有新消息 ⇒ 不叫 claude")
+            ck("wiki:w3" not in read_state(), "那則沒記成看過 ⇒ 留到明天")
+            wjson(root, "csv_cache/transfers_review_day.json", {"day": "2000-01-01", "ok": True, "tries": 1})
+            ck(m.do_review() is True and len(n(calls, "claude")) == 2 and "wiki:w3" in read_state(), "隔天 ⇒ 補看那則")
+            m = load(target)
+            root, calls, read_log, read_state = sandbox(m, os.path.join(tmp, "t18b"), lambda root: 1)
+            for _ in range(5):
+                m.do_review()
+            ck(len(n(calls, "claude")) == 3, "沒做成會重試、一天最多 3 次（實際 %d）" % len(n(calls, "claude")))
+            m = load(target)
+            root, calls, read_log, read_state = sandbox(m, os.path.join(tmp, "t18c"), lambda root: 0)
+            m.REVIEW_HOUR = 24
+            ck(m.do_review() is False and not n(calls, "claude"), "還沒到時間 ⇒ 不叫 claude")
+            m.REVIEW_HOUR = 0
+            m.do_review()
+            c = n(calls, "claude")[0][1]
+            ck("--dangerously-skip-permissions" not in c and "--tools" in c and c[c.index("--permission-mode") + 1] == "dontAsk", "複查員的工具有鎖")
             m = None
             gc.collect()
     finally:
