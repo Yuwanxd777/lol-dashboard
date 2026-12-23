@@ -535,7 +535,7 @@ function render(){
         (Array.isArray(w.srcs)&&w.srcs.length?w.srcs:w.src?[[w.src,w.srcNm]]:[]).forEach(s=>{ if(s&&s[0]&&!L.some(o=>o[0]===s[0]))L.push(s); }); });
       const S=L.filter(s=>SOC.test(s[0])); return (S.length?S:L).length?(S.length?S:L):null; };
     const lkOf=x=>{ const of=offOf(x); if(of)return of.map(([u,n])=>lkA(u,/(^|\/\/)(www\.)?(x|twitter)\.com\//.test(u)?"X":/instagram\.com/.test(u)?"IG":/facebook\.com|fb\.com/.test(u)?"FB":/weibo\.(com|cn)/.test(u)?(en2?"Weibo":"微博"):(en2?"Source":"來源"),n)).join("");
-      if(x._lks)return x._lks.map(([u,n])=>lkA(u,/(^|\/\/)(www\.)?(x|twitter)\.com\//.test(u)?"X":/instagram\.com/.test(u)?"IG":/facebook\.com|fb\.com/.test(u)?"FB":(en2?"Source":"來源"),n)).join("");   // wiki 一則掛好幾則公告、這一列對不到是哪一則 ⇒ 全部列出（2026-11-24）
+      if(x._lks)return x._lks.map(([u,n])=>lkA(u,/(^|\/\/)(www\.)?(x|twitter)\.com\//.test(u)?"X":/instagram\.com/.test(u)?"IG":/facebook\.com|fb\.com/.test(u)?"FB":/weibo\.(com|cn)/.test(u)?(en2?"Weibo":"微博"):(en2?"Source":"來源"),n)).join("");   // wiki 一則掛好幾則公告、這一列對不到是哪一則 ⇒ 全部列出（2026-11-24）
       const link=x.s==="wiki"?x.src:x.url; if(x.s==="heard"&&!link)return "";   // 聽說：不標來源（使用者 2026-11-22「聽說 就不用標來源超連結」）
       // 來源連結照網域寫名字（使用者 2026-11-20「來源 ↗ 如果是 X 要寫 X ↗」）
       const dom=u=>wbNm(u)||(/Sheep_?Esports|sheepesports\.com/i.test(u)?"SE":/(^|\/\/)(www\.)?(x|twitter)\.com\//.test(u)?"X":/facebook\.com|fb\.com/.test(u)?"FB":/instagram\.com/.test(u)?"IG":/weibo\.(com|cn)/.test(u)?(en2?"Weibo":"微博"):/youtube\.com|youtu\.be/.test(u)?"YT":/ptt\.cc/.test(u)?"PTT":/dpm\.lol/i.test(u)?"DPM":(en2?"Source":"來源"));   /* DPM.LOL 的連結寫 DPM（使用者 2026-11-23） */
