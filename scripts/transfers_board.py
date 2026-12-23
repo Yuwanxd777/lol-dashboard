@@ -209,7 +209,15 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     # 改名前的舊隊名（DRX→Kiwoom DRX）在 Teams 表沒有自己的頁（是轉址）、解散的（Dignitas）IsDisbanded ⇒ 都不列；Name＝顯示名（LYON）
     tt = cargo({"tables": "Teams", "fields": "OverviewPage=pg,Name=n,Short=sh,IsDisbanded=dis", "where": "Teams.OverviewPage IN " + _in(sorted({uc(t) for t in lg_of})),
                 "limit": "500", "format": "json"})
-    disp = {x["pg"]: (x.get("n") or x["pg"]) for x in tt if str(x.get("dis")) != "1"}
+    # 休賽期才退出／暫停的隊（2026-12-23 OMG、NIP 暫停參加 2027 LPL，wiki 標成 IsDisbanded）：比照降級隊——照樣建一列、人進該聯賽 FA，最後才把這一列拿掉；
+    #   直接濾掉的話，原本在 FA 的人（Juhan、haichao、Alley…）會跟著隊伍一起消失。有新隊接手席位的（succ，如 DIG→OPT）照舊走接手那條
+    #   只認本休賽期 wiki 有「Organization suspends／withdraws」公告的隊：季中就解散的（Los Ratones、Leviatan）照舊不列
+    quit_ = {x.get("team") for x in wiki or [] if re.match(r"Organization (?:suspends|withdraws)", x.get("en") or "") and (x.get("d") or "") >= since}
+    dis_ = {t for t in lg_of if t in quit_ and t not in set((succ or {}).values())}
+    if dis_:
+        print("   退出的隊（人進 FA、不列隊伍）：" + "、".join(sorted(dis_)))
+        releg |= dis_
+    disp = {x["pg"]: (x.get("n") or x["pg"]) for x in tt if str(x.get("dis")) != "1" or x["pg"] in {uc(t) for t in dis_}}
     short = {x["pg"]: x.get("sh") or "" for x in tt}
     disp = {t: disp[uc(t)] for t in lg_of if uc(t) in disp}   # wiki 頁名首字母一律大寫（paiN Gaming → PaiN Gaming）
     newt = {t_: a_ for t_, a_ in (newt or {}).items() if t_ in lg_of}   # 傳聞新隊（TE、XLG）：wiki 沒有 LoL 隊伍頁也照列，縮寫用給定的
@@ -1460,6 +1468,23 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 x["was"] = o_; x["tm"] = n_; x["nm"] = disp.get(n_, n_)
     out = [x for x in out if x["tm"] not in releg]   # 降級的隊不列（人已經放進 FA）
     out += fa_rows
+    # 退出的隊：「傳聞去這隊」一律作廢（2026-12-23 Aiming 還掛著去 NIP）；只因為那則傳聞才多列一份到別的聯賽 FA 的（x）整格拿掉
+    if dis_:
+        qk_ = {tkey(t) for t in dis_} | {tkey(re.sub(r"\.[A-Z]{2}$", "", t)) for t in dis_}
+        for x in out:
+            for L in x["r"].values():
+                for e in list(L):
+                    os_ = [o for o in ([e["ro"]] if e.get("ro") else []) + (e.get("ros") or []) if tkey(o.get("to") or "") not in qk_]
+                    if len(os_) == (1 if e.get("ro") else 0) + len(e.get("ros") or []):
+                        continue
+                    if e.get("x") and not os_:
+                        L.remove(e)
+                        continue
+                    e.pop("ro", None); e.pop("ros", None)
+                    if os_:
+                        e["ro"] = os_[0]
+                    if len(os_) > 1:
+                        e["ros"] = os_[1:]
     # 名字的大小寫統一成 wiki 的寫法（使用者 2026-11-21「選手ID的大小寫統一 像是HOYA就有兩種寫法 統一成WIKI的寫法」）：
     #   wiki 名冊來的名字本來就是 Players.ID；傳聞／自由人的名字是照報導寫的（Hoya、Harpoon…）⇒ 有頁名的查 Players.ID，只差大小寫就換掉。
     #   原本的寫法留在 a（前端要靠它在消息內文裡認出這個人），小框引用句裡的舊寫法也一起換（英文對照表 TIP_EN 跟著補一筆）

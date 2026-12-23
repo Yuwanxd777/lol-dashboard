@@ -66,6 +66,7 @@ VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻
 ]
 WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上就整句換
     (r"Organization withdraws from League of Legends", "戰隊退出英雄聯盟"),
+    (r"Organization suspends its League of Legends operations", "戰隊暫停英雄聯盟分部"),   # 2026-12-23 OMG、NIP
     (r"Organization will take over the (\w+) partner slot of (.+?) beginning in (\d{4})", r"戰隊 \3 年起接手 \2 的 \1 合作席位"),   # 2026-12-10 LØS
     (r"Organization enters League of Legends", "戰隊成立英雄聯盟分部"),   # 2026-12-05 Trace Esports
     (r"Organization has been acquired by a new ownership group", "戰隊已由新的股東集團收購"),   # 2026-12-15 Fnatic
