@@ -16827,8 +16827,13 @@ function render(){
       return {T,SIMS,koReg,lcsKO:lcsKO.n/SIMS,h2h,fastSt,fastPair,qfPair,qfRec,pooled:!!WPOOL,qfAct:QF_ACT};
     })();
     return {MODEL,strength,DUR,LIVE,ACT_N,SIM}; };
-    const {MODEL,strength,DUR,LIVE,ACT_N,SIM}=mkWorld(null);
-    const SIM_PREV=_DAYCUT?mkWorld(_DAYCUT).SIM:null;   // 前一個比賽日收工時（沒有就不標升降）
+    // 閒置預熱時分段算（使用者 2026-12-24「處理」：預測頁也預先算好、但不要卡）：兩次模擬各佔一段，每段算完就先離開、讓出主執行緒，
+    //   下一段再接著算；全部齊了才畫頁面。算好的記在 _pdWarm（鍵＝_PDK，同整頁快取），預熱被中止也不會白算；用過就丟。平常點進來照舊一次算完。
+    const _wk=window._pdWarm&&window._pdWarm.k===window._PDK?window._pdWarm:(window._pdWarm={k:window._PDK,w:{}});
+    if(window._warming){ const c=[null,_DAYCUT].find((c,i)=>(i===0||c)&&!_wk.w[c||""]);
+      if(c!==undefined){ _wk.w[c||""]=mkWorld(c); window._pdMore=true; return; } }
+    const {MODEL,strength,DUR,LIVE,ACT_N,SIM}=_wk.w[""]||mkWorld(null);
+    const SIM_PREV=_DAYCUT?(_wk.w[_DAYCUT]||mkWorld(_DAYCUT)).SIM:null; window._pdWarm=null;   // 前一個比賽日收工時（沒有就不標升降）
     const EG=t=>SIM.T[t]?SIM.T[t].eg:0;
     // 近期戰績（選手題：近期戰隊勝率 → 世界賽預估勝率）
     const recWR={}; gRec.forEach(o=>[[bt(o),o.result===1],[rt(o),o.result===2]].forEach(([t,w])=>{const x=recWR[t]=recWR[t]||{n:0,w:0}; x.n++; if(w)x.w++;}));
@@ -17223,7 +17228,9 @@ function render(){
         const P=ok(C0)?C0.p:(()=>{ try{ const o=JSON.parse(localStorage.getItem("pdRoadC")||"null"); if(ok(o)){ window._pdRoadC=o; return o.p; } }catch(_){} return null; })();
         const one=s=>{ const T=mkWorld(s.cut).SIM.T, v=T[key]?T[key].pch:0; return {v,rk:1+Object.values(T).filter(y=>y.pch>v+1e-12).length}; };
         if(!P&&window._pdRoadRun!==ck2){ window._pdRoadRun=ck2; const res=[], yr=curYear;
-          const step=()=>{ if(curYear!==yr){ window._pdRoadRun=""; return; } res.push(one(ss[res.length])); if(res.length<ss.length){ setTimeout(step,30); return; }
+          const step=()=>{ if(curYear!==yr){ window._pdRoadRun=""; return; }
+            if(curView!=="預測"&&performance.now()-_lastAct<2000){ setTimeout(step,1000); return; }   // 人在別頁操作中：等靜下來再算（預熱會讓沒點過預測的人也跑到這裡）
+            res.push(one(ss[res.length])); if(res.length<ss.length){ setTimeout(step,30); return; }
             window._pdRoadRun=""; window._pdRoadC={k:ck2,p:res}; try{ localStorage.setItem("pdRoadC",JSON.stringify(window._pdRoadC)); }catch(_){}
             // 換成有數字的那張：畫面上的、切走時存起來的畫面（VIEW_CACHE，節點還在但不在文件裡）、預測頁自己的 HTML 快取（_PDC）都換，切回來不用重畫
             const fix=root=>root.querySelectorAll(".pdRoad[data-pend]").forEach(el=>{ el.outerHTML=build(res); });
@@ -22591,7 +22598,7 @@ if(LANG==="cn"){ try{
 //     操作中硬做反而讓切分頁變頓（2026-08-17 使用者回報過）。不靠 mouseleave 觸發。
 //   - 背景繪製期間 saveState／捲頂都跳過（window._warming）。篩選一變 vcInvalidate 會清掉快取，之後照舊現算。
 //   - 圖表：canvas 拿掉再放回，Chart.js 的 attach 過場已設 0ms（見 Chart.defaults.transitions.attach），不會重播動畫。
-const WARM_ORDER=["英雄","選手","戰隊","比賽BP","摘要","積分","模擬BP","英雄Tier","圖鑑","陣容","總覽"];   /* 「摘要」原本寫成改名前的「近況」（2026-09-23 改名時漏改）⇒ 那一頁從來沒被預熱，2026-12-23 修 */
+const WARM_ORDER=["英雄","選手","戰隊","比賽BP","摘要","積分","模擬BP","英雄Tier","圖鑑","陣容","總覽","預測"];   /* 預測放最後、分段算（見 _pdMore）。 */ /* 「摘要」原本寫成改名前的「近況」（2026-09-23 改名時漏改）⇒ 那一頁從來沒被預熱，2026-12-23 修 */
 let _warmSeq=0, _warmTries=0, _lastAct=0;
 // 使用者最後一次輸入的時間：預熱只在「完全靜止 ≥2 秒」時開工。之前一被中止就 3 秒後再試、滑鼠離開內容區也觸發，
 // 使用者操作中背景一直在畫別的分頁（每頁 100~300ms 佔住主執行緒）＋每次動滑鼠就中止還原，
@@ -22622,7 +22629,7 @@ function _runWarmup(seq){
 }
 function _warmViews(seq){
   const cur=curView, curSub=vcSub(cur), vk=vcKey();
-  const todo=WARM_ORDER.filter(v=>v!==cur&&VIEWS.includes(v)&&!(v==="積分"&&isHistYear())&&!VIEW_CACHE.slots[v]);
+  const todo=WARM_ORDER.filter(v=>v!==cur&&VIEWS.includes(v)&&!(v==="積分"&&isHistYear())&&!(v==="預測"&&(SOLO||S17||isHistYear()))&&!VIEW_CACHE.slots[v]);
   if(!todo.length)return;
   // 滑鼠正停在內容上（hover 效果／提示卡開著）→ 現在蓋複製品會讓 hover 消失（2026-08-17 使用者回報停在版本焦點圖示上
   // 幾秒後畫面變）：先不做，等滑鼠離開內容區或靜止一陣子再試
@@ -22650,6 +22657,7 @@ function _warmViews(seq){
     window.removeEventListener("resize",abort);
     // 從 VIEW_CACHE 還原目前分頁（幾 ms）。⚠ 一定要在 _warming 還是 true 時做：render 會把換頁捲頂／saveState 跳過
     try{ if(curView!==cur){curView=cur; render();} }catch(e){}
+    if(window._pdMore){ window._pdMore=false; delete VIEW_CACHE.slots["預測"]; }   // 預測只算到一半就被中止：空殼不可留在快取
     window._warming=false;
     if(savedStyle)main.setAttribute("style",savedStyle); else main.removeAttribute("style");
     cover.remove();
@@ -22671,7 +22679,9 @@ function _warmViews(seq){
     if(done)return;
     if(seq!==_warmSeq||window._warmAbort||vcKey()!==vk||!todo.length){finish();return;}
     const v=todo.shift();
+    window._pdMore=false;
     try{ curView=v; render(); }catch(e){}
+    if(window._pdMore)todo.unshift(v);   // 預測還沒算完：下一段接著
     if(todo.length)(window.requestIdleCallback||(f=>setTimeout(f,40)))(step,{timeout:800}); else finish();
   };
   (window.requestIdleCallback||(f=>setTimeout(f,40)))(step,{timeout:800});
