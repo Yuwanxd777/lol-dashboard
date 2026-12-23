@@ -16585,7 +16585,11 @@ function render(){
     //   對不上會被當成沒有戰績的 1500 分隊伍，2026-10-11 第一版就這樣）
     const _TN=new Set(GAMES.flatMap(o=>[bt(o),rt(o)]));
     const nmT=t=>{ if(_TN.has(t))return t; const t2=String(t).replace(/\s*\(.*?\)\s*$/,""); return _TN.has(t2)?t2:t; };
-    const EVT=EV.teams.map(nmT), EVPO=(EV.po||[]).map(nmT);
+    // 入圍賽隊伍（EVPO）。2026-12-23 修：EV.po 是抓取管線的「對陣表裡出現過的隊」——開打時只有入圍賽 4 隊，八強對陣出來後多了 7 支八強隊（共 11 隊），
+    //   模擬就把 11 隊都當入圍賽隊（連冠軍 BLG 都要先打一輪不存在的入圍賽、瑞士輪只剩 14 隊），冠軍之路的賽前奪冠機率跟著偏（最多差 6 個百分點）。
+    //   ⇒ 有分階段資料（EV.stages 的 Play-In）就只留那一階段的隊，順序仍照 EV.po（入圍賽首輪照這個順序配對）；一隊都對不到就照舊用 EV.po。
+    const EVT=EV.teams.map(nmT), EVPO=(()=>{ const all=(EV.po||[]).map(nmT), st=(EV.stages||[]).find(x=>x&&x.name==="Play-In"),
+      S=st&&st.teams&&st.teams.length?new Set(st.teams.map(nmT)):null, f=S?all.filter(t=>S.has(t)):all; return f.length?f:all; })();
     const WT=new Set(EVT), WFROM=EV.from||(curYear+"-10-01"), REC_FROM=curYear+"-07-15";
     // 本屆即時（predict_live.js，Leaguepedia Cargo）：補兵、各場 MVP、打完的系列
     const PL=(window.PRED_LIVE&&+PRED_LIVE.year===+curYear)?PRED_LIVE:null;
@@ -17211,7 +17215,7 @@ function render(){
       const ROAD=(()=>{ const fin=(_PL0&&_PL0.series||[]).find(x=>x.stage!=="Play-In"&&/^finals?$/i.test(x.tab||"")); if(!fin||!SIM)return "";
         const cAb=tAb(nmT(fin.w)), key=Object.keys(SIM.T).find(t=>tAb(t)===cAb); if(!key)return "";
         const ss=(_PL0.series||[]).filter(x=>tAb(nmT(x.w))===cAb||tAb(nmT(x.l))===cAb).map(x=>({x,cut:_serDt.get(x)||x.d})).sort((a,b)=>a.cut<b.cut?-1:1);
-        const ck=`${cAb}|${_gLiveAll.length}|${_PL0.series.length}|${GAMES.length}`, C0=window._pdRoadC;
+        const ck=`${cAb}|${_gLiveAll.length}|${_PL0.series.length}|${GAMES.length}|${EVPO.length}`, C0=window._pdRoadC;   // ＋入圍賽隊數（2026-12-23 入圍賽名單修正：修正前存在瀏覽器裡的結果要作廢）
         // 效能（使用者 2026-12-05「全面檢視效能」）：原本第一次切進預測要同步跑完這 8 次模擬（3.4 秒整頁卡住）⇒
         //   先畫出整頁（機率／排名寫 –），模擬改在背景一場一場跑（每場之間讓出執行緒），跑完把這張卡換成有數字的；
         //   結果另存 localStorage（鍵＝資料量＋模型程式長度，資料或模型改了就重算），下次開站直接用。數字跟原本完全一樣（同一個 mkWorld、同一顆亂數種子）
