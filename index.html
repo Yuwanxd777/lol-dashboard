@@ -16565,7 +16565,11 @@ function render(){
       //   ⇒ 表頭左緣等距、資料一律從表頭左緣開始。W＝平分整列，但至少＝最寬內容＋2（再加 5px gap ⇒ 最寬的 CBLOL#1 離下一欄也有 8px、不裁字）。
       const W=Math.max(Math.max(...mx)+2,Math.floor((av-22-6)/6)), cols=mx.map(()=>W);   // −6：縮放後的小數進位會讓最後一欄超出 1px
       wrap.style.setProperty("--pdcols","22px "+cols.map(w=>w+"px").join(" ")); };
-    if(!window._pdLz){ window._pdLz=1; lazyLoad("pred").then(()=>{ if(curView==="預測")render(); }); }
+    // 三個延遲檔（predict_sq／predict_ext／swiss_hist）到了要重畫一次（第一次是缺這三檔畫的半成品）。
+    //   2026-12-23 修：檔到的時候人已經切到別的分頁 ⇒ 原本什麼都不做，VIEW_CACHE 存著的半成品（實測 9460 字，完整版 23932 字）切回來照樣還原、之後再也不會補畫。
+    //   ⇒ 不在這頁就把那格快取丟掉，下次進來重畫（_PDC 的鍵帶資料版本，會重算成完整版）。
+    if(!window._pdLz){ window._pdLz=1; lazyLoad("pred").then(()=>{ if(curView==="預測")render();
+      else{ const sl=VIEW_CACHE.slots["預測"]; if(sl){ ["chart","radar","tchart"].forEach(k2=>{try{sl[k2]&&sl[k2].destroy();}catch(e){}}); delete VIEW_CACHE.slots["預測"]; } } }); }
     if(!EV||!EV.teams){ wrap.innerHTML=`<div class="card"><span class="sumEmpty">${en2?"No Worlds roster for this year yet.":"今年的世界賽名單還沒進資料庫。"}</span></div>`; }
     // 整頁結果快取（使用者 2026-10-18：純模擬／含本屆戰況切換會卡）：一次要跑 4000 次世界賽模擬＋各題統計 ≈0.4 秒，
     //   同一份資料兩種模式各算一次就記住，來回切換直接換 HTML。鍵＝模式＋語言＋年份＋各份資料的版本（任一份更新就重算）。
