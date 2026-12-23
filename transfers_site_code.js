@@ -312,7 +312,8 @@ function render(){
           // Sheep 句子裡順帶提到的人（「與前隊友 Xiaohu 重聚」）若同隊三天內的其他 wiki 句也有記，一樣算重疊（2026-12-21 GALA 兩列）
           const sn=namesOf(sh); if(!sn.length)return;
           const ov=wn.filter(n=>sn.includes(n)).length;
-          if(ov/Math.min(wn.length,sn.length)>=0.75){ drop.add(wn.length>sn.length?sh:w); return; }
+          if(ov/Math.min(wn.length,sn.length)>=0.75){ if(wn.length>sn.length&&/ added to the /i.test(w.en||"")&&/GCD/.test(w.en||""))return;   // 合約登錄（GCD）人名再多也不能蓋掉官方公告（2026-12-24：SHFT 的 Adam、SamD——wiki「確認加入」先讓給 Sheep，Sheep 又被登錄那則拿掉，兩則都不見）
+            drop.add(wn.length>sn.length?sh:w); return; }
           }); });
       //   ②c Sheep 官方講到的人都已記在同隊三天內、還留著的 wiki 句（GCD 合約更新不算）⇒ Sheep 不另列（2026-12-21 GALA 兩列）
       S.forEach(sh=>{ if(drop.has(sh))return; const sn=namesOf(sh); if(!sn.length)return;
@@ -1088,7 +1089,8 @@ function render(){
     //   投票小框改由每列最後面的 👁 開（✔ 不再能點），同一個小框下面加「魚丸影片評價」——transfers.js 的 takes（來源 transfers_takes_src.json，我讀影片字幕整理的重點）：
     //   takes.v＝影片（d 上傳日、ti／en 標題）；takes.t＝隊伍縮寫（大寫）→ [{v 影片 ID, t 講到這一隊的秒數, s 中文重點, e 英文重點}]。有投票或有評價的隊才有 👁
     const TAKES=(D.takes||{}).t||{}, TKV=(D.takes||{}).v||{}, takeOf=t=>{ if(t.fa)return null; const a=TAKES[String(rowNm(t)||"").toUpperCase()]||TAKES[String(tAb(t.nm)||"").toUpperCase()]; return a&&a.length?a:null; }, eyeOf=t=>!!(pollOf(t)||takeOf(t));
-    const PL_EN={"世界賽四強以上":"Worlds semifinals or better","世界賽八強以上":"Worlds quarterfinals or better","世界賽四強":"Worlds semifinals","世界賽八強":"Worlds quarterfinals","進世界賽":"Make Worlds","進季後賽":"Make playoffs","止步例行賽":"Out in the regular season"};
+    const PL_EN={"世界賽四強以上":"Worlds semifinals or better","世界賽八強以上":"Worlds quarterfinals or better","世界賽四強":"Worlds semifinals","世界賽八強":"Worlds quarterfinals","進世界賽":"Make Worlds","進季後賽":"Make playoffs","止步例行賽":"Out in the regular season","止步季後賽":"Out in the playoffs","進世界賽正賽":"Make Worlds main event","進世界賽入圍賽":"Make Worlds Play-In"};
+    const plEn=t=>PL_EN[t]||String(t).replace(/^止步 ([A-Z]+)$/,"Out in $1");   // 止步 LCP／PCS／VCS（2026-12-24：英文版 CFO、GAM 的選項還是中文）
     const eyeTip=t=>{ const p=pollOf(t), tk=takeOf(t), nf=v=>v==null?"–":Number(v).toLocaleString("en-US"), th=p&&p.th, yt=p&&p.yt, O=(p&&p.o)||[];
       const thO=!!th&&O.length>0&&O.every(o=>o[1]!=null), ytO=!!yt&&O.length>0&&O.every(o=>o[2]!=null), val=o=>(thO?o[1]:0)+(ytO?o[2]:0), den=O.reduce((a,o)=>a+val(o),0), mx=Math.max(0,...O.map(val));
       const lk=(x,l)=>x?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${l}</a>`:l;
@@ -1096,7 +1098,7 @@ function render(){
       if(p){ h+=`<div class="tbPlQ">${en2?`How far can the ${esc(String(p.y||""))} ${esc(rowNm(t))} roster go?`:esc(p.q||"")}</div>`
         +`<div class="tbPlG">`;   // 2026-11-26 使用者「統計數字改回一般數字 然後 YT TH合併列就好」：每個選項只列兩邊加總的票數（完整數字），不分 TH／YT 兩欄；原本欄名上的貼文連結改放最下面一行小字
       O.forEach(o=>{ const v=val(o), top=den>0&&v===mx?" tbPlTop":"";
-        h+=`<span class="tbPlO${top}">${esc(en2?(PL_EN[o[0]]||o[0]):o[0])}</span><span class="tbPlBar${top}"><i style="width:${den?(v/den*100).toFixed(1):0}%"></i></span><span class="tbPlV"><b>${den?Math.round(v/den*100)+"%":"–"}</b></span><span class="tbPlV tbPlS">${den?nf(v):"–"}</span>`; });
+        h+=`<span class="tbPlO${top}">${esc(en2?plEn(o[0]):o[0])}</span><span class="tbPlBar${top}"><i style="width:${den?(v/den*100).toFixed(1):0}%"></i></span><span class="tbPlV"><b>${den?Math.round(v/den*100)+"%":"–"}</b></span><span class="tbPlV tbPlS">${den?nf(v):"–"}</span>`; });
       h+=`</div><div class="tbPlSrc">${en2?"Poll posts: ":"投票貼文："}${[th&&lk(th,"Threads"),yt&&lk(yt,"YouTube")].filter(Boolean).join("・")}</div>`; }
       // Caedrel 的 Tier 表（使用者 2026-12-12「放到轉會小框就好」「按一個小按鈕 可以切換我的看法或Caedreal的」）：takes.v 那筆 a＝"cae" 的是 Caedrel 的影片；
       //   同一隊兩邊都有 ⇒ 上面一排 🐟 魚丸／🎙 Caedrel 切換鈕（預設魚丸，選過的記在 window._tkSrc，下一隊打開沿用）；只有一邊就照舊直接列

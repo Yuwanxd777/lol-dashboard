@@ -42,6 +42,7 @@ _MON = {m: i + 1 for i, m in enumerate("January February March April May June Ju
 VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻，對不上就保留英文原句（不硬翻）
     (r"joins? as (?:a )?temporary substitutes? for (.+)", r"以臨時替補身分加入，參加 \1"),   # 2026-12-17 每日檢視：11/06 LPL 新生訓練場四則整句沒翻
     (r"joins? as (?:a )?substitutes?", "以替補身分加入"),   # 名單有教練職稱的在 _one 改寫成「以選手兼教練身分加入」
+    (r"joins? as (?:a )?substitutes? from (?:the )?academy roster", "從二隊上調擔任替補"),   # 2026-12-24 每日檢視：WBG Later
     (r"joins? from (?:the )?academy roster", "從二隊上調"),
     (r"joins? from sister team (.+)", r"從姊妹隊 \1 加入"), (r"joins? on loan", "租借加入"), (r"joins?", "加入"),
     (r"leaves? for sister team (.+)", r"轉往姊妹隊 \1"), (r"leaves? for (?:the )?main roster", "上調一隊"), (r"leaves? for (?:the )?academy roster", "下放二隊"), (r"leaves?", "離隊"),
@@ -61,7 +62,7 @@ VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻
     #   Cloud9 11-28「Thanatos and Tactical's departures are confirmed.」同型）。名字以 s 結尾時只有一撇 ⇒ 's／' 都收
     (r"['’]s? departures? (?:is|are) confirmed", "確認離隊"),
     (r"['’]s? joinings? (?:is|are) confirmed", "確認加入"),   # 2026-12-16 每日檢視：TL FBI、Ackerman
-    (r"(?:is|are) now inactive", "轉為非活躍"), (r"(?:is|are) benched", "下放板凳"),
+    (r"(?:is|are) now inactive|becomes? inactive", "轉為非活躍"), (r"(?:is|are) benched", "下放板凳"),
     (r"will no longer compete in the (.+)", r"不再參加 \1"),
 ]
 WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上就整句換
