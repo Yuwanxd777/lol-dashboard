@@ -146,7 +146,15 @@ def filter_css(css):
     return "\n".join(res)
 
 
+def old_look(html):
+    """主站 2026-12-23 換成石墨灰，轉會網站維持原本的深藍：拿掉新版樣式，把 var(--h原色,原色)／(window.NW?新:原) 還原成原色"""
+    html = re.sub(r'<style id="nwTheme">[\s\S]*?</style>', "", html).replace('"Dash Icons",', "")
+    html = re.sub(r"var\(--h[0-9a-f]{6},(#[0-9a-fA-F]{6})\)", r"\1", html)
+    return re.sub(r'\(window\.NW\?"#[0-9a-f]{6}":("#[0-9a-f]{6}")\)', r"\1", html)
+
+
 def build_code(html):
+    html = old_look(html)
     blk = re.search(r"// <<TRANSFERS_SITE[^\n]*\n([\s\S]*?)\n\s*// TRANSFERS_SITE>>", html)
     if not blk:
         raise SystemExit("index.html 找不到 <<TRANSFERS_SITE … TRANSFERS_SITE>> 記號")
