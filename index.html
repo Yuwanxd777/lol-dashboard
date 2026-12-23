@@ -11487,8 +11487,10 @@ function render(){
           ${RC.lgs.map(x=>`<span class="ovLgN" data-lg="${esc(x.lg)}" title="${en2?"Filter this event":"只看這個賽事"}">${lgChip(x.lg)}<b>${x.n}</b></span>`).join("")}</div>`
         +(RC.segs.length?`<div class="statline ovStrip2"><span>🏟 ${isHistYear()||ago>7?T("最近賽段"):T("進行中賽段")}</span>
           ${RC.segs.map(s=>`<span class="ovSeg">${lgChip(s.lg)}${s.sp?`<b>${esc(spDisp(s.sp))}</b>`:""}<span class="meta">${md(s.last)}・${s.n}${en2?"":" 場"}</span></span>`).join("")}</div>`:""));
-      const pl=calcPlayers("").slice(0,5);
-      const tm=calcTeams("").slice(0,5);
+      // 效能（2026-12-23）：這兩張表記在 _ovMemo（同一組篩選只算一次；篩選／年份／縮寫一變 vcInvalidate 就作廢）。
+      //   開站 1.2 秒後 wiki 三檔載完會把總覽整頁重畫（ensureWiki），原本那次要把選手、戰隊兩張表從頭再算一遍——wiki 資料跟這兩張表無關，白算。
+      const pl=_ovMemo("pl",()=>calcPlayers("")).slice(0,5);
+      const tm=_ovMemo("tm",()=>calcTeams("")).slice(0,5);
       const heroAll=calcHeroes("","");
       const hs=[...heroAll].sort((a,b)=>(b["BP%"]||0)-(a["BP%"]||0)).slice(0,10);
       const head=hs2=>`<thead><tr>${hs2.map(h=>`<th>${mLabel(h)}</th>`).join("")}</tr></thead>`;
