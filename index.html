@@ -1860,8 +1860,7 @@ nav{gap:0;position:relative;align-self:stretch}
 nav .tab,nav .tab.on{background:none;border:0;border-radius:0;box-shadow:none;padding:0 15px;display:flex;align-items:center;min-height:54px;color:var(--tx2);font-size:16px;font-weight:600;transition:color .15s}
 nav .tab:hover{color:var(--tx)}
 nav .tab.on{color:#fff}
-#nvLine{position:absolute;left:0;bottom:0;height:100%;width:0;pointer-events:none;background:linear-gradient(0deg,var(--acc) 0 3px,rgba(255,147,48,.13) 3px,rgba(255,147,48,0) 72%);transition:transform .26s cubic-bezier(.3,.75,.25,1),width .26s cubic-bezier(.3,.75,.25,1)}
-@media(prefers-reduced-motion:reduce){#nvLine{transition:none}}
+#nvLine{position:absolute;left:0;bottom:0;height:100%;width:0;pointer-events:none;background:linear-gradient(0deg,var(--acc) 0 3px,rgba(255,147,48,.13) 3px,rgba(255,147,48,0) 72%);transform-origin:0 0}
 /* 分組：總覽摘要｜數據｜BP｜積分圖鑑… */
 @media(min-width:1100px){
   nav .tab[data-g]{margin-left:13px;position:relative}
@@ -22646,9 +22645,28 @@ window.NW=1;   // 新版外觀開關：轉會區塊的截圖底色看這個（�
   const $=s=>document.querySelector(s),nav=$('#nav'),hd=$('header');
   const G={'英雄':1,'比賽BP':1,'積分':1};
   const ln=document.createElement('i');ln.id='nvLine';nav.prepend(ln);
-  const mv=()=>{let seen=0;nav.querySelectorAll('.tab').forEach(t=>{const v=t.style.display!='none',g=v&&seen&&G[t.dataset.view]?'1':undefined;if(t.dataset.g!==g){if(g)t.dataset.g=g;else delete t.dataset.g}if(v)seen=1});const o=nav.querySelector('.tab.on');if(!o||!o.offsetWidth){ln.style.width=0;return}ln.style.width=o.offsetWidth+'px';ln.style.height=o.offsetHeight+'px';ln.style.transform=`translate(${o.offsetLeft}px,${o.offsetTop+o.offsetHeight-nav.clientHeight}px)`};
-  new MutationObserver(mv).observe(nav,{subtree:true,attributes:true,attributeFilter:['class','style'],childList:true});
-  addEventListener('resize',mv);document.fonts?.ready.then(mv);mv();
+  /* 選中線怎麼滑（效能 2026-12-23）
+     原本：分頁籤一變就當場讀 offsetWidth——那時 #main 剛換完內容，等於逼整頁在點擊當下排版；而且 width 跟著 transform 一起過場，
+     width 只能在主執行緒算，0.26 秒內每一幀都要整頁重排重繪（比賽BP／積分這種大頁一幀 20ms，切一次分頁多 150～200ms、線也滑得一頓一頓）。
+     現在：①位置等「換完內容那一幀」畫完才量（那時排版是乾淨的，讀不用錢）②寬度差用 scaleX 補，整段只動 transform，交給合成器跑。
+     停下來時的 width／height／transform 跟原本一模一樣；開頁滑進來、收起來、滑到一半又換分頁都照原本的樣子。 */
+  const grp=()=>{let seen=0;nav.querySelectorAll('.tab').forEach(t=>{const v=t.style.display!='none',g=v&&seen&&G[t.dataset.view]?'1':undefined;if(t.dataset.g!==g){if(g)t.dataset.g=g;else delete t.dataset.g}if(v)seen=1})};
+  const noMo=matchMedia('(prefers-reduced-motion:reduce)');
+  let cx=0,cy=0,cw=0,ch=-1,bw=0,an=null,rq=0;   /* cx,cy,cw,ch＝線該在的位置與寬高（cw 0＝收起來）；bw＝盒子實際的寬 */
+  const mv=()=>{rq=0;
+    const o=nav.querySelector('.tab.on'),w=o?o.offsetWidth:0;
+    const x=w?o.offsetLeft:cx,y=w?o.offsetTop+o.offsetHeight-nav.clientHeight:cy,h=w?o.offsetHeight:ch;
+    if(x===cx&&y===cy&&w===cw&&h===ch)return;
+    let sx=cx,sy=cy,sw=cw;   /* 起點；滑到一半又換分頁＝從畫面上現在的位置接著滑 */
+    if(an&&an.playState==='running'){const m=new DOMMatrixReadOnly(getComputedStyle(ln).transform);sx=m.e;sy=m.f;sw=bw*m.a}
+    if(an){an.cancel();an=null}
+    if(w){bw=w;ln.style.width=w+'px';ln.style.height=h+'px'}
+    ln.style.transform=`translate(${x}px,${y}px)`+(w?'':' scaleX(0)');
+    if(bw&&!noMo.matches&&ln.animate)an=ln.animate([{transform:`translate(${sx}px,${sy}px) scaleX(${sw/bw})`},{transform:`translate(${x}px,${y}px) scaleX(${w/bw})`}],{duration:260,easing:'cubic-bezier(.3,.75,.25,1)'});
+    cx=x;cy=y;cw=w;ch=h;mo.takeRecords()};   /* 自己寫的 style 不用再通知自己 */
+  const rqMv=()=>{grp();if(!rq)rq=requestAnimationFrame(()=>requestAnimationFrame(mv))};   /* 分隔線（data-g）當場補，不用量；位置晚一點量 */
+  const mo=new MutationObserver(rqMv);mo.observe(nav,{subtree:true,attributes:true,attributeFilter:['class','style'],childList:true});
+  addEventListener('resize',rqMv);document.fonts?.ready.then(rqMv);grp();mv();
   const wide=()=>innerWidth>=1100;
   if(wide()){
     const b=document.createElement('button');b.id='gearBtn';b.textContent='⚙';b.title=document.documentElement.dataset.lang=='en'?'Settings':'設定';
