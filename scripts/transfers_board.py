@@ -315,7 +315,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     #     其實母隊（TES）的合約還在（到 2028-11-21）⇒ 放回母隊那一列、合約照母隊。母隊合約已到期的那一筆不套（回到一般規則）。
     #     不做自動偵測：「合約隊 ≠ 現在所屬隊」全聯賽有 58 筆，絕大多數是買斷轉隊（Siwoo、Delight、Cuzz…），分不出哪些是租借
     # 替補（使用者 2026-11-26「SeTab/Roamer 這兩人位置順序交換 因為Setab是替補」）：(wiki 隊名, 路線, 選手頁名)
-    SUBS = [("HANJIN BRION", "MID", "SeTab")]
+    SUBS = [("HANJIN BRION", "MID", "SeTab"), ("Ultra Prime", "JNG", "Coward")]   # Coward：UP 官方 2027 名單寫替補（Sheep 2026-12-24）
     loan = {}
     loan_ob = {}   # 母隊不在陣容表上的租借（二隊／青訓；使用者 2026-12-03「Junhao應該是租借給TT 現在回去BLG二隊了」）：
     #   陣容表沒有那一列可以放 ⇒ 只改「來自」：自由人列與傳聞小框寫母隊（BLG 二隊）、加租借說明，不標「已宣布離隊」
@@ -349,6 +349,16 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     for x in rc:
         if x.get("dir") == "Join":
             joined.setdefault((key(x["p"]), x["tm"]), ((x.get("d") or "")[:10], x.get("ro") or ""))
+    # 本休賽期加入這隊時登記的路線跟選手頁的 Players.Role 不同 ⇒ 照加入紀錄（MVK Umi：選手頁寫打野，官方公告與異動紀錄都是上路，2026-12-25）
+    for tm_, d_ in cur.items():
+        for rr_ in LANES:
+            for p_ in list(d_.get(rr_) or []):
+                jd_, jr_ = joined.get((key(p_[1]), tm_), ("", ""))
+                nr_ = ROLE_OF.get(jr_)
+                if jd_ >= since and nr_ in LANES and nr_ != rr_ and key(p_[1]) not in loan:
+                    d_[rr_].remove(p_)
+                    d_.setdefault(nr_, []).append(p_)
+                    print(f"   路線照加入紀錄：{p_[0]}（{tm_}）{rr_} → {nr_}")
     # wiki 新聞句子裡最新的職稱（「Rather (Head Coach)'s contract…」「Mowgli (Coach to Head Coach)」）比 RosterChanges 新 ⇒ 優先
     news_role = {}
     for x in sorted(wiki or [], key=lambda x: (x.get("d") or "", x.get("n") or 0)):

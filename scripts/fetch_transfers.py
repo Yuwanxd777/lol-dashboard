@@ -79,6 +79,7 @@ WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上
 ]
 STAFF.update({"temporary substitute": "臨時替補", "temporary substitutes": "臨時替補"})   # 11/13 同一批人到期離隊
 STAFF["General Manager for League of Legends"] = "LoL 總經理"
+STAFF.update({"Leader": "領隊", "Supervisor": "監督", "Rehabilitation Teacher": "復健師", "Content Producer": "內容製作人"})   # 2026-12-25 每日檢視：WBG 12/22
 # 2026-12-15 每日檢視（複查員待人工）：Fnatic 被收購那則的高層職稱沒翻
 STAFF.update({"Investor": "投資人", "Chief Commercial Officer": "商務長", "Co-Founder": "共同創辦人",
               "Chief Operating Officer": "營運長", "Chief Financial Officer": "財務長", "Chief Technology Officer": "技術長", "Chairman": "董事長"})
@@ -1096,7 +1097,7 @@ def _main():
         print(f"陣容表失敗，沿用舊檔 {len(board)} 隊：{type(e).__name__} {str(e)[:150]}")
     try:
         import build_predict_live as B2
-        skipw = {w.lower() for t in (t1 or []) for w in re.findall(r"[A-Za-z0-9]+", t)} | {"lck", "lpl", "lec", "lcs", "lcp", "cblol", "ptt", "obgg", "gcd", "inven", "riot", "msi", "emea", "masters", "the", "play", "carry", "ad"}
+        skipw = {w.lower() for t in (t1 or []) for w in re.findall(r"[A-Za-z0-9]+", t)} | {"lck", "lpl", "lec", "lcs", "lcp", "cblol", "ptt", "obgg", "gcd", "inven", "riot", "msi", "emea", "masters", "the", "play", "carry", "ad", "leader", "supervisor"}   # leader：職稱（Leader）被認成同名打野選手，2026-12-25
         lg2rg = {"LCK": "韓國", "LPL": "中國", "LEC": "歐洲", "LCS": "北美", "CBLOL": "巴西", "LCP": "亞太"}
         tm_rg = {t["nm"]: lg2rg.get(t["lg"], "") for t in board} | {t["tm"]: lg2rg.get(t["lg"], "") for t in board}
         def _rgs(x):   # 這則消息的賽區：wiki 的 rg、標籤的賽區、標籤／去向的隊伍所屬聯賽
