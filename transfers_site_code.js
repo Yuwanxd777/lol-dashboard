@@ -396,7 +396,7 @@ function render(){
     const TMN=[...new Set([...(D.board||[]).flatMap(t=>[t.nm,t.tm]),...(D.wiki||[]).map(x=>x.team),...[...(D.sheep||[]),...(D.extra||[])].flatMap(x=>(x.tags||[]).map(t=>t[1])),
       ...(D.extra||[]).flatMap(x=>(x.mv||[]).flatMap(m=>[m[2],m[3]]))].filter(n=>n&&/\s/.test(n)).flatMap(n=>[n,n.replace(/\s+(Esports|Gaming|e-?Sports)$/i,"")]))].filter(n=>/\s/.test(n)).sort((a,b)=>b.length-a.length);
     const TMSRC=TMN.length?"|"+TMN.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"):"";
-    const SPLITRE=new RegExp("(§[A-Z]+§‹[^›]*›|‹[^›]*›|https?:\\/\\/\\S+"+TMSRC+")");
+    const SPLITRE=new RegExp("(§[A-Z]+§‹[^›]*›|‹[^›]*›|https?:\\/\\/\\S+|\\bRookie of the \\w+|\\bPrime League\\b"+TMSRC+")");   // 年度新人、Prime League 不是選手（2026-12-26；fetch_transfers.py 的 prot 同一份）
     const autoPl=s=>{ if(!PLRE)return s;
       // 已標的 ‹頁|名› 沒有路線就補；純文字的名字包成 ‹頁|名›（網址、既有連結、整段隊名不動）
       return s.split(SPLITRE).map((seg,i)=>{
@@ -458,7 +458,9 @@ function render(){
       // 離隊後又簽回、陣容表判成本轉會期續約（粉字）⇒ 寫「續約」不寫「回歸」（使用者 2026-12-01「Kiaya、下路Artemis 回歸 這是續約吧」：GAM 官方標題是 Re-sign）
       if(ks.every(k=>RSG.has(k)))return {...x,zh:String(x.zh||"").replace(/加入/g,"續約"),en:String(x.en||"").replace(/\bjoin(s?)\b/g,"re-sign$1")};
       return {...x,zh:String(x.zh||"").replace(/加入/g,"回歸"),en:String(x.en||"").replace(/\bjoin(s?)\b(\s+(?=[A-Z0-9‹§]))?/g,(m,s,sp)=>"return"+s+(sp?" to ":""))}; };
-    const orgOf=(x,to)=>{ const os=[...new Set((x._items||[x]).flatMap(i=>namesOf(i)))].map(n=>{ const o=ORG.get(n+">"+to), l=LVT.get(n); return o||(x.s==="wiki"&&/ (Challengers|Academy|Youth Team|Junior)$/.test(to||"")&&l&&l.t!==to&&l.d<=x.d?l.t:undefined); }), fs=[...new Set(os.filter(Boolean))]; return fs.length?(os.some(o=>!o)?NONE:"")+fs.map(f=>team("",f)).join(""):""; };   // 有人原隊不明＝多放一個 –（2026-11-24「多對一」：看得出不是每個人都從那隊來）
+    // 本來就在這隊、不是新加入的人（整隊名單公告裡留隊的）不算「原隊不明」，否則原隊會多一個 –（2026-12-26 AL、NAVI）
+    const STY=new Set(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(!e.new&&!e.r&&!e.gone)[t.nm,t.tm,t.old].filter(Boolean).forEach(k=>STY.add(nk(e.n)+">"+k)); }));
+    const orgOf=(x,to)=>{ const os=[...new Set((x._items||[x]).flatMap(i=>namesOf(i)))].filter(n=>ORG.has(n+">"+to)||!STY.has(n+">"+to)).map(n=>{ const o=ORG.get(n+">"+to), l=LVT.get(n); return o||(x.s==="wiki"&&/ (Challengers|Academy|Youth Team|Junior)$/.test(to||"")&&l&&l.t!==to&&l.d<=x.d?l.t:undefined); }), fs=[...new Set(os.filter(Boolean))]; return fs.length?(os.some(o=>!o)?NONE:"")+fs.map(f=>team("",f)).join(""):""; };   // 有人原隊不明＝多放一個 –（2026-11-24「多對一」：看得出不是每個人都從那隊來）
     // 傳聞消息只標了新隊、沒標原隊（使用者 2026-12-03「Junhao 將加入 TES…這個為何沒標註BLGJ」）：照 mv（誰要去哪隊）查陣容表上那個人的來處
     //   （傳聞格的 from；租借期滿回二隊的人在那裡已改成母隊），查不到才用 mv 自己寫的原隊；原隊＝新隊（留隊傳聞）不算
     const RORG=new Map(); (D.board||[]).forEach(t=>Object.values(t.r||{}).flat().forEach(e=>{ if(e.from&&e.r&&!t.fa)[t.nm,t.tm,t.old].filter(Boolean).forEach(k=>RORG.set(nk(e.n)+">"+k,e.from)); }));
