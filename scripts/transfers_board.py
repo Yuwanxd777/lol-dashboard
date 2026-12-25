@@ -396,7 +396,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             resign_d[k_] = d_
     for x in wiki or []:
         for sen in re.split(r"(?<=\.)\s+", x.get("en") or ""):
-            if re.search(r"extended|will remain", sen):
+            # 選手換路線的公告（Feng (Bot to Support) changes position.）＝留在這隊打新位置，也算續約（2026-12-26 DCG Feng）
+            if re.search(r"extended|will remain|\((?:Top|Jungle|Mid|Bot|Support)[^()]* to (?:Top|Jungle|Mid|Bot|Support)[^()]*\) changes? position", sen):
                 y = re.search(r"through (\d{4})", sen)
                 for pg in re.findall(r"‹([^|›]+)\|", sen):
                     resign[key(urllib.parse.unquote(pg))] = y.group(1) if y else ""
@@ -1040,13 +1041,18 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     for e in x["r"].get(rr, []):
                         if not e.get("r") and not e.get("gone"):
                             cand.append((x, rr, e.get("p") or e["n"], e["n"], e.get("c") or "", 0, *([e.get("sr") or "C"] if rr == "COACH" else [])))
+            stay_ = {key(e.get("p") or e["n"]) for rr in LANES for e in x["r"].get(rr, []) if e.get("rs") and not e.get("r")}   # 換路線留在同一隊的人，舊路線那格不列自由人（2026-12-26 DCG Feng）
             for rr in LANES:
                 for e in x["r"].get(rr, []):
+                    if e.get("gone") and key(e.get("p") or e["n"]) in stay_:
+                        continue
                     if e.get("r") or e.get("new") or e.get("rs") or e.get("pm") or e.get("tip") or e.get("lx"):   # lx＝租借隊那格（人回母隊了，FA 只從母隊那邊算）
                         continue
                     if e.get("gone") or not e.get("c") or e["c"] < today or e.get("ro"):   # 所有綠字都列進自由人（使用者 2026-11-20「所有綠字都顯示到FA」；同路沒有別的人選時，原隊格子照樣顯示）
                         cand.append((x, rr, e.get("p") or e["n"], e["n"], e.get("c") or "", 1 if e.get("gone") else 0))
                 for p in x["prev"].get(rr, []):
+                    if key(p) in stay_:
+                        continue
                     # 「已宣布離隊」要 wiki 真的記了離隊才標；只是被新人擠到上一位、沒有離隊公告的算合約到期（使用者 2026-11-21）
                     cand.append((x, rr, p, re.sub(r"\s*\([^()]*\)$", "", p), con.get((key(p), x["tm"]), ""), 1 if ((key(p), x["tm"]) in left_rc and (key(p), x["tm"]) not in green_out) else 0))
             # 教練那格（使用者 2026-11-20「FA 多一個主教練」→「主教練改成 教練與分析師也列入」）：已宣布離隊的主教練、教練、分析師都列

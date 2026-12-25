@@ -361,7 +361,8 @@ def link_sheep(wiki, sheep):
         return c[0] if len(c) == 1 else None
     teams = {x.get("team") for x in wiki} | {t[1] for x in sheep for t in x.get("tags") or []}
     teams = sorted((t for t in teams if t and " " in t), key=len, reverse=True)   # 多字隊名整段保護（Hanwha Life Esports 的 Life）
-    prot = re.compile(r"(https?://\S+" + "".join("|" + re.escape(t) for t in teams) + ")")
+    # 固定詞組也保護：年度新人不是選手 Rookie、Prime League 不是選手 Prime（2026-12-26；index.html 的 SPLITRE 同一份）
+    prot = re.compile(r"(https?://\S+|\bRookie of the \w+|\bPrime League\b" + "".join("|" + re.escape(t) for t in teams) + ")")
     rx = re.compile(r"(?<![A-Za-z0-9_/.@#'-])(" + "|".join(sorted(map(re.escape, pg), key=len, reverse=True)) + r")(?![A-Za-z0-9_'-])")
     for x in sheep:
         rgs = {t[0] for t in x.get("tags") or []}
@@ -388,7 +389,7 @@ LANE_EN = {"toplaner": "TOP", "top laner": "TOP", "jungler": "JNG", "midlaner": 
 _NAME = r"(‹[^|›]+\|[^›]+›|[A-Z0-9][A-Za-z0-9_.'-]*|[a-z][a-z0-9]*[A-Z0-9][A-Za-z0-9_.'-]*)"
 _NAMEN = _NAME.replace("(", "(?:", 1)
 _EN_STOP = {"For", "The", "In", "As", "At", "And", "To", "Of", "On", "With", "From", "Is", "Was", "Will", "LCK", "LPL", "LEC", "LCS", "CBLOL", "LCP",
-            "Former", "Current", "New", "Previous", "This", "That", "He", "She", "They", "His", "Her", "Their", "Both", "All"}
+            "Former", "Current", "New", "Previous", "This", "That", "He", "She", "They", "His", "Her", "Their", "Both", "All", "Report"}
 
 
 NAT_EN = ("Korean|Chinese|Danish|Greek|Spanish|French|German|Turkish|Polish|Swedish|Canadian|American|Vietnamese|Taiwanese|"
@@ -794,6 +795,9 @@ def _main():
     for x in sheep:   # 推文裡的 YouTube 連結也附成 YT 按鈕
         if not x.get("yt") and yt_of(x.get("en")):
             x["yt"] = yt_of(x.get("en"))
+    for x in sheep:   # 推文原文的 &amp; 還原（前端會再跳脫一次，畫面會直接看到 &amp;）；國旗後面黏著英文字的補空格（🇺🇦as → 🇺🇦 as）
+        if x.get("en"):
+            x["en"] = re.sub(r"([\U0001F1E6-\U0001F1FF]{2})(?=[A-Za-z])", r"\1 ", x["en"].replace("&amp;", "&"))
     strip_nat(sheep)
     link_sheep(wiki, sheep)   # 連結用全部 wiki 句子當名字來源（過濾前）
     # 只留六大聯賽一級隊相關的（使用者 2026-11-19「不是加入六大聯賽的一級賽事的資訊都不要列出」「從六大聯賽離開到次級也列出」）
