@@ -66,6 +66,13 @@ VERB = [   # 一句＝「名單 + 動詞片語.」；只有整句對得上才翻
     (r"will no longer compete in the (.+)", r"不再參加 \1"),
 ]
 WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上就整句換
+    # 2026-12-27 每日檢視：LCK 對 DK 的公告（三句）
+    (r"The LCK has confirmed that the operator \((.+?)\) of the team has failed to fulfill its contractual obligations under the Team Participation Agreement \(TPA\), including outstanding payments to players and staff",
+     r"LCK 確認戰隊營運方（\1）沒有履行參賽合約（TPA），包括積欠選手與工作人員的款項"),
+    (r"While this constitutes grounds for termination under the TPA, the LCK has decided not to terminate the TPA at this time, given the need to prepare for the 2027 season and ensuring stable league operations",
+     "雖然已符合解約條件，但為了準備 2027 賽季、維持聯賽穩定運作，LCK 決定暫不解約"),
+    (r"Accordingly, the LCK is seeking to take the lead in a sale process for the existing LCK slot",
+     "LCK 將尋求主導出售現有的 LCK 席位"),
     (r"Organization withdraws from League of Legends", "戰隊退出英雄聯盟"),
     (r"Organization suspends its League of Legends operations", "戰隊暫停英雄聯盟分部"),   # 2026-12-23 OMG、NIP
     (r"Organization will take over the (\w+) partner slot of (.+?) beginning in (\d{4})", r"戰隊 \3 年起接手 \2 的 \1 合作席位"),   # 2026-12-10 LØS
@@ -80,7 +87,8 @@ WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上
 ]
 STAFF.update({"temporary substitute": "臨時替補", "temporary substitutes": "臨時替補"})   # 11/13 同一批人到期離隊
 STAFF["General Manager for League of Legends"] = "LoL 總經理"
-STAFF.update({"Leader": "領隊", "Supervisor": "監督", "Rehabilitation Teacher": "復健師", "Content Producer": "內容製作人"})   # 2026-12-25 每日檢視：WBG 12/22
+STAFF.update({"Leader": "領隊", "Supervisor": "監督", "Rehabilitation Teacher": "復健師", "Content Producer": "內容製作人",
+              "Head of Competition and Training": "競賽與訓練主管", "Adviser": "顧問"})   # 2026-12-25 每日檢視：WBG 12/22
 # 2026-12-15 每日檢視（複查員待人工）：Fnatic 被收購那則的高層職稱沒翻
 STAFF.update({"Investor": "投資人", "Chief Commercial Officer": "商務長", "Co-Founder": "共同創辦人",
               "Chief Operating Officer": "營運長", "Chief Financial Officer": "財務長", "Chief Technology Officer": "技術長", "Chairman": "董事長"})
@@ -1364,6 +1372,12 @@ def _main():
     for x_ in sheep + extra:                                    # 狀態只有這兩種；別的一律不收（會進網頁的 class，2026-12-23 資安）
         if x_.get("st") not in (None, "official", "rumor"):
             x_.pop("st")
+    # wiki 消息的 Region 是編輯手填的，會填錯（2026-12-27：LCK 對 DK 的公告填成 EMEA）⇒ 陣容表上有的五大聯賽隊伍以聯賽為準
+    LGRG_ = {"LCK": "韓國", "LPL": "中國", "LEC": "歐洲", "LCS": "北美", "CBLOL": "巴西"}
+    tmrg_ = {b_["nm"]: LGRG_[b_["lg"]] for b_ in board if b_.get("lg") in LGRG_ and b_.get("nm") != "FA"}
+    for x in wiki:
+        if tmrg_.get(x.get("team")):
+            x["rg"] = tmrg_[x["team"]]
     data = {"at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "from": start, "t1": t1, "wiki": wiki, "sheep": sheep, "extra": extra, "roles": roles, "board": board, "intl": intl,
             "s26": s26, "pimg": pimg, "pfc": pfc, "pph": pph, "pbio": pbio}   # pbio＝{頁名: [生日, 出道日]}（陣容對比 2027 那排的年齡／年資）
     try:

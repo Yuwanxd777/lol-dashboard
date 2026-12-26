@@ -14889,7 +14889,7 @@ function render(){
         // 前面已經有路線記號（§TOP§Naak Nako）⇒ 整個名字一起認、只補連結，不再把後半（Nako）當成另一個人（使用者 2026-11-20）
         return seg.replace(PLRE,(m,pre,n,off,str)=>{ const o=PLM.get(n); if(!o)return m;
           // 沒連結、後面接教練職稱的人（SHFT 體能教練 Mew）不認成同名選手（上路 MeW），2026-12-22
-          if(!pre&&o.l&&o.l!=="COACH"&&/^\s*(?:（[^（）]*(?:教練|分析師)|\([^()]*(?:[Cc]oach|[Aa]nalyst))/.test(str.slice(off+m.length)))return m;
+          if(!pre&&o.l&&o.l!=="COACH"&&/^\s*(?:（[^（）]*(?:教練|分析師|經理|領隊|監督|主管)|\([^()]*(?:[Cc]oach|[Aa]nalyst|[Mm]anager|Leader|Supervisor|Head of))/.test(str.slice(off+m.length)))return m;   // 經理、領隊也算（TE 領隊 maomao 被配上同名輔助，2026-12-27）
           const lk=o.p?`‹${encodeURIComponent(o.p.replace(/ /g,"_"))}|${n}›`:n;
           return (pre||(o.l&&o.l!=="COACH"?`§${o.l}§`:o.l==="COACH"?"§COACH§":""))+lk; }); }).join(""); };
     // 英文標點整理（使用者 2026-11-23「全面檢視消息文的標點符號…中英文都檢視」）：推文殘留的 ⬇️／🔗 拿掉；「BRO Chall..」雙句點收成一個；

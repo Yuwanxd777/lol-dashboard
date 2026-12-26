@@ -100,7 +100,8 @@ html:not(.tsDesk) #tsCover,html:not(.tsDesk) #tsCap{display:none}`;
       // 卡片上緣那一段（#tsCap）每次都重算：原本只在頁面最上面時算一次 ⇒ 捲下去之後縮放網頁（Ctrl +／−）或改視窗大小，篩選列換了行數、卡片換了寬度，
       //   它還停在舊的位置與寬度——橫在篩選列中間、右邊凸出一截，卡片上緣也沒有圓角（使用者 2026-11-21「縮放網頁比例後 篩選列會跑掉歪掉」）。
       //   左右照卡片現在的位置；上緣＝卡片在頁面最上面時的位置＝頁首高＋空隙＋篩選列高＋空隙（空隙是固定的版面距離，在最上面時量好存在 _tsStick.g）
-      { const k=document.getElementById("tsCap"); if(k&&bd){ const q=k.firstChild, c=getComputedStyle(bd), r=bd.getBoundingClientRect(), g=window._tsStick.g||[0,0];
+      { const k=document.getElementById("tsCap"); if(k)k.style.display=bd?"":"none";   // Tier 表沒有欄名列 ⇒ 收掉，不然從陣容表切過去會橫在 S 列上（2026-12-27 每日檢視）
+        if(k&&bd){ const q=k.firstChild, c=getComputedStyle(bd), r=bd.getBoundingClientRect(), g=window._tsStick.g||[0,0];
           k.style.left=r.left+"px"; k.style.width=r.width+"px"; k.style.top=(sy<4?r.top:hd.offsetHeight+g[0]+bar.offsetHeight+g[1])+"px"; k.style.height=c.borderTopLeftRadius;
           q.style.border=c.borderTopWidth+" solid "+c.borderTopColor; q.style.borderRadius=c.borderTopLeftRadius; q.style.background=(/rgb\([^)]*\)/.exec(c.backgroundImage)||[c.backgroundColor])[0]; } } };
     window._tsStick=()=>{ if(window._tsStick.q)return; window._tsStick.q=requestAnimationFrame(()=>{ window._tsStick.q=0; tsStick0(); }); };
@@ -405,7 +406,7 @@ function render(){
         // 前面已經有路線記號（§TOP§Naak Nako）⇒ 整個名字一起認、只補連結，不再把後半（Nako）當成另一個人（使用者 2026-11-20）
         return seg.replace(PLRE,(m,pre,n,off,str)=>{ const o=PLM.get(n); if(!o)return m;
           // 沒連結、後面接教練職稱的人（SHFT 體能教練 Mew）不認成同名選手（上路 MeW），2026-12-22
-          if(!pre&&o.l&&o.l!=="COACH"&&/^\s*(?:（[^（）]*(?:教練|分析師)|\([^()]*(?:[Cc]oach|[Aa]nalyst))/.test(str.slice(off+m.length)))return m;
+          if(!pre&&o.l&&o.l!=="COACH"&&/^\s*(?:（[^（）]*(?:教練|分析師|經理|領隊|監督|主管)|\([^()]*(?:[Cc]oach|[Aa]nalyst|[Mm]anager|Leader|Supervisor|Head of))/.test(str.slice(off+m.length)))return m;   // 經理、領隊也算（TE 領隊 maomao 被配上同名輔助，2026-12-27）
           const lk=o.p?`‹${encodeURIComponent(o.p.replace(/ /g,"_"))}|${n}›`:n;
           return (pre||(o.l&&o.l!=="COACH"?`§${o.l}§`:o.l==="COACH"?"§COACH§":""))+lk; }); }).join(""); };
     // 英文標點整理（使用者 2026-11-23「全面檢視消息文的標點符號…中英文都檢視」）：推文殘留的 ⬇️／🔗 拿掉；「BRO Chall..」雙句點收成一個；
