@@ -52,6 +52,31 @@ def key(n):
     return re.sub(r"\s*\([^()]*\)\s*$", "", str(n if n is not None else "").replace("_", " ")).strip().lower()
 
 
+# 沒打過 LCP、但 wiki 已列進 2027 地區聯賽本身的隊（使用者 2026-12-26「要啊看wiki」）；每班從 wiki 重讀，下面這份只在查詢失敗時頂著用
+REG_LG = {"Pacific Championship Series": "PCS", "LoL Japan League": "LJL", "Vietnam Championship Series": "VCS"}
+REG_BASE = {"FENNEL": "LJL", "Saigon Phantom": "VCS", "SN CyberCore Esports": "VCS", "TGB Esports": "VCS"}
+_REGC = {}
+
+
+def regional_teams(cargo, year):
+    """{year+1} PCS／LJL ELITE／VCS 例行賽名單上已確定的隊 → {隊名: 聯賽}。不算資格賽、季後賽、Road To LCP、LJL RISING（二級）；同一次執行只查一次"""
+    if year in _REGC:
+        return dict(_REGC[year])
+    try:
+        got = {}
+        for x in cargo({"tables": "Tournaments=T,TournamentRosters=TR", "join_on": "T.OverviewPage=TR.OverviewPage", "fields": "T.OverviewPage=pg,T.League=lg,TR.Team=tm",
+                        "where": f"T.Year={int(year) + 1} AND T.IsQualifier=0 AND T.League IN " + _in(REG_LG), "limit": "500", "format": "json"}):
+            if x.get("tm") and x["tm"] != "TBD" and not re.search(r"Playoffs|Play-In|Road To|Finals|Promotion|Rising", x["pg"], re.I):
+                got[x["tm"]] = REG_LG[x["lg"]]
+        if not got:
+            raise RuntimeError("名單是空的")
+    except Exception as e:
+        print(f"   PCS／LJL／VCS 參賽隊查詢失敗（用預設名單）：{type(e).__name__} {str(e)[:100]}")
+        got = dict(REG_BASE)
+    _REGC[year] = got
+    return dict(got)
+
+
 def split_lcp(out):
     """LCP 拆成 PCS／LJL／VCS：隊伍照 LCP_SUB（沒列到的歸 PCS）；FA 那一列照原隊（含二隊）分，沒有原隊的放 PCS；
     傳聞要去另外兩個聯賽的那邊也列一份（跟跨聯賽 FA 同一條規則）。手動名單的 lg 直接寫 PCS／LJL／VCS 的本來就分好了"""
@@ -185,6 +210,20 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             last[tm] = (x.get("ds") or "", x.get("rl") or "", x.get("ro") or "")
     for tm, lg in (extra or {}).items():
         lg_of.setdefault(tm, lg)
+    # 地區聯賽的其他隊：先掛 LCP 一起算，輸出前由 split_lcp 分；去年名冊從他們自己的聯賽（次級）補，離隊的人才進得了 FA
+    reg = {t: l for t, l in regional_teams(cargo, year).items() if t not in lg_of}
+    if reg:
+        LCP_SUB.update(reg)
+        lg_of.update({t: "LCP" for t in reg})
+        try:
+            for x in cargo({"tables": "Tournaments=T,TournamentRosters=TR", "join_on": "T.OverviewPage=TR.OverviewPage",
+                            "fields": "T.DateStart=ds,TR.Team=tm,TR.RosterLinks=rl,TR.Roles=ro", "limit": "500", "format": "json",
+                            "where": f"T.Year={int(year)} AND T.League IN " + _in(REG_LG) + " AND TR.Team IN " + _in(sorted(reg))}):
+                if x.get("rl") and (x["tm"] not in last or (x.get("ds") or "") >= last[x["tm"]][0]):
+                    last[x["tm"]] = (x.get("ds") or "", x["rl"], x.get("ro") or "")
+        except Exception as e:
+            print(f"   地區聯賽去年名冊查詢失敗（略過）：{type(e).__name__} {str(e)[:100]}")
+        print("   地區聯賽新列的隊：" + "、".join(f"{t}（{l}）" for t, l in sorted(reg.items())))
     # 下一季的升降級賽（使用者 2026-11-19「DFM 升降賽打輸了，應該換成打贏的那隊」）：Qualified=0 的一級隊拿掉、=1 的外來隊加進來
     releg = set()
     try:
@@ -960,7 +999,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
         psr = {p: (msr.get(key(p)) or "HC" if key(p) in gk else (staff_code(joined.get((key(p), tm), ("", ""))[1], prole.get((tm, p), "")) or "C"))
                for p in pv.get("COACH", [])}
         pv = {rr: v for rr, v in pv.items() if v}
-        out.append({"tm": tm, "nm": disp[tm], "lg": lg_of[tm], "r": rows, "prev": pv, **({"nt": 1, "sh": newt[tm]} if tm in newt else {}),
+        out.append({"tm": tm, "nm": disp[tm], "lg": lg_of[tm], "r": rows, "prev": pv, **({"nt": 1, "sh": newt[tm]} if tm in newt else {"sh": short[uc(tm)]} if tm in reg and short.get(uc(tm)) else {}),
                     "_still": sorted({key(g) for v in gone.values() for g in v} - {key(p_[1]) for v_ in annd.get(tm, {}).values() for p_ in v_}
                                      - {key(g) for v in gone.values() for g in v if _fwd(str(g), tm)}), "_psr": psr,   # 官方告別文點名的人不算「還在隊上」
                     "_pc": {p_: con[(key(p_), tm)] for v_ in pv.values() for p_ in v_ if con.get((key(p_), tm))}})   # 已宣布離隊的不算還在隊上；_pc＝上一位的合約到期日   # 被新人擠掉、其實還在隊上的（add_tenure 用完拿掉）

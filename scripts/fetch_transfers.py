@@ -69,6 +69,7 @@ WHOLE = [   # 一次性的整句（Leaguepedia 的非固定句型），對得上
     (r"Organization withdraws from League of Legends", "戰隊退出英雄聯盟"),
     (r"Organization suspends its League of Legends operations", "戰隊暫停英雄聯盟分部"),   # 2026-12-23 OMG、NIP
     (r"Organization will take over the (\w+) partner slot of (.+?) beginning in (\d{4})", r"戰隊 \3 年起接手 \2 的 \1 合作席位"),   # 2026-12-10 LØS
+    (r"(?:Team|Organization) is selected as a guest team for (?:the )?(.+)", r"獲選為 \1 的客座隊"),   # 2026-12-26 VCS 三支客座隊
     (r"Organization enters League of Legends", "戰隊成立英雄聯盟分部"),   # 2026-12-05 Trace Esports
     (r"Organization has been acquired by a new ownership group", "戰隊已由新的股東集團收購"),   # 2026-12-15 Fnatic
     (r"Organization steps away from the (\w+) in (\d{4}), with (.+?) taking over its spot through a partnership", r"戰隊 \2 年退出 \1，席位透過合作由 \3 接手"),
@@ -534,6 +535,7 @@ def tier1_teams(year):
     try:   # 下一季升降級賽晉級的隊也算一級（降級的仍保留：從一級離開的消息照樣要列）
         import transfers_board
         s |= {t["tm"] for t in transfers_board.promotion(B.cargo, year) if t["ql"]}
+        s |= set(transfers_board.regional_teams(B.cargo, year))   # 2027 PCS／LJL／VCS 的其他隊（使用者 2026-12-26）
     except Exception as e:
         print(f"升降級賽查詢失敗：{type(e).__name__} {str(e)[:80]}")
     return sorted((s | set(T1_EXTRA)) - T1_EXCLUDE)
