@@ -32,7 +32,11 @@ def staff_code(rc_role, pl_role):
 LG_SHORT = {"LoL Champions Korea": "LCK", "Tencent LoL Pro League": "LPL", "LoL EMEA Championship": "LEC",
             "League of Legends Championship Series": "LCS", "Circuit Brazilian League of Legends": "CBLOL",
             "League of Legends Championship Pacific": "LCP"}
-ORDER = ["LCK", "LPL", "LCP", "LEC", "LCS", "CBLOL"]   # LCP 排第三（使用者 2026-11-23「LCP的位置換到LPL後面 變成第三個」）
+ORDER = ["LCK", "LPL", "PCS", "LJL", "VCS", "LCP", "LEC", "LCS", "CBLOL"]   # LCP 排第三（使用者 2026-11-23），2026-12-26 使用者「LCP拆成 PCS LJL VCS」⇒ 三個接在原本 LCP 的位置
+# 2027 起 LCP 各隊回到各自的地區聯賽（Riot 2026/9/21）。wiki 名單、升降賽、成績都還掛在 LCP ⇒ 前面照 LCP 算，輸出前才由 split_lcp 拆開
+LCP_SUB = {"CTBC Flying Oyster": "PCS", "Deep Cross Gaming": "PCS", "Ground Zero Gaming": "PCS",
+           "Team Secret Whales": "VCS", "MVK Esports": "VCS", "GAM Esports": "VCS", "Saigon Warriors": "VCS",
+           "Fukuoka SoftBank HAWKS gaming": "LJL", "DetonatioN FocusMe": "LJL"}
 # 合約到期、使用者指定直接不顯示在原隊的人（隊, 路線, 頁名）：2026-12-18「369直接不顯示在TES」（TES 上路已是 ZUIAN）
 DROPS = [("Top Esports", "TOP", "369")]
 LANES = ["TOP", "JNG", "MID", "BOT", "SUP"]
@@ -46,6 +50,36 @@ def uc(t):
 def key(n):
     """選手名正規化：去掉消歧義括號、小寫（Contracts／RosterChanges 的 Player 寫法不一：Zeus／Zeus (Choi Woo-je)／ucal）"""
     return re.sub(r"\s*\([^()]*\)\s*$", "", str(n if n is not None else "").replace("_", " ")).strip().lower()
+
+
+def split_lcp(out):
+    """LCP 拆成 PCS／LJL／VCS：隊伍照 LCP_SUB（沒列到的歸 PCS）；FA 那一列照原隊（含二隊）分，沒有原隊的放 PCS；
+    傳聞要去另外兩個聯賽的那邊也列一份（跟跨聯賽 FA 同一條規則）。手動名單的 lg 直接寫 PCS／LJL／VCS 的本來就分好了"""
+    low = {k.lower(): v for k, v in LCP_SUB.items()}
+    def of(tm):
+        t = str(tm or "").replace("_", " ").strip().lower()
+        return low.get(t) or next((v for k, v in low.items() if t.startswith(k + " ")), None)
+    res, fa = [], {}
+    for x in out:
+        if x["lg"] not in ("LCP", "PCS", "LJL", "VCS"):
+            res.append(x)
+        elif not x.get("fa"):
+            x["lg"] = of(x["tm"]) or of(x["nm"]) or "PCS"
+            res.append(x)
+        else:
+            for rr, L in x["r"].items():
+                for e in L:
+                    to = [v for v in (of(o.get("to")) for o in (e.get("ros") or []) + ([e["ro"]] if e.get("ro") else [])) if v]
+                    home = (x["lg"] if x["lg"] != "LCP" else None) or of(e.get("from")) or (None if e.get("x") and to else "PCS")
+                    for lg in dict.fromkeys([home] + to):
+                        if not lg:
+                            continue
+                        L2 = fa.setdefault(lg, {}).setdefault(rr, [])
+                        if not any(key(z.get("p") or z["n"]) == key(e.get("p") or e["n"]) for z in L2):
+                            L2.append(e if lg == home else {**e, "x": 1})
+    for lg, rows in fa.items():
+        res.append({"tm": "FA " + lg, "nm": "FA", "lg": lg, "r": rows, "prev": {}, "fa": 1})
+    return res
 
 
 def _in(vals):
@@ -157,7 +191,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
         for t in promotion(cargo, year):
             if t["ql"] and t["tm"] not in lg_of:
                 lg_of[t["tm"]] = t["lg"]
-            elif not t["ql"] and t["tm"] in lg_of:
+            elif not t["ql"] and t["tm"] in lg_of and t["tm"] not in LCP_SUB:   # LCP 2027 沒有降級：打輸的 DFM 回 LJL（2026-12-26）
                 releg.add(t["tm"])   # 不直接拿掉：照樣建一列，全隊選手與教練進該聯賽 FA，最後才把這一列拿掉（使用者 2026-11-22「DFM雖然降級 但選手跟教練也要進入FA池」）
     except Exception as e:
         print(f"   升降級賽查詢失敗（照 {year} 名單）：{type(e).__name__} {str(e)[:100]}")
@@ -1282,7 +1316,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                 for rr, L in rows_.items():
                     for e in L:
                         for ro in e.get("ros") or ([e["ro"]] if e.get("ro") else []):
-                            lg2 = lgk_.get(tkey(ro["to"])) or (ro["to"] if ro["to"] in ("LCK", "LPL", "LEC", "LCS", "CBLOL", "LCP") else None)   # 只說回哪個聯賽、沒說哪隊（Shad0w 回 LPL；使用者 2026-11-22）
+                            lg2 = lgk_.get(tkey(ro["to"])) or (ro["to"] if ro["to"] in ("LCK", "LPL", "LEC", "LCS", "CBLOL", "LCP", "PCS", "LJL", "VCS") else None)   # 只說回哪個聯賽、沒說哪隊（Shad0w 回 LPL；使用者 2026-11-22）
                             if lg2 and lg2 != lg_:
                                 add_.append((lg2, rr, e))
             for lg2, rr, e in add_:
@@ -1540,6 +1574,7 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     def _rk3(x):
         w_, p_, r_ = (rk.get(tkey(x["tm"])) or rk.get(tkey(x["nm"])) or (999, 999, 999, ""))[:3]
         return (w_, _dcn(x), p_, r_)
+    out = split_lcp(out)
     out.sort(key=lambda x: (ORDER.index(x["lg"]) if x["lg"] in ORDER else 9, x.get("fa", 0), _rk3(x), x["tm"].lower()))
     return out
 

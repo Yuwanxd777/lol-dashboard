@@ -4345,7 +4345,7 @@ const LGC={
   LCS:"#c9a86a","NA LCS":"#c9a86a","LTA N":"#e0c48c",LTA:"#c9a86a",       // 北美
   "LTA S":"#f0a35b",LLA:"#f0a35b",LLN:"#c47a33",CLS:"#f7bc85",            // 美洲南
   LCP:"#2bb3a3",PCS:"#2bb3a3",LMS:"#2bb3a3",GPL:"#2bb3a3",                // 太平洋主線
-  LCO:"#8ae8d8",LJL:"#3ddbc4",VCS:"#16786e",                              // 太平洋同期併存（亮→暗四階）
+  LCO:"#8ae8d8",LJL:"#3ddbc4",VCS:"#5f9f96",                              // 太平洋同期併存（亮→暗四階）
   // MSI 黑紅（使用者 2026-10-18：比照 FST 橘＝活動主色調）、DCup 德瑪西亞藏青＋銀白＋金（全站賽區籤只用文字色）
   MSI:"#e8283f",EWC:"#b083f0",FST:"#f08b5b",WLDs:"#ffd700",ENC:"#ff8ad4",DCup:"#e6ebf3",AC:"#7cc7ff",
   KeSPA:"#9fb4ff",IEM:"#b0c4de",
@@ -14628,14 +14628,17 @@ function render(){
     const D=window.TRANSFERS, RL={TOP:en2?"Top":"上路",JNG:en2?"Jungle":"打野",MID:en2?"Mid":"中路",BOT:en2?"Bot":"下路",SUP:en2?"Support":"輔助"};
     const RG_EN={"韓國":"Korea","中國":"China","歐洲":"EMEA","北美":"North America","巴西":"Brazil","亞太":"Asia Pacific","國際":"International","越南":"Vietnam","日本":"Japan"};
     // 賽區一律顯示聯賽名（使用者 2026-11-19「地區改成賽區 韓國就是LCK」）；資料內部仍用 韓國／歐洲… 當鍵
-    const RG_LG={"韓國":"LCK","中國":"LPL","亞太":"LCP","越南":"LCP","日本":"LCP","歐洲":"LEC","北美":"LCS","巴西":"CBLOL"};   // 順序＝篩選列順序：LCP 排第三（使用者 2026-11-23「LCP的位置換到LPL後面 變成第三個 篩選列也要改」）
+    const RG_LG={"韓國":"LCK","中國":"LPL","亞太":"PCS","日本":"LJL","越南":"VCS","歐洲":"LEC","北美":"LCS","巴西":"CBLOL"};   // 順序＝篩選列順序：LCP 排第三（使用者 2026-11-23「LCP的位置換到LPL後面 變成第三個 篩選列也要改」）
     const rgNm=r=>RG_LG[r]||(en2?(RG_EN[r]||r):r);
     // Sheep 推文：tags＝[[賽區, 隊名]…]（推文提到的戰隊，人工標）；kind 同 wiki（join／leave／both／other）
     // PTT／韓網／官方（使用者 2026-11-19「轉會消息新增 PTT／韓網」＋使用者貼的官方續約）：D.extra（scripts/fetch_ptt_transfers.py＋transfers_official_src.json）
     //   s＝ptt／kr／man；沒標隊的照標題認隊（陣容表的隊名／縮寫），kind 照標題字眼判
-    const LG2RG={LCK:"韓國",LPL:"中國",LEC:"歐洲",LCS:"北美",CBLOL:"巴西",LCP:"亞太"};
+    const LG2RG={LCK:"韓國",LPL:"中國",LEC:"歐洲",LCS:"北美",CBLOL:"巴西",LCP:"亞太",PCS:"亞太",LJL:"日本",VCS:"越南"};
     const ab0=n=>/^Kiwoom DRX$/i.test(String(n||""))?"KRX":(teamFix(String(tAb(n)||""))||n);
     const BTM=(D.board||[]).map(t=>({nm:t.nm,rg:LG2RG[t.lg]||"",al:[...new Set([t.nm,ab0(t.nm),t.tm].filter(Boolean))]}));
+    // LCP 拆成 PCS／LJL／VCS（使用者 2026-12-26）：消息資料的賽區都寫「亞太」⇒ 照隊伍換成那隊的賽區（二隊看母隊；認不出的留亞太＝PCS）
+    { const SA=BTM.filter(b=>b.nm!=="FA"&&/^(亞太|日本|越南)$/.test(b.rg)), rgA=(rg,tm)=>rg==="亞太"&&tm?((SA.find(b=>b.nm===tm)||SA.find(b=>String(tm).startsWith(b.nm+" "))||{}).rg||rg):rg;
+      if(!D._sa){ D._sa=1; [...(D.wiki||[]),...(D.sheep||[]),...(D.extra||[])].forEach(x=>{ if(x.rg)x.rg=rgA(x.rg,x.team); [x,...(x.parts||[])].forEach(p=>(p.tags||[]).forEach(t=>{ t[0]=rgA(t[0],t[1]); })); }); } }
     const autoTags=s=>BTM.filter(b=>b.al.some(a=>wRe(a,"i").test(s))).map(b=>[b.rg,b.nm]);
     const autoKind=s=>{ const j=/加入|joins?\b|rejoin|welcome|簽下|加盟|回歸|上調|擔任/i.test(s), l=/離隊|thank ?you|farewell|解散|自由市場|退出/i.test(s); return j&&l?"both":j?"join":l?"leave":"other"; };
     const SRCN={sheep:"SE",ptt:"PTT",kr:en2?"Korean media":"韓網",man:en2?"Announcement":"公告",heard:en2?"Heard":"聽說"};   /* 聽說＝使用者口頭給的消息、沒有連結（使用者 2026-11-22「我忘記連結的 就寫來源是我聽說的」） */   // 來源的「官方」跟狀態的「官方」同名會混淆 ⇒ 來源叫官方公告
@@ -14817,8 +14820,6 @@ function render(){
     const KD={join:en2?"Join":"加入",leave:en2?"Leave":"離隊",other:en2?"Other":"其他"};
     const q=(V.trQ||"").trim().toLowerCase();
     // 戰隊一律顯示縮寫（使用者 2026-11-19「戰隊全部改成縮寫」）：左欄＋內文都換，滑過看全名；沒有縮寫的（tAb 回全名）照舊
-    // 自由人那一列的名稱＝地區＋自由人（使用者 2026-11-20「自由人改寫成 地區+自由人 例如亞太自由人」）
-    const FARG=en2?{LCK:"Korea",LPL:"China",LEC:"EMEA",LCS:"NA",CBLOL:"Brazil",LCP:"APAC"}:{LCK:"韓國",LPL:"中國",LEC:"歐洲",LCS:"北美",CBLOL:"巴西",LCP:"亞太"};
     const rowNm=t=>t.fa?"FA":abOf(t.nm);   // 中英文統一寫「聯賽 FA」（使用者 2026-11-21「自由人統一改成FA」）
     const abOf=n=>{ if(n==="FA")return "FA";
       if(/^Kiwoom DRX$/i.test(String(n||"")))return "KRX";
@@ -15083,7 +15084,7 @@ function render(){
     const pill=(c,tx)=>`<span class="tpPill ${c}">${tx}</span>`;
     // 綠＝合約還在、但傳出可能去別隊（使用者 2026-11-19「如果合約還在但有傳出可能去別隊 上綠色」）；合約已到期的維持藍字、提示照樣看得到傳聞
     const expd=e=>!e.tip&&(!e.c||e.c<today);   // 合約無紀錄也算合約到期（使用者 2026-11-20「合約無紀錄的 例如 Uniboy 這種 也要算是合約到期」）
-    const roOn=e=>!!(e&&(e.ros||(e.ro?[e.ro]:[])).some(o=>o&&!["LCK","LPL","LEC","LCS","CBLOL","LCP"].includes(o.to))&&!(expd(e)&&!e.rs));   /* 去向只寫聯賽的不算（跟 FA 的 roTm 同一條；2026-11-22 檢視） */
+    const roOn=e=>!!(e&&(e.ros||(e.ro?[e.ro]:[])).some(o=>o&&!["LCK","LPL","LEC","LCS","CBLOL","LCP","PCS","LJL","VCS"].includes(o.to))&&!(expd(e)&&!e.rs));   /* 去向只寫聯賽的不算（跟 FA 的 roTm 同一條；2026-11-22 檢視） */
     const stPill=e=>e.ret?pill("tpX",en2?"Retired":"退役"):e.cb?pill("tpB",en2?"Comeback":"復出"):e.gone?pill("tpB",en2?"Departure announced":"已宣布離隊"):e.r?pill("tpY",en2?"Rumor":"傳聞"):e.pm?pill("tpV",en2?"Promoted":"升職"):(e.new||(e.tip&&!e.r))?pill("tpR",en2?"New":"新加入"):roOn(e)?pill("tpG",en2?"Possible move":"可能轉會")
       :(expd(e)&&!e.rs)?pill("tpB",e.lx?(en2?"Loan ended":"租借到期"):(en2?"Contract expired":"合約到期")):e.rs?pill("tpK",en2?"Re-signed":"續約"):"";
     // 提早解約寫提早多久（使用者 2026-11-27「如果有些人離隊是提早解約 也要寫提早多久解約 沒有低於10個月就寫一年」）：不到 10 個月寫月，10 個月以上四捨五入成年（最少 1 年）
@@ -15316,11 +15317,11 @@ function render(){
     const S2OUT={"Ultra Prime":13,"Oh My God":14}, s2Of=t=>(t&&!t.fa&&!t.rk&&t.lg==="LPL"&&(S2OUT[t.nm]||S2OUT[t.tm]))||0;
     const rkS=t=>{ if(!t||t.fa)return ""; if(t.nt)return en2?"Rumored new":"傳聞新隊";   /* 傳聞新隊（TE、XLG）：第三賽段那欄寫「傳聞新隊」（使用者 2026-11-22） */ const rk=String(t.rk||""), m=/^([WPIR])(.+)$/.exec(rk);
       if(t.dc&&!/^W/.test(rk))return "DCGI #"+t.dc;   // 第三賽段有打 DCGI（德瑪西亞杯全球邀請賽）、沒進世界賽 ⇒ 寫 DCGI 名次（使用者 2026-11-23）
-      if(/^U/.test(rk))return t.lg+" #Q";   // 升降賽上來的隊：#Q（使用者 2026-11-21「升降賽上來的 截圖的成績寫 LCP #Q」；中英文同一種寫法）
+      if(/^U/.test(rk))return lgN(t.lg)+" #Q";   /* S16 的成績是在 LCP 打的 ⇒ PCS／LJL／VCS 的隊照寫 LCP */   // 升降賽上來的隊：#Q（使用者 2026-11-21「升降賽上來的 截圖的成績寫 LCP #Q」；中英文同一種寫法）
       if(!m)return s2Of(t)?"LPL #"+s2Of(t):(t.lg==="LPL"?(en2?"LPL out in S2":"LPL S2 淘汰"):"");
-      return (m[1]==="W"?"WCS":t.lg)+" #"+m[2]; };
+      return (m[1]==="W"?"WCS":lgN(t.lg))+" #"+m[2]; };
     // 網頁（戰績評分那一欄與它的小框）也用截圖這種寫法（使用者 2026-11-22「網頁的第三賽段成績寫法也改成跟截圖的一樣」）：rkC＝把一個名次代碼寫成「聯賽 #名次」
-    const rkC=(rk,t)=>{ const z=String(rk||""), m=/^([WPIR])(.+)$/.exec(z); return /^U/.test(z)?t.lg+" #Q":m?((m[1]==="W"?"WCS":t.lg)+" #"+m[2]):""; };
+    const rkC=(rk,t)=>{ const z=String(rk||""), m=/^([WPIR])(.+)$/.exec(z); return /^U/.test(z)?lgN(t.lg)+" #Q":m?((m[1]==="W"?"WCS":lgN(t.lg))+" #"+m[2]):""; };
     const RKN=rk=>{ if(!rk)return en2?"no result":"無成績"; if(/^U/.test(rk))return RK3(rk); const m=/^([WPIR])(.+)$/.exec(rk); if(!m)return en2?"no result":"無成績"; const n=m[2];
       return en2?({W:"Worlds ",P:"Playoffs #",I:"Play-in ",R:"Regular #"}[m[1]]+n):({W:`世界賽 ${n==="1"?"冠軍":n==="2"?"亞軍":n}`,P:`季後賽第 ${n} 名`,I:"季後賽入圍賽",R:`例行賽第 ${n} 名`}[m[1]]); };
     // noW＝選手評分用：今年世界賽打到第幾名不再算（使用者 2026-11-20「那麼今年世界賽成績的參數分要拿掉」——世界賽名次已經用國際賽資歷分直接加在選手身上，
@@ -15353,7 +15354,7 @@ function render(){
     const CMD=(()=>{ const a=Object.values(CP).filter(v=>v!=null).sort((x,y)=>x-y), h=a.length>>1; return a.length?(a.length%2?a[h]:(a[h-1]+a[h])/2):null; })();
     const T1SET=new Set(board.flatMap(x=>[x.nm,x.tm])), BASEW_=1;   /* 原本 0.8＝三個賽段合計 80%；賽段權重改成 15／35／50 之後是 100% */
     // 聯賽強度的換算（隊伍評分與自由人共用）：別的聯賽來的分數 × exp(LGK × (原聯賽強度 − 目的聯賽強度))；同聯賽＝1、強度缺＝1
-    const LGK=0.3, lgW0=(from,to)=>{ const a=lgN(from), Rg=(RATE&&RATE.R)||{}; return (!a||a===to||Rg[a]==null||Rg[to]==null)?1:Math.exp(LGK*(Rg[a]-Rg[to])); };
+    const LGK=0.3, lgW0=(from,to0)=>{ const a=lgN(from), to=lgN(to0) /* PCS／LJL／VCS 用 LCP 的聯賽強度 */, Rg=(RATE&&RATE.R)||{}; return (!a||a===to||Rg[a]==null||Rg[to]==null)?1:Math.exp(LGK*(Rg[a]-Rg[to])); };
     // 2026-11-25 使用者「在算換賽區的評分時 記得只調整聯賽的比重 國際賽的不需要動 因為國際賽已經是跟外賽區交手的結果」：
     //   選手換聯賽＝一般評分裡「聯賽三個賽段」那部分（RATE.lyL，照當時打的聯賽分開）× 聯賽強度權重，國際賽四段（FST／MSI／EWC／世界賽）與整體加的 5 分原封不動；上限 100。
     //   lyTo(路, 人, 目的聯賽) ⇒ {v 換算後的一般評分, w 聯賽那部分實際的倍率（1＝沒換算）}；同聯賽、聯賽強度缺、沒有 lyL（舊資料）都是原分數
@@ -15530,7 +15531,7 @@ function render(){
       return `<div class="tbCell tbRate" data-r="RATE" data-lb="${en2?"Rating":"評分"}"${v!=null&&rt.rng?` data-avg="${(()=>{ const m=rt.items.reduce((z,x)=>z+(x.nws?x.nws.reduce((q,c)=>q+c.v,0)/x.nws.length-x.b:x.d),0); return rI(m)+"|"+(m>0?"tbUp":m<0?"tbDn":""); })()}"`:""} data-tb="${rateTip(t)}"><span class="tbCv">${v==null?`<span class="tbMuted">–</span>`:`<b class="${rcls(rt.lo,rt.hi)}${rt.rng?" rtRngT":""}">${rt.rm?"（":""}${rtxI(rt.lo,rt.hi)}${rt.rm?`<i class="rtPc">）</i>`:""}</b>`}</span>${szr}</div>`; };   /* 轉會評分模式也放撐寬行：三種模式欄寬一致 */   // 全形「）」的字框右半邊是空的 ⇒ 用負邊距收掉，看起來才跟沒括號的數字一樣貼齊右邊（使用者 2026-11-20「注意是視覺上空格一致 全型括號右邊的空格會比較大 要修正」）
     // 顏色（使用者 2026-11-19，取代星號）：黃＝傳聞未確定、紅＝新加入、藍＝合約已到期但還沒宣布離隊（Doran）、粉＝本轉會期續約（使用者 2026-11-19「粉色 跟紅色相近」）、白＝留隊
     // 藍字刪除線＝已宣布離隊、這個位置還沒有新簽約也沒有傳聞（使用者 2026-11-19）
-    const roTm=e=>(e.ros||(e.ro?[e.ro]:[])).some(o=>o&&!["LCK","LPL","LEC","LCS","CBLOL","LCP"].includes(o.to));   // 傳聞去向只寫聯賽（Shad0w 回 LPL）不算有去向 ⇒ 藍字（使用者 2026-11-22）
+    const roTm=e=>(e.ros||(e.ro?[e.ro]:[])).some(o=>o&&!["LCK","LPL","LEC","LCS","CBLOL","LCP","PCS","LJL","VCS"].includes(o.to));   // 傳聞去向只寫聯賽（Shad0w 回 LPL）不算有去向 ⇒ 藍字（使用者 2026-11-22）
     const roLv=e=>{ const L=e.ros||(e.ro?[e.ro]:[]); return !!L.length&&L.every(o=>o&&!o.to); };   // 只有「傳聞離隊」、沒寫去向（使用者 2026-11-25「有離隊傳聞 但還沒宣布的也綠色」）：自由人列也畫綠字，不當成黃字（黃＝有傳聞去向）
     const tbCls=e=>e.fa?(e.ret?"tbRet":roLv(e)?(e.gone?"tbExp":"tbOut"):roTm(e)?"tbY":"tbExp"):e.gone?"tbExp tbGone":e.r?"tbY":e.pm?"tbPm":(e.new||(e.tip&&!e.r))?"tbNew":roOn(e)?"tbOut":e.rs?"tbRs":(expd(e)?(e.ro?"tbOut":"tbExp"):"tbStay");   // tbStay＝合約還在、沒有任何動向（白字「續留」，使用者 2026-11-20）   // 合約到期沒宣布、但傳出去別隊（LØS Zest）也畫刪除線（使用者 2026-11-20）   // rs＝本轉會期有官方續約消息（GCD 還沒更新也算）⇒ 粉字
     // 圖例篩選＝三組，一框一顆按鈕、兩種一起篩（使用者 2026-11-20「一個框的意思是點擊也會一起點，不用分開點」）
@@ -15610,6 +15611,9 @@ function render(){
     // 聯賽層級的說明（使用者 2026-12-01「歐洲LEC用一個對話框 說明S17的薪資帽問題」）：聯賽標題列右邊一個對話框按鈕，點開跟各隊的小框同一套
     // 聯賽層級的說明：每個聯賽一串段落（第一段的標題當小框標題，後面的段落用小標題接）；來源依段落分開列
     //   2026-12-12 使用者「把各賽區的2027賽制都更新」「PCS LJL VCS也要」：每個聯賽第一段＝2027 賽制，PCS／VCS／LJL 沒有自己的陣容表列 ⇒ 接在 LCP 小框裡
+    const LCP27={t:"LCP 2027 改制",tE:"LCP 2027 format change",src:[["LoL Esports","https://lolesports.com/en-SG/lolesports/news/a-more-open-lcp-ecosystem-in-2027"]],
+      s:["Riot 2026/9/21 公布：2027 起 LCP 各隊回到各自的地區聯賽（PCS、VCS、LJL），每個賽段先打地區聯賽，成績好的才晉級 LCP。","原本只有一兩隊能走升降賽，現在三個聯賽的每一隊每個賽段都能爭取 LCP 名額；各隊不用再搬到台北。","外卡地區仍有管道進 LCP；LCP 本身的賽制、各聯賽名額、外卡怎麼接還沒完整公布。"],
+      e:["Announced by Riot on 2026/9/21: from 2027, LCP teams return to their home leagues (PCS, VCS, LJL); each split starts domestically and the best teams qualify for the LCP.","Instead of one or two teams via promotion, every team in the three leagues can compete for an LCP spot each split; teams no longer have to relocate to Taipei.","Wild Card regions keep a path into the LCP; the LCP's own format, per-league slots and Wild Card integration are not fully announced."]};   // PCS／LJL／VCS 都附
     const LG_NOTE={
      LCK:[{t:"2027 賽制",tE:"2027 format",src:[["esports.gg","https://esports.gg/news/league-of-legends/lol-esports-2027-venues-first-stand/"]],
       s:["官方還沒公布 2027 賽制（LCK Cup 與三個賽段的細節）。","First Stand: All In 擴大版會改動各賽區第一賽段的賽程，LCK Cup 也會跟著調整。"],
@@ -15632,18 +15636,15 @@ function render(){
      CBLOL:[{t:"2027 賽制",tE:"2027 format",src:[["Mais Esports","https://maisesports.com.br/en/when-does-cblol-cup-2027-start-see-the-tournament-start-date"],["Strafe","https://www.strafe.com/br/news/read/tudo-o-que-voce-saber-sobre-o-torneio-de-promocao-do-cblol-2027/"]],
       s:["Riot 12/2 公布：2027/1/23 開打，第一個賽事是 CBLOL Cup，8 隊。","賽制、賽程、規則書 12 月內公布；CBLOL Cup 預計決定 First Stand: All In 的巴西名額。","唯一的客座隊伍名額由升級賽決定（雙敗、全 BO5），原本的客座隊伍不自動續約。"],
       e:["Announced by Riot on 12/2: the season starts 2027/1/23 with the 8-team CBLOL Cup.","Format, schedule and rulebook come later in December; the CBLOL Cup is expected to decide Brazil's First Stand: All In slot.","The single guest slot is decided by a promotion tournament (double elimination, all Bo5); the previous guest team is not renewed automatically."]}],
-     LCP:[{t:"2027 改制",tE:"2027 format change",src:[["LoL Esports","https://lolesports.com/en-SG/lolesports/news/a-more-open-lcp-ecosystem-in-2027"]],
-      s:["Riot 2026/9/21 公布：2027 起 LCP 各隊回到各自的地區聯賽（PCS、VCS、LJL），每個賽段先打地區聯賽，成績好的才晉級 LCP。","原本只有一兩隊能走升降賽，現在三個聯賽的每一隊每個賽段都能爭取 LCP 名額；各隊不用再搬到台北。","外卡地區仍有管道進 LCP；LCP 本身的賽制、各聯賽名額、外卡怎麼接還沒完整公布。"],
-      e:["Announced by Riot on 2026/9/21: from 2027, LCP teams return to their home leagues (PCS, VCS, LJL); each split starts domestically and the best teams qualify for the LCP.","Instead of one or two teams via promotion, every team in the three leagues can compete for an LCP spot each split; teams no longer have to relocate to Taipei.","Wild Card regions keep a path into the LCP; the LCP's own format, per-league slots and Wild Card integration are not fully announced."]},
-      {t:"PCS 2027 賽制",tE:"PCS 2027 format",src:[["LoL Esports","https://lolesports.com/zh-TW/news/road-to-lcp-pcs-2027"]],
+     PCS:[{t:"2027 賽制",tE:"2027 format",src:[["LoL Esports","https://lolesports.com/zh-TW/news/road-to-lcp-pcs-2027"]],
       s:["官方 12/4 公布：第一賽季 2027/1 中開打，8 隊＝3 支 LCP 資格隊（CFO、DCG、GZ）＋1 支邀請＋4 支線上公開海選晉級。","種子賽：兩組單循環 BO1；三支 LCP 資格隊直接進巔峰組，另一組第 1 名進巔峰組、第 2～5 名進爭鋒組。","分組賽：巔峰組、爭鋒組各 4 隊單循環 BO3；爭鋒組前 2 名進季後賽、後 2 名淘汰。","季後賽 6 隊雙敗 BO3／BO5，巔峰組前 2 名直接第二輪；名次決定 LCP 資格，非 LCP 資格隊的前 2 名下季免打海選。第二、三賽季同架構。"],
-      e:["Announced 12/4: Season 1 starts mid-January 2027 with 8 teams: 3 LCP-qualified teams (CFO, DCG, GZ), 1 invite and 4 from the online open qualifier.","Seeding round: two groups, single round robin Bo1; the three LCP-qualified teams go straight to the Peak group, while the other group's winner joins Peak and 2nd–5th form the Contender group.","Group stage: Peak and Contender groups of 4, single round robin Bo3; Contender's top 2 reach the playoffs and the bottom 2 are out.","Playoffs: 6 teams, double elimination, Bo3/Bo5, Peak's top 2 start in round 2; placings decide LCP qualification, and the top 2 non-LCP teams skip the next open qualifier. Seasons 2 and 3 use the same structure."]},
-      {t:"VCS 2027 賽制",tE:"VCS 2027 format",src:[["LoL Esports","https://lolesports.com/vi-VN/news/gioi-thieu-vcs-2027"]],
+      e:["Announced 12/4: Season 1 starts mid-January 2027 with 8 teams: 3 LCP-qualified teams (CFO, DCG, GZ), 1 invite and 4 from the online open qualifier.","Seeding round: two groups, single round robin Bo1; the three LCP-qualified teams go straight to the Peak group, while the other group's winner joins Peak and 2nd–5th form the Contender group.","Group stage: Peak and Contender groups of 4, single round robin Bo3; Contender's top 2 reach the playoffs and the bottom 2 are out.","Playoffs: 6 teams, double elimination, Bo3/Bo5, Peak's top 2 start in round 2; placings decide LCP qualification, and the top 2 non-LCP teams skip the next open qualifier. Seasons 2 and 3 use the same structure."]},LCP27],
+     VCS:[{t:"2027 賽制",tE:"2027 format",src:[["LoL Esports","https://lolesports.com/vi-VN/news/gioi-thieu-vcs-2027"]],
       s:["官方 11/23 公布：春季賽 1/16～2/14，8 隊＝4 支 LCP 夥伴隊（TSW、MVK、GAM、Saigon Warriors）＋3 支客座＋1 支 Road to VCS 晉級。","瑞士輪 BO3（Fearless）：2-0、2-1 晉級 Road to LCP，1-2 保留夏季賽席位，0-2 要打夏季升級賽。","Road to LCP（BO5 雙敗）：冠亞軍直接進 LCP 第一賽段季後賽，第 3、4 名打 LCP 入圍賽。","夏季賽 4/2～5/16（升級賽＋小組賽 BO3），Road to LCP 冠亞軍進 LCP 第二賽段季後賽；年度總決賽 7/30～9/5，冠亞軍進 LCP 第三賽段。上一賽段 LCP 冠軍是越南隊時，第 3 名也晉級。"],
-      e:["Announced 11/23: Spring runs 1/16–2/14 with 8 teams: 4 LCP partners (TSW, MVK, GAM, Saigon Warriors), 3 guests and 1 Road to VCS qualifier.","Swiss stage, Bo3 Fearless: 2-0 and 2-1 teams go to Road to LCP, 1-2 teams keep their Summer slot, 0-2 teams drop to the Summer promotion round.","Road to LCP (Bo5, double elimination): the top 2 go straight to the LCP Split 1 playoffs, 3rd and 4th to the LCP play-in.","Summer runs 4/2–5/16 (promotion round + Bo3 groups), with Road to LCP's top 2 reaching the LCP Split 2 playoffs; the Grand Final (7/30–9/5) sends its top 2 to LCP Split 3. If a VCS team won the previous LCP split, 3rd place qualifies too."]},
-      {t:"LJL 2027 賽制",tE:"LJL 2027 format",src:[["FISTBUMP 11/20","https://fistbump-news.jp/article/2026/11/20/3232.html"],["FISTBUMP 11/26","https://fistbump-news.jp/article/2026/11/26/3256.html"]],
+      e:["Announced 11/23: Spring runs 1/16–2/14 with 8 teams: 4 LCP partners (TSW, MVK, GAM, Saigon Warriors), 3 guests and 1 Road to VCS qualifier.","Swiss stage, Bo3 Fearless: 2-0 and 2-1 teams go to Road to LCP, 1-2 teams keep their Summer slot, 0-2 teams drop to the Summer promotion round.","Road to LCP (Bo5, double elimination): the top 2 go straight to the LCP Split 1 playoffs, 3rd and 4th to the LCP play-in.","Summer runs 4/2–5/16 (promotion round + Bo3 groups), with Road to LCP's top 2 reaching the LCP Split 2 playoffs; the Grand Final (7/30–9/5) sends its top 2 to LCP Split 3. If a VCS team won the previous LCP split, 3rd place qualifies too."]},LCP27],
+     LJL:[{t:"2027 賽制",tE:"2027 format",src:[["FISTBUMP 11/20","https://fistbump-news.jp/article/2026/11/20/3232.html"],["FISTBUMP 11/26","https://fistbump-news.jp/article/2026/11/26/3256.html"]],
       s:["一年三個賽段，分兩級：ELITE 6 隊（至少 3 名日本選手、外援最多 2 名）、RISING 4 隊（全日本選手）。","第一賽段 ELITE 邀請 SHG、DFM、FENNEL，其餘名額打公開海選（1/8 起）；例行賽 1/22～2/6、季後賽 2/11～2/14。","第一、二賽段 ELITE 雙循環 BO1、RISING 三循環 BO1，第三賽段改 BO3／BO2；ELITE 第 5、6 名跟 RISING 第 1、2 名打 BO3 搶季後賽，季後賽 6 隊單淘汰 BO3／BO5。","季後賽名次高的拿 LCP 名額（幾隊未公布）；二軍可以打 LJL 但不能去 LCP。"],
-      e:["Three splits a year in two tiers: ELITE, 6 teams (at least 3 Japanese players, up to 2 imports), and RISING, 4 teams (all-Japanese rosters).","Split 1 ELITE invites SHG, DFM and FENNEL, with the other slots from open qualifiers (from 1/8); regular season 1/22–2/6, playoffs 2/11–2/14.","Splits 1–2: ELITE double round robin Bo1, RISING triple round robin Bo1; Split 3 moves to Bo3/Bo2. ELITE 5th–6th play RISING 1st–2nd in Bo3s for playoff spots; playoffs are a 6-team single elimination, Bo3/Bo5.","Top playoff finishers earn LCP spots (number not announced); academy teams may play the LJL but can't go to the LCP."]}]};
+      e:["Three splits a year in two tiers: ELITE, 6 teams (at least 3 Japanese players, up to 2 imports), and RISING, 4 teams (all-Japanese rosters).","Split 1 ELITE invites SHG, DFM and FENNEL, with the other slots from open qualifiers (from 1/8); regular season 1/22–2/6, playoffs 2/11–2/14.","Splits 1–2: ELITE double round robin Bo1, RISING triple round robin Bo1; Split 3 moves to Bo3/Bo2. ELITE 5th–6th play RISING 1st–2nd in Bo3s for playoff spots; playoffs are a 6-team single elimination, Bo3/Bo5.","Top playoff finishers earn LCP spots (number not announced); academy teams may play the LJL but can't go to the LCP."]},LCP27]};
     // 全賽區共通（使用者 2026-12-01 同意加）：First Stand 2027 擴大版改動每個賽區的第一賽段 ⇒ 原本每個聯賽都附，2026-12-01 改成只附在 LPL（見 FST_LG）
     const LG_ALL={t:"First Stand 2027（全賽區）",tE:"First Stand 2027 (all regions)",src:[["Sheep Esports","https://www.sheepesports.com/en/articles/first-stand-2027-moves-to-china-as-riot-announces-expanded-all-in-edition/en"],["esports.gg","https://esports.gg/news/league-of-legends/lol-esports-2027-venues-first-stand/"]],
       s:["2027 年改成一次性的擴大版「First Stand: All In」，從東南亞改到中國舉辦，Riot 說是它辦過規模最大的賽事（東南亞改辦 2028 年）。","各賽區第一賽段的賽程、賽制都會因此調整；參賽隊數、資格與賽制 2027 年 1 月公布。"],
@@ -15724,7 +15725,7 @@ function render(){
     // 聯賽完成度（使用者 2026-12-01「一隊六格 在賽區那邊標示完成度%」）：每隊六格＝五路＋主教練，格子裡至少一人確定（setE，跟打勾同一套）就算完成
     const lgPct=lg=>{ const T=vRows.filter(x=>x.lg===lg&&!x.fa); let ok=0; T.forEach(t=>["TOP","JNG","MID","BOT","SUP","HC"].forEach(c=>{ if(colE(t,c).some(setE))ok++; })); const all=T.length*6; return all?`<span class="tbLgPct" title="${en2?`Confirmed slots (5 roles + head coach per team): ${ok}/${all}`:`已確定的格數（每隊五路＋主教練共六格）：${ok}/${all}`}">${en2?"Done ":"完成度 "}${Math.round(ok*100/all)}%</span>`:""; };
     vRows.forEach(t=>{ if(t.lg!==lastLg){ const n=vRows.filter(x=>x.lg===t.lg&&!x.fa).length;
-        bHTML+=`<div class="tbLg" data-rg="${esc((en2?{LCK:"Korea",LPL:"China",LEC:"EMEA",LCS:"North America",CBLOL:"Brazil",LCP:"Asia-Pacific"}:{LCK:"韓國",LPL:"中國",LEC:"歐洲",LCS:"北美",CBLOL:"巴西",LCP:"亞太"})[t.lg]||"")}" style="--lgc:${LGC[t.lg]||"var(--gold)"}"><img class="tbLgIc" src="${((window.TS_DATA||{}).lgi||{})[t.lg]||("img/lg_"+esc(t.lg)+".png")}" alt=""><b>${esc(t.lg)}</b><span>${n}${en2?" teams":" 隊"}</span>${lgNoteH(t.lg)}${lgPct(t.lg)}</div>`; lastLg=t.lg; }   // 聯賽徽章＋聯賽名稱＋隊伍數（使用者 2026-11-21）；地區名只留在 data-rg 給截圖標題用
+        bHTML+=`<div class="tbLg" data-rg="${esc((en2?{LCK:"Korea",LPL:"China",LEC:"EMEA",LCS:"North America",CBLOL:"Brazil",PCS:"Asia-Pacific",LJL:"Japan",VCS:"Vietnam"}:{LCK:"韓國",LPL:"中國",LEC:"歐洲",LCS:"北美",CBLOL:"巴西",PCS:"亞太",LJL:"日本",VCS:"越南"})[t.lg]||"")}" style="--lgc:${LGC[t.lg]||"var(--gold)"}"><img class="tbLgIc" src="${((window.TS_DATA||{}).lgi||{})[t.lg]||("img/lg_"+esc(t.lg)+".png")}" alt=""><b>${esc(t.lg)}</b><span>${n}${en2?" teams":" 隊"}</span>${lgNoteH(t.lg)}${lgPct(t.lg)}</div>`; lastLg=t.lg; }   // 聯賽徽章＋聯賽名稱＋隊伍數（使用者 2026-11-21）；地區名只留在 data-rg 給截圖標題用
       bHTML+=rowH(t); });
     const bHead=`<div class="tbHd"><span class="tbRateH tbSortT" style="cursor:pointer;white-space:nowrap" title="${en2?"Click to sort":"點一下照評分排序"}"><span>${SRT0==="o"?(en2?"Split 3":"第三賽段"):SLB}${srtArr}</span>${(en2?["Transfer rating","Player rating","Split 3"]:["轉會評分","選手評分","第三賽段"]).map(x=>`<span class="tbRtSz" aria-hidden="true">${x}${srtArr}</span>`).join("")}</span>${COLS.map(r=>`<span>${(r==="HC"||r==="STF")?`<img class="trCoach" src="img/COACH.png" alt="">`:(POS_IMG[r]?`<img class="trRole" src="${POS_IMG[r]}" alt="">`:"")}${BLN[r]}</span>`).join("")}</div>`;   /* 三種排序的欄名都撐一行（欄寬一致） */
     // 篩選列（使用者 2026-11-20「消息跟轉會表的篩選列也統一一下 並且直觀一點」）：兩種模式同一個順序——
@@ -15899,7 +15900,7 @@ function render(){
           //   整列的字（大標題、賽區、顏色說明、時間）對在同一條中線上——照墨水中心對，見 level()。對齊基線試過，使用者看了仍說沒有水平
           const mkHead=(sc,w,fs,lx)=>{ const hd=mkHost(w,`<span style="font-size:32px;font-weight:900;color:${sc.c||"#f0e6d2"}">${esc(sc.lg)}</span>`,legend), lg=hd.querySelector(".trShHdLg");
             hd.style.padding="18px 22px 0"; lg.style.fontSize=fs+"px"; if(lx){ const d=lx-lg.offsetLeft; if(d>0)lg.style.marginLeft=(4+d)+"px"; } level(hd.querySelector(".trShHdRow")); return hd; };
-          let HW=1000, HF=18, LX=0; const LGS=["LCK","LPL","LCP","LEC","LCS","CBLOL"];
+          let HW=1000, HF=18, LX=0; const LGS=["LCK","LPL","PCS","LJL","VCS","LEC","LCS","CBLOL"];
           LGS.forEach(n=>{ const hd=mkHead({lg:n},HW,HF,0); LX=Math.max(LX,hd.querySelector(".trShHdLg").offsetLeft); hd.remove(); });   // 顏色說明那一框的左緣對齊最長的賽區名
           { const hd=mkHead({lg:LGS[0]},HW,HF,LX), row=hd.querySelector(".trShHdRow"), lg=hd.querySelector(".trShHdLg");
             // 塞不塞得下：看最後一項的右緣有沒有吃到框的右留白（scrollWidth 不算右邊的留白，量不出來）；字先縮到 15px，還不夠就把整塊加寬（＝等比例縮小），不換行
@@ -15979,7 +15980,7 @@ function render(){
             //   字級（＝整張的寬度 W）由它們決定，所以不管哪一次截圖、截哪一個聯賽，ID 的大小都一樣
             //   （使用者 2026-11-21「所有ID大小一致的情況下調整大小」；原本只量這一批要輸出的聯賽，只截 LCK 時字會比六個聯賽一起截時大）
             const tip0=TIPS.length;
-            const ref=["LCK","LPL","LCP","LEC","LCS","CBLOL"].map(lg=>{ const ts=(D.board||[]).filter(t=>t.lg===lg&&!t.fa); if(!ts.length)return null;
+            const ref=["LCK","LPL","PCS","LJL","VCS","LEC","LCS","CBLOL"].map(lg=>{ const ts=(D.board||[]).filter(t=>t.lg===lg&&!t.fa); if(!ts.length)return null;
               const tmp=document.createElement("div"); tmp.innerHTML=ts.map(rowH).join(""); return {sc:{lg,rows:[...tmp.children]}}; }).filter(Boolean).map(o=>({...o,h:prep(o.sc)}));
             TIPS.length=tip0;   // 參考複本不會開小框，排它們時多塞進去的小框內容丟掉
             const allH=[...built,...ref];
@@ -21177,7 +21178,7 @@ const show=Math.min(V.rankShow||100, games.length); // 先列前 100，其餘按
       return o.size?o:null; };
     // 順序（使用者 2026-10-18）：聯賽 LCK LPL LEC LCS CBLOL LCP；國際賽 FST MSI EWC 亞運 DCGI WCS；KeSPA 依屆（季前／季中）；EWCQ 不列
     const CUP_ORDER=["AC","FST","MSI","EWC","ENC","亞運","DCup","WLDs"];
-    const LEAGUE_PREF=["LCK","LPL","LEC","LCS","CBLOL","LCP","LTA","LTA N","LTA S","VCS","PCS","LMS"];
+    const LEAGUE_PREF=["LCK","LPL","LEC","LCS","CBLOL","LCP","PCS","LJL","VCS","LTA","LTA N","LTA S","LMS"];
     const isLeagueCode=l=>(LEAGUE_META[l]&&LEAGUE_META[l].grp==="t1")||LEAGUE_PREF.includes(l); // 只留真正的賽區聯賽(排除 EWCQ資格賽/KeSPA 等)
     const playerLgs=new Set(); SD.players.forEach(p=>{const s=rgOf(p); if(s)s.forEach(l=>playerLgs.add(l));});
     const leagueBtns=[...playerLgs].filter(isLeagueCode).sort((a,b)=>{const ia=LEAGUE_PREF.indexOf(a),ib=LEAGUE_PREF.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib)||String(a).localeCompare(String(b));});

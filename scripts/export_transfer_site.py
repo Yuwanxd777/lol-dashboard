@@ -407,7 +407,7 @@ def main():
     try:
         import base64
         data["lgi"] = {lg: "data:image/png;base64," + base64.b64encode(io.open(os.path.join(ROOT, "img", f"lg_{lg}.png"), "rb").read()).decode()
-                       for lg in ("LCK", "LPL", "LEC", "LCS", "CBLOL", "LCP") if os.path.exists(os.path.join(ROOT, "img", f"lg_{lg}.png"))}
+                       for lg in ("LCK", "LPL", "LEC", "LCS", "CBLOL", "PCS", "LJL", "VCS") if os.path.exists(os.path.join(ROOT, "img", f"lg_{lg}.png"))}
     except Exception:
         pass
     # 消息按鈕的小圖（img/news_faker.png）一樣內嵌；檔案還沒放就不帶，前端退回 📰
