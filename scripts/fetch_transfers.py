@@ -353,12 +353,21 @@ PL_RE = re.compile(r"‹([^|›]+)\|([^›]+)›")
 def link_sheep(wiki, sheep):
     """輸出層：Sheep 推文裡出現 wiki 句子連過的名字（選手／教練）→ 套同一個 ‹頁名|顯示名› 記號。
     只認 wiki 連過的名字（不猜），大小寫一致＋前後不是英數字；網址裡的不動；常見英文字跳過。"""
-    pg = {}
+    pg, bare = {}, {}   # bare＝wiki 編輯沒填路線的名字（2026-12-28「369 leaves.」）：推文自己有標路線才連，見下面
     for x in wiki:   # 只收「人」：前面有路線記號 §XX§，或後面接職稱括號
         for m in re.finditer(r"(§[A-Z]+§)?‹([^|›]+)\|([^›]+)›(\s*\()?", x.get("en") or ""):
             p, d = m.group(2), m.group(3)
             if (m.group(1) or m.group(4)) and len(d) >= 3 and d.lower() not in PL_STOP and not re.search(r"[‹›|]", d):
                 pg.setdefault(d, {}).setdefault(p, set()).add(x.get("rg") or "")
+            elif len(d) >= 3 and d.lower() not in PL_STOP and not re.search(r"[‹›|]", d):
+                bare.setdefault(d, set()).add(p)
+    bare = {d: next(iter(p)) for d, p in bare.items() if d not in pg and len(p) == 1}
+    for x in sheep:   # 沒連成的話，同一個人離隊會 wiki、Sheep 各列一則
+        for d in set(re.findall(r"§(?:TOP|JNG|MID|BOT|SUP|COACH)§([A-Za-z0-9_.'-]+)", x.get("zh") or "")) & set(bare):
+            for k in ("en", "zh"):
+                if x.get(k):
+                    x[k] = "".join(s if i % 2 else re.sub(r"(?<![A-Za-z0-9_/.@#'|-])" + re.escape(d) + r"(?![A-Za-z0-9_'›-])", lambda m: "‹%s|%s›" % (bare[d], d), s)
+                                   for i, s in enumerate(re.split(r"(https?://\S+|‹[^›]*›)", x[k])))
     if not pg:
         return
 

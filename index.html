@@ -4431,16 +4431,18 @@ const teamLogoHTML=(ab,size,noText,nm)=>{ ab=teamFix(String(ab||"")); if(!ab)ret
   // 否則會變成「SENSEN」（2026-08-16 實測 SEN 的隊徽 dpm 沒有，就撞到這個）。
   const st=`width:${size||18}px;height:${size||18}px;object-fit:contain;vertical-align:middle;flex:0 0 auto;filter:drop-shadow(0 0 1px rgba(255,255,255,.55))`; /* 淡白外光：深色隊徽（TSW／PNG…）在深底上才看得見 */
   const fin=noText?"this.remove()":"this.replaceWith(document.createTextNode(this.alt))";
+  /* 清單說有檔卻載入失敗＝網路偶發（2026-12-28 轉會網站 WE 隊徽不見、整格往左縮）：隔 0.8 秒重試一次，再失敗才拿掉 */
+  const finR=`if(!this.dataset.re){this.dataset.re='1';const i=this;setTimeout(function(){i.src=i.getAttribute('src').split('?')[0]+'?r=1'},800)}else ${fin}`;
   // 2026-09-06：有 img_manifest.js（window.IMG_HAVE，update 管線第⑥階段產）就先查清單——沒有的檔**不發請求**，
   // 不然每個沒隊徽的隊（SEN／JPN／VIE 國家隊…）每次重繪都噴 404 到 console（線 1 稽核 8 筆 404＋2 筆 console 全是它）。
   // 清單缺席（本機沒跑過管線）才退回原本的 onerror 三層鏈。
   const H=window.IMG_HAVE;
   if(H&&H.teams&&H.flags){
     const al=nm&&H.alias?H.alias[nm]:null; if(al==="-")return noText?"":esc(ab);
-    if(al)return `<img src="img/teams/${encodeURIComponent(al)}.webp" alt="${esc(ab)}" title="${esc(ab)}" style="${st}" onerror="${fin}">`;
+    if(al)return `<img src="img/teams/${encodeURIComponent(al)}.webp" alt="${esc(ab)}" title="${esc(ab)}" style="${st}" onerror="${finR}">`;
     const src=H.teams[abF]?`img/teams/${encodeURIComponent(abF)}.webp`:(H.flags[ab]?`img/flags/${encodeURIComponent(ab)}.png`:"");
     if(!src)return noText?"":esc(ab);
-    return `<img src="${src}" alt="${esc(ab)}" title="${esc(ab)}" style="${st}" onerror="${fin}">`;
+    return `<img src="${src}" alt="${esc(ab)}" title="${esc(ab)}" style="${st}" onerror="${finR}">`;
   }
   return `<img src="img/teams/${encodeURIComponent(ab)}.webp" alt="${esc(ab)}" title="${esc(ab)}" style="${st}" data-flag="img/flags/${encodeURIComponent(ab)}.png" onerror="if(this.dataset.flag){this.src=this.dataset.flag;this.removeAttribute('data-flag');}else{${fin};}">`; };
 // 分組籤（2026-08-16 使用者指定）：戰隊/選手名稱後面接著標所屬**組別**，

@@ -12,7 +12,7 @@ const TEAM=TS.team||{}, TAB_=TS.ab||{};
 const teamFix=t=>t;
 const tAb=n=>{ const o=TEAM[n]; return o?o.ab:n; };
 const teamLogoHTML=(ab,size,noText,nm)=>{ const o=(nm&&TEAM[nm])||TAB_[ab]; const src=o&&o.logo; if(!src)return noText?"":esc(ab||"");
-  return `<img src="${src}" alt="${esc(ab||"")}" title="${esc(ab||"")}" style="width:${size||18}px;height:${size||18}px;object-fit:contain;vertical-align:middle;flex:0 0 auto;filter:drop-shadow(0 0 1px rgba(255,255,255,.55))" onerror="this.remove()">`; };
+  return `<img src="${src}" alt="${esc(ab||"")}" title="${esc(ab||"")}" style="width:${size||18}px;height:${size||18}px;object-fit:contain;vertical-align:middle;flex:0 0 auto;filter:drop-shadow(0 0 1px rgba(255,255,255,.55))" onerror="if(!this.dataset.re){this.dataset.re='1';const i=this;setTimeout(function(){i.src=i.getAttribute('src').split('?')[0]+'?r=1'},800)}else this.remove()">`; };
 const curView="轉會", curYear=+String((window.TRANSFERS||{}).from||"").slice(0,4)||0, GAMES=[];
 const lazyLoad=()=>Promise.resolve();
 const main=document.getElementById("main");
