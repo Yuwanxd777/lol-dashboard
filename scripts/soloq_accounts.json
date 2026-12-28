@@ -683,6 +683,13 @@
   "dpmPuuid": "NI8iN9pEhwC7TQrP0-5pdvB3BljAUAy_yVnJ7FDMKcqvH6OOzFBuQFyxErV2qg4v7fEjiFMp0SMZ9w"
  },
  {
+  "player": "Rich",
+  "team": "KRX",
+  "platform": "kr",
+  "riotId": "탑원거리#KR123",
+  "dpmPuuid": "2wB31KkWh8LyE1l-wuw4vfrimuvWcQGXUvT3ulq5AfDp9vdT4jTegKDr4-iILk7YBsMuHcWUtG7eGw"
+ },
+ {
   "player": "Peter",
   "team": "DNS",
   "platform": "kr",
@@ -2574,15 +2581,6 @@
   "platform": "kr",
   "riotId": "인천물주먹#인천사람",
   "dpmPuuid": "gEpJAZ4CxMLBuxl-2xGX3d7HV_A6669WuJDKGV_EJpHrG_amPCAjUScezHhe2-PUZJT2CV6lsb2mxQ",
-  "dpmRank": null,
-  "dpmSeen": "2026-12-26"
- },
- {
-  "player": "Rich",
-  "team": "KRX",
-  "platform": "kr",
-  "riotId": "탑원거리#KR123",
-  "dpmPuuid": "2wB31KkWh8LyE1l-wuw4vfrimuvWcQGXUvT3ulq5AfDp9vdT4jTegKDr4-iILk7YBsMuHcWUtG7eGw",
   "dpmRank": null,
   "dpmSeen": "2026-12-26"
  },
@@ -15301,21 +15299,5 @@
    "lp": 882
   },
   "dpmSeen": "2026-12-26"
- },
- {
-  "player": "JackeyLove",
-  "team": "TES",
-  "platform": "kr",
-  "riotId": "qweasdqweasdqw#KR1",
-  "ttp": true,
-  "note": "TTP Diamond II"
- },
- {
-  "player": "JackeyLove",
-  "team": "TES",
-  "platform": "na1",
-  "riotId": "zxczxzxczxczx#1111",
-  "ttp": true,
-  "note": "TTP Diamond II"
  }
 ]
