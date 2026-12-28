@@ -121,6 +121,12 @@
   "player": "Xun",
   "team": "BLG",
   "platform": "kr",
+  "riotId": "小胡来咯#924"
+ },
+ {
+  "player": "Xun",
+  "team": "BLG",
+  "platform": "kr",
   "riotId": "我累铜泥丸#小重o",
   "dpmPuuid": "XaD9XKbURoINK5gepuWgoALjmxheEQ5NVQBI57rNV0p-Qd51f4CLwsSVxLFnNXaYnlfOgG70u_MZwQ"
  },
@@ -191,60 +197,6 @@
   "platform": "kr",
   "riotId": "lingyo#6511",
   "dpmPuuid": "F3KAYC55QorqaA5yL9RREECR-k8uL75PoRGhj9B-JkSSlnA3ov_POmtlsjOAwyXf0MaFvbNf4pTslg"
- },
- {
-  "player": "HongQ",
-  "team": "JDG",
-  "platform": "kr",
-  "riotId": "junjiakule#1212",
-  "dpmPuuid": "-ECVquv56C2X96zoONlP7tSYiBrXNzucIO7dNix7aHB9euZwNmUczj5ObYWQm1XbUb7F_fJCCRNzew"
- },
- {
-  "player": "JiaQi",
-  "team": "IG",
-  "platform": "kr",
-  "riotId": "Whymesodiao#jiaq3",
-  "dpmPuuid": "kQxDsbYYRBeYsefAhTPAgvc0WyfOZYFIxqwrlZu-xGmh3VwQ2CbVu8qKR5MbnfegyPoGkWhGcAeF-w"
- },
- {
-  "player": "JiaQi",
-  "team": "IG",
-  "platform": "na1",
-  "riotId": "Whymesod1ao#Jiaq3",
-  "dpmPuuid": "KZGaJNp1okxPemv3mxUqcdZnTVOMNW9RLjh9juMWMQjvLgQoHWP1gY13jQL1kujbILfyleTY9Cnu2g"
- },
- {
-  "player": "ZUIAN",
-  "team": "TES",
-  "platform": "kr",
-  "riotId": "Pure Imagination#ZZZZZ",
-  "dpmPuuid": "NujVUtSab-xw5hdz01KtGWDKi5M-W-Usfl6sOvrbh28-UTH5H-i-Gbj0qLGcnln1h4QheFFLChAuqg"
- },
- {
-  "player": "fengyue",
-  "team": "NIP",
-  "platform": "kr",
-  "riotId": "fengyyyue#1106",
-  "dpmPuuid": "nh6dr7VSEy9pJbjErPNAbB045p0-v00oLAlk71zNBRiDjxTgRCRGbvOxGI1B0CecfpY160L2menDcw"
- },
- {
-  "player": "Junhao",
-  "team": "TT",
-  "platform": "kr",
-  "riotId": "Shylie#KR1",
-  "dpmPuuid": "OYkiM8CT2ziUZAkYjpCN93fU1nJyZRAApRMFZUfHpYgRQvL4JFkyRmN93GevSrFzTvdO58ncn0mRPw"
- },
- {
-  "player": "Xiaobai",
-  "team": "TES",
-  "platform": "na1",
-  "riotId": "Xiaobai#99999"
- },
- {
-  "player": "Poppy",
-  "team": "TES",
-  "platform": "na1",
-  "riotId": "Poppy0906#123"
  },
  {
   "player": "Creme",
@@ -369,13 +321,6 @@
   "team": "WBG",
   "platform": "kr",
   "riotId": "hush9#plz"
- },
- {
-  "player": "Shanks",
-  "team": "AL",
-  "platform": "kr",
-  "riotId": "xiangshen1#KR1",
-  "dpmPuuid": "krpqMaclrysIZvqbt0NJwTKvDL5OBCLE0HYs9x-TV0Vs_nembCRVu_KmVUiNI6LpwIrWcucRbuIWqA"
  },
  {
   "player": "Tian",
@@ -571,6 +516,60 @@
   "platform": "kr",
   "riotId": "ParisVan#不知名歌手",
   "dpmPuuid": "7S_YqWwC15TZZQDTEtOI6suruz4FUkF7tR2Jw1aiwUU44ZiT-42oOUa8BQLr79rQ1x1W0r3uhX5LCQ"
+ },
+ {
+  "player": "HongQ",
+  "team": "JDG",
+  "platform": "kr",
+  "riotId": "junjiakule#1212",
+  "dpmPuuid": "-ECVquv56C2X96zoONlP7tSYiBrXNzucIO7dNix7aHB9euZwNmUczj5ObYWQm1XbUb7F_fJCCRNzew"
+ },
+ {
+  "player": "JiaQi",
+  "team": "IG",
+  "platform": "kr",
+  "riotId": "Whymesodiao#jiaq3",
+  "dpmPuuid": "kQxDsbYYRBeYsefAhTPAgvc0WyfOZYFIxqwrlZu-xGmh3VwQ2CbVu8qKR5MbnfegyPoGkWhGcAeF-w"
+ },
+ {
+  "player": "JiaQi",
+  "team": "IG",
+  "platform": "na1",
+  "riotId": "Whymesod1ao#Jiaq3",
+  "dpmPuuid": "KZGaJNp1okxPemv3mxUqcdZnTVOMNW9RLjh9juMWMQjvLgQoHWP1gY13jQL1kujbILfyleTY9Cnu2g"
+ },
+ {
+  "player": "ZUIAN",
+  "team": "TES",
+  "platform": "kr",
+  "riotId": "Pure Imagination#ZZZZZ",
+  "dpmPuuid": "NujVUtSab-xw5hdz01KtGWDKi5M-W-Usfl6sOvrbh28-UTH5H-i-Gbj0qLGcnln1h4QheFFLChAuqg"
+ },
+ {
+  "player": "fengyue",
+  "team": "NIP",
+  "platform": "kr",
+  "riotId": "fengyyyue#1106",
+  "dpmPuuid": "nh6dr7VSEy9pJbjErPNAbB045p0-v00oLAlk71zNBRiDjxTgRCRGbvOxGI1B0CecfpY160L2menDcw"
+ },
+ {
+  "player": "Junhao",
+  "team": "TT",
+  "platform": "kr",
+  "riotId": "Shylie#KR1",
+  "dpmPuuid": "OYkiM8CT2ziUZAkYjpCN93fU1nJyZRAApRMFZUfHpYgRQvL4JFkyRmN93GevSrFzTvdO58ncn0mRPw"
+ },
+ {
+  "player": "Xiaobai",
+  "team": "TES",
+  "platform": "na1",
+  "riotId": "Xiaobai#99999"
+ },
+ {
+  "player": "Poppy",
+  "team": "TES",
+  "platform": "na1",
+  "riotId": "Poppy0906#123"
  },
  {
   "player": "sheer",
@@ -1036,16 +1035,16 @@
  {
   "player": "Canyon",
   "team": "GEN",
-  "platform": "na1",
-  "riotId": "Concrete jungle#USA",
-  "dpmPuuid": "oSH0p1SfWfsts92DlqGfi336EBA8L7IaW0T-Pbv1cA5HZAH9HGHV4z4Tej0XhrEDM0DaD9eeK_IL5g"
+  "platform": "kr",
+  "riotId": "JUGKlNG#kr",
+  "dpmPuuid": "Ak8whjsFXbFmgZuxTa3X0XbE5UQVR_Qaju6nsPAuhMQ7cLtv9ZKDtzX9oJ4q61HwAr7bI_PDBnj9OQ"
  },
  {
   "player": "Canyon",
   "team": "GEN",
-  "platform": "kr",
-  "riotId": "JUGKlNG#kr",
-  "dpmPuuid": "Ak8whjsFXbFmgZuxTa3X0XbE5UQVR_Qaju6nsPAuhMQ7cLtv9ZKDtzX9oJ4q61HwAr7bI_PDBnj9OQ"
+  "platform": "na1",
+  "riotId": "Concrete jungle#USA",
+  "dpmPuuid": "oSH0p1SfWfsts92DlqGfi336EBA8L7IaW0T-Pbv1cA5HZAH9HGHV4z4Tej0XhrEDM0DaD9eeK_IL5g"
  },
  {
   "player": "Zeka",
@@ -1060,6 +1059,13 @@
   "platform": "na1",
   "riotId": "DAZBEEE#777",
   "dpmPuuid": "Wwkm_dcGTRBhFCLbNy4yE0V5iqliNiX_SzozYSZy8b_g--bdOuftrU5PbtDthWvdpJmvwFmNPTCDzw"
+ },
+ {
+  "player": "Zeka",
+  "team": "HLE",
+  "platform": "kr",
+  "riotId": "Kiruru#kr7",
+  "dpmPuuid": "aQhaioomzduQdIoFqhD-4uxp2Uwuq6phuubzNm3ys8unguMFWUYyCoBOKkPs4WbLzkyPT-J_HkJZcw"
  },
  {
   "player": "Kiin",
@@ -1205,16 +1211,16 @@
  {
   "player": "Chovy",
   "team": "GEN",
-  "platform": "na1",
-  "riotId": "calm down#can",
-  "dpmPuuid": "n8WoqCEZrfkW1IiNOa_7TF4-l_SXlqeAMD6YJC3vyFLg4X_350tb9DUK5qj-eGmyS4wtaDWJx1XEIg"
+  "platform": "kr",
+  "riotId": "허거덩#0303",
+  "dpmPuuid": "bEXiRib3bm5qdwePVpc2z6bzlXYvBWK7cO55TqTw2NilvhH3Tigmb7JM9PAzMzPhyoPaTrIkpkCnlg"
  },
  {
   "player": "Chovy",
   "team": "GEN",
-  "platform": "kr",
-  "riotId": "허거덩#0303",
-  "dpmPuuid": "bEXiRib3bm5qdwePVpc2z6bzlXYvBWK7cO55TqTw2NilvhH3Tigmb7JM9PAzMzPhyoPaTrIkpkCnlg"
+  "platform": "na1",
+  "riotId": "calm down#can",
+  "dpmPuuid": "n8WoqCEZrfkW1IiNOa_7TF4-l_SXlqeAMD6YJC3vyFLg4X_350tb9DUK5qj-eGmyS4wtaDWJx1XEIg"
  },
  {
   "player": "Ruler",
@@ -1538,6 +1544,13 @@
   "dpmPuuid": "UaQ1QqgupjXWlBHlQi53fuDnpdbjSrMsuFLcX20QV_Ma28u7RbhescSP17vdWv6g94-DW9JlWbHSKg"
  },
  {
+  "player": "Shad0w",
+  "team": "CFO",
+  "platform": "kr",
+  "riotId": "FA06sup#7126",
+  "dpmPuuid": "rTcqoAGlIRWQSlXmL5EJTpVw7NXY5w2LUd7DCXYAj2lWmWNQupzwaMPH5DdceOQkDCrzFjMzx0Ba-Q"
+ },
+ {
   "player": "JunJia",
   "team": "JDG",
   "platform": "kr",
@@ -1695,18 +1708,18 @@
   "dpmPuuid": "nCrYjzQucFpTuQaenNWVyxfBcrs82mbI5yMNy2hO_3i0TWPaT1HmBQt3geDeUSOqT2D0awJAkeF2pw"
  },
  {
-  "player": "Fisher",
-  "team": "DFM",
-  "platform": "kr",
-  "riotId": "BYEBYEBYE#13579",
-  "dpmPuuid": "uj3zp18pe6_fTTJSmP6SWd7KsB00iao0d2sQVxdTktsOg8poWJqqbirlxmX1f5xmb_efgUQBEDH-Vw"
- },
- {
   "player": "Aria",
   "team": "SHG",
   "platform": "kr",
   "riotId": "뿡치타#0716",
   "dpmPuuid": "jsvJJIx-JtC-0jdi95zNJJeYXQmVjXR85oM7wio99PV5nlr1LJgcAuBYT0mul0c77uceqDRgNf7ULg"
+ },
+ {
+  "player": "Fisher",
+  "team": "DFM",
+  "platform": "kr",
+  "riotId": "BYEBYEBYE#13579",
+  "dpmPuuid": "uj3zp18pe6_fTTJSmP6SWd7KsB00iao0d2sQVxdTktsOg8poWJqqbirlxmX1f5xmb_efgUQBEDH-Vw"
  },
  {
   "player": "TheShy",
@@ -2834,19 +2847,6 @@
  {
   "player": "Zeka",
   "team": "HLE",
-  "platform": "kr",
-  "riotId": "Kiruru#kr7",
-  "dpmPuuid": "aQhaioomzduQdIoFqhD-4uxp2Uwuq6phuubzNm3ys8unguMFWUYyCoBOKkPs4WbLzkyPT-J_HkJZcw",
-  "dpmSeen": "2026-12-26",
-  "dpmRank": {
-   "tier": "DIAMOND",
-   "rank": "II",
-   "lp": 95
-  }
- },
- {
-  "player": "Zeka",
-  "team": "HLE",
   "platform": "euw1",
   "riotId": "Dkdldb#516",
   "dpmPuuid": "1igSQTDQIZJHjISjP-bEUpe_oTbFmrYNAY4KDK2T6XD2O5klxcxYlv9jYKD-714c5ZOlw-X6_Nd2_w",
@@ -3271,13 +3271,6 @@
   "dpmPuuid": "IIoRugguxCOlYCPwVvpE2hdtLcfqUi6eJSJUJgMavjR__IlDvT4rZi6mdU7UCsRWkL-QgfSrUD1kjQ",
   "dpmRank": null,
   "dpmSeen": "2026-12-26"
- },
- {
-  "player": "Shad0w",
-  "team": "CFO",
-  "platform": "kr",
-  "riotId": "FA06sup#7126",
-  "dpmPuuid": "rTcqoAGlIRWQSlXmL5EJTpVw7NXY5w2LUd7DCXYAj2lWmWNQupzwaMPH5DdceOQkDCrzFjMzx0Ba-Q"
  },
  {
   "player": "Shad0w",
@@ -15308,5 +15301,21 @@
    "lp": 882
   },
   "dpmSeen": "2026-12-26"
+ },
+ {
+  "player": "JackeyLove",
+  "team": "TES",
+  "platform": "kr",
+  "riotId": "qweasdqweasdqw#KR1",
+  "ttp": true,
+  "note": "TTP Diamond II"
+ },
+ {
+  "player": "JackeyLove",
+  "team": "TES",
+  "platform": "na1",
+  "riotId": "zxczxzxczxczx#1111",
+  "ttp": true,
+  "note": "TTP Diamond II"
  }
 ]
