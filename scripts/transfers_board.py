@@ -338,14 +338,42 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
     #     Tenures.IsCurrent × 加入那筆 RosterChanges 的職稱／狀態。Players.Role 只有 Coach／Analyst 兩種、Team 欄常沒跟上
     #     （TL Annibal 是 Business Analyst、SR Nulu 根本不在 SR 名單、kkOma 休假 inactive、SR 漏了路線教練 Selfie）
     try:
-        tstaff, allcur = staff_tenures(cargo, teams)
+        tstaff, allcur, tnew = staff_tenures(cargo, teams)
         for tm in teams:
             cur.setdefault(tm, {})["COACH"] = tstaff.get(tm, [])
             for _, pg, *_ in tstaff.get(tm, []):
                 team_of[key(pg)] = tm   # Players.Team 常沒跟上 ⇒ 教練的現任隊以 Tenures 為準（新人判定、原隊都靠它）
     except Exception as e:   # 查不到就退回 Players
         print(f"   教練現任名單（Tenures）查詢失敗，退回 Players：{type(e).__name__} {str(e)[:100]}")
-        tstaff, allcur = None, {}
+        tstaff, allcur, tnew = None, {}, []
+    # ②c 改過名的選手：加入紀錄用一個名字、選手頁用另一個（2026-12-29 每日檢視：VCS NGU 的輔助，異動紀錄與出賽都記 Bunn、選手頁是 Seebulabu
+    #     ⇒ 頁上那個名字最後一筆是 2025 離隊，整個人從表上消失）。只認「轉址過去的那一頁就在同一隊」的；認到就讓後面每個查詢兩個名字都查、回來統一成頁名
+    alias = {}
+    try:
+        nw = [x for x in tnew if (x.get("dj") or "") >= since and x["tm"] in teams and key(x["p"]) not in team_of]
+        nms_ = sorted({str(x["p"]) for x in nw})[:40]   # 平常 0～2 個
+        if nms_:
+            for y in cargo({"tables": "PlayerRedirects=PR,Players=P", "join_on": "PR.OverviewPage=P.OverviewPage", "fields": "PR.AllName=an,P.OverviewPage=pg",
+                            "where": "PR.AllName IN " + _in(nms_), "limit": "500", "format": "json"}):
+                if any(str(x["p"]) == str(y.get("an")) and team_of.get(key(y.get("pg"))) == x["tm"] for x in nw):
+                    alias[str(y["an"])] = str(y["pg"])
+    except Exception as e:
+        print(f"   改名選手查詢失敗（略過）：{type(e).__name__} {str(e)[:100]}")
+    if alias:
+        print("   改過名、照選手頁認人：" + "、".join(f"{a_} → {b_}" for a_, b_ in alias.items()))
+        _c_al = cargo
+
+        def cargo(q):
+            w_ = q.get("where") or ""
+            for a_, b_ in alias.items():
+                w_ = re.sub(r'([(,]\s*)"' + re.escape(b_) + '"', lambda m: m.group(0) + ',"' + a_ + '"', w_)
+            r_ = _c_al({**q, "where": w_} if q.get("where") else q)
+            for x in r_ or []:
+                if isinstance(x, dict) and x.get("p") in alias:
+                    x["p"] = alias[x["p"]]
+            return r_
+        for a_, b_ in alias.items():
+            allcur.setdefault(team_of[key(b_)], set()).add(key(b_))
     try:
         played = played_set(cargo, year, teams)
     except Exception as e:
@@ -786,6 +814,8 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
                     e["ro"] = ros[0]   # 前端：合約還在才上綠色；ro＝最新一則
                     if len(ros) > 1:
                         e["ros"] = ros[:3]   # 最多三支傳聞隊伍（新的在前）
+                if pg in alias.values():
+                    e["_al"] = [a_ for a_, b_ in alias.items() if b_ == pg]   # 舊名／新名：attach_tenures 掛效力時一起比，用完拿掉
                 cell.append(e)
             have = {key(e["p"]) for e in cell} | {key(e["n"]) for e in cell}
             for rmr in rumor.get((tkey(tm), rr), []):
@@ -1702,7 +1732,8 @@ def staff_tenures(cargo, teams):
     for x in rows:
         if x.get("p") is not None:
             allcur.setdefault(x["tm"], set()).add(key(str(x["p"])))
-    return out, allcur
+    lanes = [x for x in rows if x.get("p") and x.get("ro") in ("Top", "Jungle", "Mid", "Bot", "Support") and str(x.get("st") or "").lower() != "inactive"]
+    return out, allcur, lanes
 
 
 def stints(evs):

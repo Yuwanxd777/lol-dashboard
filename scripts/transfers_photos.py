@@ -742,6 +742,8 @@ def attach_tenures(board, rows):
                 #   前端對傳聞的人只寫「曾任」（已結束的段落），不寫效力、也不算進「回歸」判定
                 pg = str(e.get("p") or e.get("n") or "")
                 seg = by_page.get(pg.replace("_", " ").lower()) or by_id.get(_k(pg)) or by_id.get(_k(e.get("n") or ""))
+                for a_ in e.pop("_al", []):   # 改過名的人：另一個名字底下的效力也算（NGU Seebulabu＝Bunn，2026-12-29）
+                    seg = (seg or []) + (by_page.get(a_.lower()) or by_id.get(_k(a_)) or [])
                 if seg:
                     e["tn"] = sorted(seg)
                     n += 1
