@@ -521,6 +521,12 @@
   "player": "HongQ",
   "team": "JDG",
   "platform": "kr",
+  "riotId": "FA 06 top#TOP"
+ },
+ {
+  "player": "HongQ",
+  "team": "JDG",
+  "platform": "kr",
   "riotId": "junjiakule#1212",
   "dpmPuuid": "-ECVquv56C2X96zoONlP7tSYiBrXNzucIO7dNix7aHB9euZwNmUczj5ObYWQm1XbUb7F_fJCCRNzew"
  },
@@ -927,13 +933,6 @@
   "platform": "kr",
   "riotId": "Black#294",
   "dpmPuuid": "tLP4JksECFajHgtps_L5ZMFhZi4K99WvLvP-088b4x46MFOMpa3celegru1nuSUCEP7yUxTdnujG6Q"
- },
- {
-  "player": "Kanavi",
-  "team": "HLE",
-  "platform": "na1",
-  "riotId": "Lillie#397",
-  "dpmPuuid": "bFdyW0P8HveZ66QXtveVZPu3AoyaIfncVkfbwAkrCPdlN0izUzl6vi1cYGGDd3mJ8vfLubzOP6hJ2w"
  },
  {
   "player": "Smash",
@@ -1594,13 +1593,6 @@
   "dpmPuuid": "3Ag-j6cQDUGOq2wzcSqUiymUKJ3r679QP1nqjr6GipjRtA6sgAzGLfS5reC0oWd7kPz4Mm-dZRSErA"
  },
  {
-  "player": "Rest",
-  "team": "CFO",
-  "platform": "na1",
-  "riotId": "qwdfa#usa1",
-  "dpmPuuid": "z8Ji0PUdDCFyHXsT-EtuiSbaeY_xDiAUjOCahf0OjfWUHf4MOoeSFkd8S3cDFc7DdTQqNcHNPklVKQ"
- },
- {
   "player": "Pout",
   "team": "CFO",
   "platform": "na1",
@@ -1720,6 +1712,13 @@
   "platform": "kr",
   "riotId": "뿡치타#0716",
   "dpmPuuid": "jsvJJIx-JtC-0jdi95zNJJeYXQmVjXR85oM7wio99PV5nlr1LJgcAuBYT0mul0c77uceqDRgNf7ULg"
+ },
+ {
+  "player": "Rest",
+  "team": "CFO",
+  "platform": "na1",
+  "riotId": "qwdfa#usa1",
+  "dpmPuuid": "z8Ji0PUdDCFyHXsT-EtuiSbaeY_xDiAUjOCahf0OjfWUHf4MOoeSFkd8S3cDFc7DdTQqNcHNPklVKQ"
  },
  {
   "player": "Fisher",
@@ -15299,21 +15298,5 @@
    "lp": 882
   },
   "dpmSeen": "2026-12-26"
- },
- {
-  "player": "JackeyLove",
-  "team": "TES",
-  "platform": "kr",
-  "riotId": "qweasdqweasdqw#KR1",
-  "ttp": true,
-  "note": "TTP Diamond II"
- },
- {
-  "player": "JackeyLove",
-  "team": "TES",
-  "platform": "na1",
-  "riotId": "zxczxzxczxczx#1111",
-  "ttp": true,
-  "note": "TTP Diamond II"
  }
 ]
