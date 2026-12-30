@@ -1294,9 +1294,31 @@ def build(cargo, year, since, sheep, extra=None, wiki=None, exclude=(), farewell
             _mp = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "transfers_fa_manual.json")
             if _os.path.exists(_mp):
                 onb = {key(e.get("p") or e["n"]) for x in out for L in x["r"].values() for e in L if not e.get("r")}
-                for m_ in json.load(io.open(_mp, encoding="utf-8")):
+                man_ = json.load(io.open(_mp, encoding="utf-8"))
+                # 2026-12-31：列進名單之後 wiki 又記了「加入某隊」（陣容表沒列的隊也算）⇒ 已經有隊，不再列 FA
+                #   （使用者 2026-12-03「除非已經有宣佈去哪隊的才不用放入FA」；Azhi、Orca → SillySilly Gaming）。查不到就照列。
+                got_ = set()
+                try:
+                    lastd_, lastj_ = {}, {}
+                    for y in cargo({"tables": "RosterChanges", "fields": "Date_Sort=d,Player=p,Direction=dir", "limit": "500", "format": "json",
+                                    "where": "RosterChanges.Player IN " + _in(sorted({m_.get("p") or m_["n"] for m_ in man_})) +
+                                             f' AND RosterChanges.Date_Sort>="{year}-08-01"'}):
+                        ky_, dy_ = key(y["p"]), str(y.get("d") or "")[:10]
+                        lastd_[ky_] = max(lastd_.get(ky_, ""), dy_)
+                        if y.get("dir") == "Join":
+                            lastj_[ky_] = max(lastj_.get(ky_, ""), dy_)
+                    for m_ in man_:
+                        ky_ = key(m_.get("p") or m_["n"])
+                        d0_ = min([t_["d"][:10] for t_ in m_.get("tips") or [] if t_.get("d")] or ["9999"])   # 沒寫日期的（退役者）不動
+                        if lastj_.get(ky_) and lastj_[ky_] == lastd_[ky_] and lastj_[ky_] >= d0_ and not m_.get("ret"):
+                            got_.add(ky_)
+                except Exception as e:
+                    print(f"   手動自由人查去向失敗（照列）：{type(e).__name__}")
+                if got_:
+                    print("   手動自由人已有隊、不列：" + "、".join(m_["n"] for m_ in man_ if key(m_.get("p") or m_["n"]) in got_))
+                for m_ in man_:
                     k_ = key(m_.get("p") or m_["n"])
-                    if k_ in onb or k_ in seen_ or m_.get("rr") not in LANES + ["COACH"]:
+                    if k_ in got_ or k_ in onb or k_ in seen_ or m_.get("rr") not in LANES + ["COACH"]:
                         continue
                     seen_.add(k_)
                     e = {"n": m_["n"], "p": m_.get("p") or m_["n"], "fa": 1, "from": ""}
