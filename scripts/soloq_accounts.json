@@ -126,13 +126,6 @@
  {
   "player": "Xun",
   "team": "BLG",
-  "platform": "kr",
-  "riotId": "我累铜泥丸#小重o",
-  "dpmPuuid": "XaD9XKbURoINK5gepuWgoALjmxheEQ5NVQBI57rNV0p-Qd51f4CLwsSVxLFnNXaYnlfOgG70u_MZwQ"
- },
- {
-  "player": "Xun",
-  "team": "BLG",
   "platform": "na1",
   "riotId": "xxxzz#8988",
   "dpmPuuid": "2hm4IqTCuEyLPlNE712yHdPY-mETFTZtkwJmELiGSTkHx38HVm6EW9f6-Ft4CO3Qf-MnNu2NK5wakA"
@@ -507,8 +500,7 @@
   "player": "Moham",
   "team": "WBG",
   "platform": "kr",
-  "riotId": "퍼스트 펭귄#정재훈",
-  "dpmPuuid": "_ljia3gUyfZdoNv-0oFhz18LgQ1N90W51hgd3lLUy610zxuGz2eF-1rLHZwUE7-BA4Z5fR8Zhd839g"
+  "riotId": "WE Moham#60E"
  },
  {
   "player": "Yxl",
@@ -938,15 +930,15 @@
   "player": "Smash",
   "team": "DK",
   "platform": "kr",
-  "riotId": "Smash#KR2",
-  "dpmPuuid": "4lI0SWNDeBPcnLKT96kYRbA_Ubq1fKzcw45esuP-lSO8_sKBSkGHX99haGUm6UMpY1WJ7exgbDirRA"
+  "riotId": "DK Smash#KR7",
+  "dpmPuuid": "muwYhfHQqxNEzRYNh4eFSFh5K3_ctIMfm4w7xee6xxi3VN7ThgOn2F02cK6WslSqpr2yG0dPwpBtIQ"
  },
  {
   "player": "Smash",
   "team": "DK",
   "platform": "kr",
-  "riotId": "DK Smash#KR7",
-  "dpmPuuid": "muwYhfHQqxNEzRYNh4eFSFh5K3_ctIMfm4w7xee6xxi3VN7ThgOn2F02cK6WslSqpr2yG0dPwpBtIQ"
+  "riotId": "Smash#KR2",
+  "dpmPuuid": "4lI0SWNDeBPcnLKT96kYRbA_Ubq1fKzcw45esuP-lSO8_sKBSkGHX99haGUm6UMpY1WJ7exgbDirRA"
  },
  {
   "player": "Smash",
@@ -1020,13 +1012,6 @@
  {
   "player": "Gumayusi",
   "team": "HLE",
-  "platform": "na1",
-  "riotId": "Know my name#9999",
-  "dpmPuuid": "SFlArx1CbqL2TT1yAmsAniO0Lgu-9VfR9Q0Gd4fV7OM2ANf8Mjnr7KtEiPmogZor1YWfmd8iHkCaNw"
- },
- {
-  "player": "Gumayusi",
-  "team": "HLE",
   "platform": "kr",
   "riotId": "thsorre#2830",
   "dpmPuuid": "EVXcMgumAGGhJ8xgs0vKU_nWUm6XR1WfldMmVRud1d7jG4nph-bkbcGK0mtByMJXY7SGx2u4sSFecg"
@@ -1051,13 +1036,6 @@
   "platform": "kr",
   "riotId": "suis#kr7",
   "dpmPuuid": "0UnkIwuY5FopC4Rb4crqcvqp6yvsd4GaNGISmjWz50yBofOPdXIZfLPIFLv2o_KxSgzPn3jJEG1-rw"
- },
- {
-  "player": "Zeka",
-  "team": "HLE",
-  "platform": "na1",
-  "riotId": "DAZBEEE#777",
-  "dpmPuuid": "Wwkm_dcGTRBhFCLbNy4yE0V5iqliNiX_SzozYSZy8b_g--bdOuftrU5PbtDthWvdpJmvwFmNPTCDzw"
  },
  {
   "player": "Zeka",
@@ -1268,6 +1246,12 @@
   "team": "GEN",
   "platform": "kr",
   "riotId": "테리지노사우루스#KR1"
+ },
+ {
+  "player": "Duke",
+  "team": "GEN",
+  "platform": "kr",
+  "riotId": "Duke#KR123"
  },
  {
   "player": "Nova",
