@@ -9,6 +9,12 @@
  {
   "player": "TheShy",
   "team": "IG",
+  "platform": "kr",
+  "riotId": "은여하#1103"
+ },
+ {
+  "player": "TheShy",
+  "team": "IG",
   "platform": "na1",
   "riotId": "dkdlwlghkdlxld#1019",
   "dpmPuuid": "02lDyIMMjcnkB-EhXDPj0xIf_X3KKyyztN4wQMQCmdAt1ILrJGJbUKhlRpUE9-BGpuBC-xiP6Wp8cw"
@@ -793,13 +799,6 @@
  {
   "player": "Zeus",
   "team": "HLE",
-  "platform": "na1",
-  "riotId": "Austin#lll",
-  "dpmPuuid": "dH-vnOC4ks8PfD474PSbEov8CbC-a_DoqBx32MXzkQmy8HCL6gDT5GS3TvnhPkYy5JIP8GsxqV0hWg"
- },
- {
-  "player": "Zeus",
-  "team": "HLE",
   "platform": "kr",
   "riotId": "asqwzx#lll",
   "dpmPuuid": "zvkRD-neZBVMhumfyRUfIEhULgfW6Ry2GLYBtCuaLAMsoqENgPfGHsBRw2lOZ_57WTibVdvWdj14bQ"
@@ -929,15 +928,15 @@
   "player": "Smash",
   "team": "DK",
   "platform": "kr",
-  "riotId": "DK Smash#KR7",
-  "dpmPuuid": "muwYhfHQqxNEzRYNh4eFSFh5K3_ctIMfm4w7xee6xxi3VN7ThgOn2F02cK6WslSqpr2yG0dPwpBtIQ"
+  "riotId": "Smash#KR2",
+  "dpmPuuid": "4lI0SWNDeBPcnLKT96kYRbA_Ubq1fKzcw45esuP-lSO8_sKBSkGHX99haGUm6UMpY1WJ7exgbDirRA"
  },
  {
   "player": "Smash",
   "team": "DK",
   "platform": "kr",
-  "riotId": "Smash#KR2",
-  "dpmPuuid": "4lI0SWNDeBPcnLKT96kYRbA_Ubq1fKzcw45esuP-lSO8_sKBSkGHX99haGUm6UMpY1WJ7exgbDirRA"
+  "riotId": "DK Smash#KR7",
+  "dpmPuuid": "muwYhfHQqxNEzRYNh4eFSFh5K3_ctIMfm4w7xee6xxi3VN7ThgOn2F02cK6WslSqpr2yG0dPwpBtIQ"
  },
  {
   "player": "Smash",
