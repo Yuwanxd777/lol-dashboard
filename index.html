@@ -21217,7 +21217,7 @@ const show=Math.min(V.rankShow||100, games.length); // 先列前 100，其餘按
       ${TAB_HELP["積分"]?`<button id="fHelp" class="sqbtn helpBtn" title="${T("本頁說明")}">ℹ</button>`:""}</div>
       ${dailyMode
         ? `<div class="card" id="dlyWrap"><h2>📅 ${LANG==="en"?"Recent ranked games":"近期積分戰況"} <span class="sub" id="dlyHdSub"></span> <span style="flex:1"></span>${_dayCtl(true)}</h2><div id="dailyBox"></div></div>`
-        : `<div class="card"><h2>🏆 ${T("積分")} <span class="sub">${LANG==="en"?"solo queue ranked, highest first | click a column to sort":"單雙排積分，高到低｜點欄位名排序"}</span> <span class="sub">·&nbsp;${LANG==="en"?"per-game / score / champ-pool data from":"逐場・評分・角色池資料來源"} <a href="https://dpm.lol" target="_blank" rel="noopener" style="color:var(--lnk)">dpm.lol</a></span><span style="flex:1"></span>${_dayCtl(false)}</h2><div id="rankTbl"></div></div>`}`;
+        : `<div class="card"><h2>🏆 ${T("積分")} <span class="sub">${LANG==="en"?"solo queue ranked, highest first | click a column to sort":"單雙排積分，高到低｜點欄位名排序"}</span> <span class="sub">·&nbsp;${LANG==="en"?"per-game data: Riot API (2026-12-26 on, no score); earlier:":"逐場資料：Riot API（2026/12/26 起，沒有評分），之前為"} <a href="https://dpm.lol" target="_blank" rel="noopener" style="color:var(--lnk)">dpm.lol</a></span><span style="flex:1"></span>${_dayCtl(false)}</h2><div id="rankTbl"></div></div>`}`;
     {const dl=document.getElementById("rankQdl");   // 建議清單：戰隊(依選手數多→少、說明=全名 → 打全名也會浮出)＋選手(依場數多→少)
      if(dl&&SD&&Array.isArray(SD.players)&&SD.players.length){
        const FB=window._RANKQ_FULL||(window._RANKQ_FULL=(()=>{const m={}; try{ [...new Set(GAMES.flatMap(o=>[o.raw[C.blue_teamname],o.raw[C.red_teamname]]))].forEach(t=>{const ab=tAb(t); if(ab)(m[ab]=m[ab]||[]).push(t);}); }catch(e){} return m;})());
@@ -21410,7 +21410,7 @@ const show=Math.min(V.rankShow||100, games.length); // 先列前 100，其餘按
         {k:"LP",lb:LANG==="en"?"LP":"分數",sv:r=>r.found?(r.lp||0):null,cell:r=>r._score>=0&&r.lp!=null?`<span class="num">${r.lp}</span>`:"—"},
         {k:"_games",lb:LANG==="en"?"Games (W-L)":"場數(勝-敗)",sv:r=>r._g,cell:r=>r._g?`<span class="num">${r._g}</span> <span class="meta">(${r._gw}-${r._g-r._gw})</span>`:"—"},
         {k:"_wr",lb:LANG==="en"?"Win%":"勝率",sv:r=>r._wr,cell:r=>r._wr!=null?Math.round(r._wr*100)+"%":"—"},
-        {k:"_sc7",lb:_rngLb()+(LANG==="en"?" score":"評分"),sv:r=>(r._n7!=null||r._sc7!=null)?(r._n7||0)*1000+(r._sc7||0):null,cell:r=>r._sc7!=null?`<b style="color:${scoreCol7(r._sc7)}">${r._sc7}</b>${(r._w7!=null&&r._n7!=null)?` <span class="meta">(${r._w7}${LANG==="en"?"W":"勝"}${r._n7-r._w7}${LANG==="en"?"L":"敗"})</span>`:""}`:`<span class="meta">—</span>`},
+        {k:"_sc7",lb:_rngLb()+(LANG==="en"?" score":"評分"),sv:r=>(r._n7!=null||r._sc7!=null)?(r._n7||0)*1000+(r._sc7||0):null,cell:r=>(r._sc7!=null||r._n7>0)?`${r._sc7!=null?`<b style="color:${scoreCol7(r._sc7)}">${r._sc7}</b>`:`<span class="meta">–</span>`}${(r._w7!=null&&r._n7!=null)?` <span class="meta">(${r._w7}${LANG==="en"?"W":"勝"}${r._n7-r._w7}${LANG==="en"?"L":"敗"})</span>`:""}`:`<span class="meta">—</span>`},
         {k:"_kda7",lb:_rngLb()+(LANG==="en"?" KDA":"KDA"),sv:r=>r._kda7,cell:r=>r._kda7!=null?`<span class="num">${r._kda7}</span>`:`<span class="meta">—</span>`},
         {k:"last10",lb:LANG==="en"?"Last 10 champs":"最近十場",sort:false,cell:r=>{const l=r._last10||[]; if(!l.length)return `<span class="meta">—</span>`;
           return `<span class="soloChamps" data-rid="${esc(r._pk||"")}" style="display:inline-flex;gap:2px;flex-wrap:nowrap">${l.map(c=>champIco(c,24)).join("")}</span>`;}},
