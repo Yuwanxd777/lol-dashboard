@@ -1,1 +1,1 @@
-window.PRED_LIVE={"year":2027,"at":"2027-01-01 22:10","games":0,"cs":[],"mvp":[],"series":[],"next":[]};
+window.PRED_LIVE={"year":2027,"at":"2027-01-02 10:13","games":0,"cs":[],"mvp":[],"series":[],"next":[]};
