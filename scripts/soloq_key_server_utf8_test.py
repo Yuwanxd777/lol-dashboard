@@ -29,11 +29,10 @@ except Exception:
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 REAL = os.path.join(HERE, "soloq_key_server.py")
 OLD_COMMIT = "ee1a142e"   # 修之前最後一版
-CHILDREN = ["fetch_soloq.py", "fetch_soloq_auto.py", "fetch_soloq_update.py", "fetch_soloq_year.py",
+CHILDREN = ["fetch_soloq.py", "fetch_soloq_auto.py", "fetch_soloq_riot.py",
             "clean_soloq_matches.py", "build_soloq_index.py", "build_soloq_builds.py"]
 REFRESH_ORDER = [("fetch_soloq_auto.py", []),
-                 ("fetch_soloq_update.py", ["--changed", "--no-rebuild", "--batch"]),
-                 ("fetch_soloq_year.py", ["--missing", "--no-rebuild"]),
+                 ("fetch_soloq_riot.py", ["--no-rebuild", "--max-min", "25"]),
                  ("clean_soloq_matches.py", ["--apply"]),
                  ("build_soloq_index.py", []),
                  ("build_soloq_builds.py", [])]
@@ -150,9 +149,9 @@ def suite(target, label):
         print(" A. run_refresh（環境沒有任何 PYTHON*）")
         ck(rc == 0 and res is not None, "驅動程式跑完（rc=%s）" % rc)
         ck(res is not None and in_sb(os.path.join(sb, "scripts"), res["HERE"]) and in_sb(sb, res["ROOT"]), "模組的 HERE／ROOT 都在沙盒裡")
-        ck(len(marks) == 6 and "fetch_soloq.py" not in marks, "起了 6 支（不含 fetch_soloq.py；實際 %d）" % len(marks))
+        ck(len(marks) == 5 and "fetch_soloq.py" not in marks, "起了 5 支（不含 fetch_soloq.py；實際 %d）" % len(marks))
         order = [n for n, _ in sorted(((n, d["seq"]) for n, d in marks.items()), key=lambda x: x[1])]
-        ck(order == [n for n, _ in REFRESH_ORDER], "順序＝牌位→逐場→補新人→對帳→索引→出裝")
+        ck(order == [n for n, _ in REFRESH_ORDER], "順序＝牌位→逐場→對帳→索引→出裝")
         for name, argv in REFRESH_ORDER:
             d = marks.get(name) or {}
             ck(d.get("argv") == argv, "%s 參數 %s" % (name, argv))
@@ -165,14 +164,14 @@ def suite(target, label):
         log = (res or {}).get("ST", {}).get("log", "")
         ck((res or {}).get("ST", {}).get("ok") is True, "ST.ok＝True")
         ck("UnicodeEncodeError" not in log and "Traceback" not in log, "彈窗日誌沒有 UnicodeEncodeError／Traceback")
-        ck(log.count("✅ ✓ ⏱ ♻ ⏭") == 6, "彈窗日誌裡六行符號原樣收到（%d）" % log.count("✅ ✓ ⏱ ♻ ⏭"))
+        ck(log.count("✅ ✓ ⏱ ♻ ⏭") == 5, "彈窗日誌裡五行符號原樣收到（%d）" % log.count("✅ ✓ ⏱ ♻ ⏭"))
         ck("exit" not in log, "彈窗日誌沒有「⚠ … exit N」")
         ck((res or {}).get("ST", {}).get("busy") is False and (res or {}).get("ST", {}).get("done") is True, "busy=False／done=True")
     finally:
         shutil.rmtree(sb, ignore_errors=True)
 
     # ── B：其中一步真的失敗（exit 3）⇒ ok=False、後面照跑（不是「永遠綠」）──
-    sb = make_sandbox(target, rc={"fetch_soloq_update.py": 3})
+    sb = make_sandbox(target, rc={"fetch_soloq_riot.py": 3})
     try:
         rc, out, res, marks = run(sb, "refresh")
         print(" B. run_refresh，逐場那步 exit 3")
@@ -180,7 +179,7 @@ def suite(target, label):
         ck((res or {}).get("ST", {}).get("ok") is False, "ST.ok＝False")
         ck("逐場（只抓有動的） exit 3" in log, "日誌有「⚠ 逐場（只抓有動的） exit 3」")
         ck(log.count(" exit ") == 1, "只有那一步被標失敗（%d）" % log.count(" exit "))
-        ck(len(marks) == 6 and all(d["printed"] for d in marks.values()), "六支都有起、都印得出來")
+        ck(len(marks) == 5 and all(d["printed"] for d in marks.values()), "五支都有起、都印得出來")
     finally:
         shutil.rmtree(sb, ignore_errors=True)
 
@@ -206,7 +205,7 @@ def suite(target, label):
     try:
         rc, out, res, marks = run(sb, "refresh", {"PYTHONUTF8": "0"})
         print(" D. run_refresh，外層環境 PYTHONUTF8=0")
-        ck(len(marks) == 6 and all(d.get("utf8_mode") == 1 for d in marks.values()), "六支子程序仍是 utf8_mode=1")
+        ck(len(marks) == 5 and all(d.get("utf8_mode") == 1 for d in marks.values()), "五支子程序仍是 utf8_mode=1")
         ck((res or {}).get("ST", {}).get("ok") is True, "ST.ok＝True")
     finally:
         shutil.rmtree(sb, ignore_errors=True)
@@ -231,7 +230,7 @@ def control():
         sb = make_sandbox(oldp)
         try:
             rc, out, res, marks = run(sb, "refresh")
-            ck(len(marks) == 6 and all(d.get("utf8_mode") == 0 for d in marks.values()), "舊版：六支子程序 utf8_mode=0（測得出新舊）")
+            ck(len(marks) == 4 and all(d.get("utf8_mode") == 0 for d in marks.values()), "舊版：四支子程序（逐場、補新人 2027-01-02 換掉，沙盒沒放） utf8_mode=0（測得出新舊）")
             acp = locale.getpreferredencoding(False).lower() if not sys.flags.utf8_mode else None
             probe = subprocess.run([sys.executable, "-c", "import locale;print(locale.getpreferredencoding(False))"],
                                    env={k: v for k, v in os.environ.items() if not k.upper().startswith("PYTHON")},

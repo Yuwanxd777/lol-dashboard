@@ -1992,6 +1992,8 @@ def dpm_fuse_block(text):
 
 def dpm_fuse_state(text):
     """'fail'（熔斷）／'ok'（有跑批次預抓、沒熔斷）／None（這班沒跑這步，或沒走到預抓）。"""
+    if text and "⏱ Riot 逐場：完成" in text:   # 2027-01-02 起逐場改走 Riot 官方 API（fetch_soloq_riot）
+        return "ok"
     blk = dpm_fuse_block(text)
     if blk is None:
         return None

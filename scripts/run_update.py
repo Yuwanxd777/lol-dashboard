@@ -146,7 +146,9 @@ PLAN = [
     # 理由（實測）：逐場每位 ~1.4 秒（Playwright 開真 Chrome 過 Cloudflare），431 位＝10 分鐘，
     # **而且沒人打過也要花滿 10 分鐘**；牌位是普通 HTTP、回應本來就帶 wins/losses
     # ⇒ 讓便宜的先跑、用「勝敗場數有沒有變」這個權威訊號決定貴的要抓誰。
-    ("⑤ 積分：帳號（循序）", [S("fetch_dpm_soloq_accounts", "--apply")]),
+    # 2027-01-02：dpm 從 2026-12-26 22:00 起明確封鎖（Cloudflare「you have been blocked」）⇒ 不再問、也不繞過。
+    #   拿掉三步：fetch_dpm_soloq_accounts --apply（⑤ 帳號）、resolve_obgg_dpmpuuid（⑤b）、fetch_soloq_year --missing（⑤e）；
+    #   ⑤d 從 fetch_soloq_update 換成 fetch_soloq_riot（Riot 官方 match-v5）。帳號來源剩 OBGG（③）＋人工＋TTP。哪天 dpm 開放了照這段加回來。
     # ⑤a 人工釘住的帳號：**一定要排在帳號那兩步之後**（③ 的 fetch_obgg_accounts 與 ⑤ 的
     #    fetch_dpm_soloq_accounts 都會整份重寫 soloq_accounts.json，先加會被洗掉），
     #    而且要排在 ⑤b 之前——這樣新號當班就能補到 dpmPuuid、⑤c 的牌位也抓得到。
@@ -154,7 +156,6 @@ PLAN = [
     ("⑤a 人工帳號（循序）", [S("apply_manual_accounts")]),
     # ⑤a2 TTP（trackingthepros.com 選手頁）補帳號：只查稽核有問題的選手、頁面快取 3 天；同 ⑤a 只加不刪（使用者 2026-10-18）
     ("⑤a2 TTP 帳號（循序）", [S("fetch_ttp_accounts")]),
-    ("⑤b 解 puuid", [S("resolve_obgg_dpmpuuid")]),
     # 2026-09-09 #72：label_pending（BP 待標樣本入佇列，22:00 那班 26.0s、⑥ 的長桿）搬來跟牌位並行。
     #   它讀 data/data_YYYY.js（② 寫完）＋ team_abbr_wiki.js（④ build_league_struct 與 ⑤ fetch_dpm_soloq_accounts
     #   會改寫 ⇒ 不能再往前放）、只寫 scripts/bplive/variants/_autoq/；fetch_soloq_auto 讀寫 soloq.js／
@@ -194,8 +195,7 @@ PLAN = [
     # --rl-waits（2026-11-02 #2437）：整批 429 分鐘級等待後再問，不要 14 秒就熔斷整班；拿掉旗標＝回到舊行為。
     # #2462 加第五段 300（最多共 15 分鐘，低於逐步逾時 1800s）：11-02 22:00 第一次實測，第三次重問（約 22:10）仍 429、
     # 第四次（約 22:14）才過，舊預算在最後一次才過、沒有餘裕；再長就白等到熔斷，也只多花這 5 分鐘。
-    ("⑤d 逐場（貴，只抓有動的）", [S("fetch_soloq_update", "--changed", "--no-rebuild", "--batch", "--rl-waits", "60,120,180,240,300")]),
-    ("⑤e 補新人", [S("fetch_soloq_year", "--missing", "--no-rebuild")]),
+    ("⑤d 逐場（貴，只抓有動的）", [S("fetch_soloq_riot", "--no-rebuild", "--max-min", "25")]),
     # 2026-09-07：帳號歸屬複查把帳號從 A 剔除後，A 的舊逐場檔沒人回收（索引是掃檔重建、檔自己帶 key）
     # ⇒ 積分頁上 A 顯示的是別人的比賽（實測 6 檔 777 場，4 位是整頁別人的）。
     # 排在這裡：⑤ 的帳號檔已定案、⑤d/⑤e 也寫完了，而 ⑤f/⑤g 都是掃逐場檔重建 ⇒ 清完才會生效。

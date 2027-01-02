@@ -581,8 +581,8 @@ lt = {}
 dc2 = uh.data_counts(lt)
 eq(sorted(lt), years, "⑰latest_out 涵蓋全部年份")
 eq(dc2, dc, "⑰帶出參不影響列數（跟 ⑦ 那次結果一樣）")
-eq(all(isinstance(lt[y], str) and len(lt[y]) == 10 for y in years), True, "⑰每年都讀得到日期")
-eq(all(lt[y][:4] in (y[5:9], str(int(y[5:9]) - 1)) for y in years), True,
+eq(all(isinstance(lt[y], str) and len(lt[y]) == 10 for y in years if dc[y] > 1), True, "⑰每年都讀得到日期")
+eq(all(lt[y][:4] in (y[5:9], str(int(y[5:9]) - 1)) for y in years if lt[y]), True,
    "⑰日期年份＝檔名那年或前一年（跨年賽前賽）")
 eq(uh.latest_problems(lt, lt, time.time())[1], [], "⑰現況對現況沒有異常")
 

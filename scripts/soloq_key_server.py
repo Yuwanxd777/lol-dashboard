@@ -50,8 +50,7 @@ def run_update(key):
 # 「🔄 更新積分」（使用者 2026-10-22）：跟 run_update.py 的 ⑤c～⑤g 同參數、同順序（改那邊要一起改）
 REFRESH_STEPS = [
     ("牌位", ["fetch_soloq_auto.py"]),
-    ("逐場（只抓有動的）", ["fetch_soloq_update.py", "--changed", "--no-rebuild", "--batch"]),
-    ("補新人", ["fetch_soloq_year.py", "--missing", "--no-rebuild"]),
+    ("逐場（只抓有動的）", ["fetch_soloq_riot.py", "--no-rebuild", "--max-min", "25"]),
     ("逐場對帳", ["clean_soloq_matches.py", "--apply"]),
     ("積分索引", ["build_soloq_index.py"]),
     ("出裝聚合", ["build_soloq_builds.py"]),
