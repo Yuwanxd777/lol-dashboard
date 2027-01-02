@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """轉會每小時更新（使用者 2026-11-20「新網頁每一個小時更新一次」「轉會分頁也每小時更新一次 轉會分頁先更新 10 分鐘後再更新新網頁」）。
 
+  （2027-01-02 起 main 改成每天 06:00 一次、site 排程停用，見 DAY_STATE；下面的時間是舊制）
   python scripts/transfers_hourly.py main   每小時 :10：抓轉會（fetch_transfers）→ 匯出轉會網站檔（export_transfer_site）
                                             → 只 commit 這三個檔 → preflight 通過才 push（主站轉會分頁更新）
   python scripts/transfers_hourly.py site   :40：先翻 PTT／看上一班 Sheep 有沒有失敗，有新東西就改跑整套 main（--plain＝只部署）；否則
@@ -168,7 +169,7 @@ REVIEW_STATE = os.path.join(ROOT, "transfers_review_state.json")
 # 使用者 2026-12-23「可以改成每天一次即可」：抓資料與發布照舊每小時，只有叫 claude 複查改成一天一次。
 #   每天 REVIEW_HOUR 點之後第一個有東西要看的班做（電腦那時沒開就順延）；沒做成的下一班再試，一天最多 REVIEW_TRIES 次。
 REVIEW_DAY = os.path.join(ROOT, "csv_cache", "transfers_review_day.json")
-REVIEW_HOUR = 7
+REVIEW_HOUR = 6   # 2027-01-02 起主班改成每天 06:00
 REVIEW_TRIES = 3
 REVIEW_TMP = os.path.join(ROOT, "_review_tmp")
 IMG_HOSTS = ("pbs.twimg.com", "i.imgur.com", "i.redd.it", "i.mopix.cc", "i.meee.com.tw", "i.verb.tw")
@@ -326,6 +327,40 @@ def review_due():
     return datetime.datetime.now().hour >= REVIEW_HOUR and not d["ok"] and d["tries"] < REVIEW_TRIES
 
 
+# 使用者 2027-01-02「更新改成早六更新一次」：排程從 06:00 起每小時叫一次，但當天做成了就直接結束；
+#   電腦沒開、直播中、publish 在跑、或那一班失敗 ⇒ 下一個整點補做，一天最多試 DAY_TRIES 次。手動要馬上更新：main --now
+DAY_STATE = "transfers_day.json"   # 放在 LOCK 旁邊（讀寫時才組路徑，測試換掉 LOCK 就不會寫到正本）
+DAY_TRIES = 3
+FAILED = []   # 這一班哪一步沒成功（匯出／部署）；空的才算當天做成
+
+
+def _day_path():
+    return os.path.join(os.path.dirname(LOCK), DAY_STATE)
+
+
+def day_state():
+    today = f"{datetime.datetime.now():%Y-%m-%d}"
+    try:
+        with io.open(_day_path(), encoding="utf-8") as f:
+            d = json.load(f)
+        if d["day"] == today:
+            return {"day": today, "ok": bool(d["ok"]), "tries": int(d["tries"])}
+    except Exception:
+        pass
+    return {"day": today, "ok": False, "tries": 0}
+
+
+def mark_day(ok):
+    d = day_state()
+    d["tries"] += 1
+    d["ok"] = d["ok"] or ok
+    try:
+        with io.open(_day_path(), "w", encoding="utf-8") as f:
+            json.dump(d, f)
+    except Exception as e:
+        log(f"  當天紀錄寫不進去（{type(e).__name__}）")
+
+
 def _mark_review(ok):
     d = _review_day()
     d["tries"] += 1
@@ -465,6 +500,7 @@ def publish(tag):
     py = sys.executable
     if run([py, "scripts/export_transfer_site.py", "--head"]) != 0:
         log(f"  [{tag}] export_transfer_site 失敗，不推")
+        FAILED.append("匯出")
         return False
     if "--dry" in sys.argv:
         log("  --dry：不 commit／不推")
@@ -583,6 +619,7 @@ def do_site():
         rc = run(cmd, cwd=SITE, timeout=600)
         if rc != 0:
             log("  ⚠ 部署重試仍失敗，轉會網站這一趟沒更新（下一趟會再部署；連續出現就看 wrangler 的 log 檔，可能要重新 wrangler login）")
+            FAILED.append("部署")
     return rc
 
 
@@ -613,6 +650,10 @@ def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     if mode not in ("main", "site"):
         raise SystemExit("用法：transfers_hourly.py main|site")
+    if mode == "main" and "--now" not in sys.argv and "--dry" not in sys.argv:
+        d = day_state()
+        if d["ok"] or d["tries"] >= DAY_TRIES or datetime.datetime.now().hour < 6:
+            return
     why = skip_reason() if mode == "main" else ""
     note = ""
     if not why:
@@ -630,7 +671,13 @@ def main():
             if why:
                 log(f"  {why} ⇒ 這班改跑整套 main")
                 mode = "main"
-        (do_main if mode == "main" else do_site)()
+        ok = False
+        try:
+            (do_main if mode == "main" else do_site)()
+            ok = not FAILED
+        finally:
+            if mode == "main" and "--dry" not in sys.argv:
+                mark_day(ok)
     finally:
         drop_lock()
     log(f"[{mode}] 結束")

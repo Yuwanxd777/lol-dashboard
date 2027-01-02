@@ -752,9 +752,20 @@ def write_year(year, table):
     print(f"  → data_{year}.js（{len(table)-1} 列，{os.path.getsize(path)//1024} KB）")
 
 
+def _has_games(path):
+    """年度檔裡有沒有比賽。2027-01-01：OE 元旦就放出只有表頭的 2027 檔 ⇒ 2027 變成預設年，首頁 0 場、S17 虛擬年（轉會分頁）消失。"""
+    if os.path.getsize(path) > 100_000:
+        return True
+    with open(path, encoding="utf-8") as f:
+        t = f.read()
+    return len(json.loads(t[t.index("{"):].rstrip().rstrip(";"))["tabs"]["RAW_DATA"]) > 1
+
+
 def write_manifest():
-    years = sorted(int(f[5:9]) for f in os.listdir(os.path.join(HERE, "data"))
-                   if f.startswith("data_") and f.endswith(".js") and f[5:9].isdigit())
+    # 還沒有比賽的年份不列入（開打後那一班自動出現）
+    dd = os.path.join(HERE, "data")
+    years = sorted(int(f[5:9]) for f in os.listdir(dd)
+                   if f.startswith("data_") and f.endswith(".js") and f[5:9].isdigit() and _has_games(os.path.join(dd, f)))
     mf = os.path.join(HERE, "data.js")
     m = {"years": years, "default": DEFAULT_YEAR if DEFAULT_YEAR in years else (years[-1] if years else DEFAULT_YEAR),
          "updated": keep_stamp(mf, "updated")}

@@ -72,7 +72,7 @@ m.do_main = work
 m.do_site = work
 m.run = boom
 m.subprocess = None
-sys.argv = ["transfers_hourly.py", mode, "--plain"]
+sys.argv = ["transfers_hourly.py", mode, "--plain", "--now"]
 m.main()
 '''
 
@@ -145,7 +145,7 @@ class Box(object):
 
     def go(self, mode, *extra):
         argv0 = list(sys.argv)
-        sys.argv = ["transfers_hourly.py", mode] + list(extra)
+        sys.argv = ["transfers_hourly.py", mode, "--now"] + list(extra)
         try:
             self.m.main()
         finally:

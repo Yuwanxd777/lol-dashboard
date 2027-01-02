@@ -104,8 +104,18 @@ def build(sp, ms, year):
             "cs": cs, "mvp": mvp, "series": ser, "next": nxt}
 
 
+def data_year():
+    """網站的預設年（data.js）。不用今天的年份：元旦到新賽季開打之間會把去年的內容洗成空的（2027-01-01）。"""
+    try:
+        with open(os.path.join(ROOT, "data.js"), encoding="utf-8") as f:
+            t = f.read()
+        return int(json.loads(t[t.index("{"):].rstrip().rstrip(";"))["default"])
+    except Exception:
+        return datetime.date.today().year
+
+
 def main():
-    year = int(sys.argv[1]) if len(sys.argv) > 1 else datetime.date.today().year
+    year = int(sys.argv[1]) if len(sys.argv) > 1 else data_year()
     pg = f"{year} Season World Championship"
     try:
         sp = cargo({"tables": "ScoreboardPlayers=SP",
